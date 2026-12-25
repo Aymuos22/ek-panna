@@ -4,7 +4,7 @@ import { LIMITS } from "../config.ts";
 import type { LlmRequest } from "../providers/types.ts";
 import { Fatal } from "./errors.ts";
 import type { Studio } from "./studio.ts";
-import { letters, squash } from "./text.ts";
+import { letters, sentences, squash } from "./text.ts";
 
 /** Words a text puts in quotation marks. */
 export const quotedIn = (text: string) => [...text.matchAll(/["“‘]([^"”’]+)["”’]/g)].map(m => m[1]!);
@@ -31,7 +31,15 @@ export function checkNarration(narration: string, passage: string | null, langua
   return problems;
 }
 
-const AROUND = 3_000, BEFORE = 1_100, TOO_THIN = 700;
+/** The first sentences of a text, up to a length. */
+export const beginning = (text: string, max: number) => {
+  let out = "";
+  for (const s of sentences(text)) { if (out && out.length + s.length > max) break; out += s; }
+  return out.trim();
+};
+
+// The narration comes out at about half the length of its passage.
+const AROUND = 2_200, BEFORE = 800, TOO_THIN = 700;
 /**
  * The part of a passage around a quote, cut at sentence ends. null if the quote isn't there.
  * It stays between the quotes of the scenes next to it, or the same thing would be told twice, unless that leaves too little to tell.
@@ -48,7 +56,9 @@ export function around(passage: string, quote: string, next: { earlier?: string;
   const from = Math.max(low, Math.min(at - BEFORE, high - AROUND));
   const start = from === low ? low : ends(from, at)[0] ?? from;
   const end = high - start <= AROUND ? high : ends(quoteEnd - 1, start + AROUND).at(-1) ?? start + AROUND;
-  return { text: passage.slice(start, end).trim(), before: passage.slice(Math.max(0, start - 300), start).trim() };
+  // A page can stop in the middle of a sentence, and then so would the scene.
+  const whole = /[।.!?…"”'’]\s*$/.test(passage.slice(start, end)) ? end : ends(quoteEnd - 1, end).at(-1) ?? end;
+  return { text: passage.slice(start, whole).trim(), before: passage.slice(Math.max(0, start - 300), start).trim() };
 }
 
 const teller = (author: string, bookTitle: string, language: string) => {
@@ -90,7 +100,8 @@ export async function writeScene(studio: Studio, story: Teller, m: Moment): Prom
   const one = await ask();
   if (!one.problems.length) return one;
   const two = await ask({ narration: one.narration, note: one.problems.join(". ") });
-  return two.problems.length < one.problems.length ? two : one;
+  if (two.problems.length !== one.problems.length) return two.problems.length < one.problems.length ? two : one;
+  return two.narration.length < one.narration.length ? two : one; // nearly always the problem is length
 }
 
 /** The teaser is told from the opening scenes only, so it cannot give the rest away. One paragraph for each picture. */

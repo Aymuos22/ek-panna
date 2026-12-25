@@ -12,7 +12,7 @@ export const LIMITS = {
   chunkChars: 8_000,
   narrationCharsPerScene: 2_500, // bulbul REST limit
   narrationCharsPerStory: 12_000,
-  moments: [8, 12], // scenes in a story. Ten of about 850 characters play for roughly ten minutes
+  moments: [8, 10], // scenes in a story. Ten of about 850 characters play for roughly ten minutes
   sceneChars: [700, 1_000], // asked for
   sceneCharsMax: 1_300, // longer is pointed out to the person who checks the text
   teaserChars: 1_700, // about two minutes

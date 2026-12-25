@@ -5,7 +5,7 @@ import type { TextSource } from "../providers/types.ts";
 import type { Gender } from "../voices.ts";
 import type { FileStore } from "../storage.ts";
 import { makeCards, optional } from "./cards.ts";
-import { around, blockers, checkNarration, foreignWords, readDraft, saveDraft, teaserRequest, writeScene } from "./draft.ts";
+import { around, beginning, blockers, checkNarration, foreignWords, readDraft, saveDraft, teaserRequest, writeScene } from "./draft.ts";
 import { Fatal } from "./errors.ts";
 import type { RunUnit } from "./jobs.ts";
 import type { Studio } from "./studio.ts";
@@ -46,13 +46,25 @@ export function parse<T>(json: string): T {
   try { return JSON.parse(json) as T; } catch { throw new Error("The model returned invalid JSON"); }
 }
 
-/** Keeps the moments that name an event, once each and in the book's order. Throws if that leaves too few. */
+/** Which stretch of the book an event belongs to. Each stretch gives one scene, or the model tells the opening at length and skips to the end. */
+export const stretches = (events: Event[]): Event[][] => {
+  const n = Math.min(LIMITS.moments[1]!, events.length), out: Event[][] = Array.from({ length: n }, () => []);
+  events.forEach((e, i) => out[Math.floor((i * n) / events.length)]!.push(e));
+  return out;
+};
+
+/** Keeps the moments that name an event, one for each stretch and in the book's order. Throws if too few are left, or no beginning or end. */
 export function checkPlan(plan: Plan, events: Event[], story: Pick<StoryContext, "original" | "sample">): Plan {
   const order = new Map(events.map((e, i) => [e.id, i])), seen = new Set<string>();
-  const moments = plan.moments.filter(m => m.title.trim() && m.visual.trim() && order.has(m.eventId) && !seen.has(m.eventId) && seen.add(m.eventId))
-    .sort((a, b) => order.get(a.eventId)! - order.get(b.eventId)!).slice(0, LIMITS.moments[1]);
+  let moments = plan.moments.filter(m => m.title.trim() && m.visual.trim() && order.has(m.eventId) && !seen.has(m.eventId) && seen.add(m.eventId))
+    .sort((a, b) => order.get(a.eventId)! - order.get(b.eventId)!);
   if (!plan.title.trim() || !moments.length) throw new Error("The plan names no known event");
-  if (!story.sample && moments.length < Math.min(LIMITS.moments[0]!, events.length)) throw new Error(`The plan has only ${moments.length} usable moments`);
+  if (!story.sample) {
+    const parts = stretches(events), at = (id: string) => parts.findIndex(p => p.some(e => e.id === id)), told = new Set<number>();
+    moments = moments.filter(m => !told.has(at(m.eventId)) && told.add(at(m.eventId)));
+    if (moments.length < Math.min(LIMITS.moments[0]!, parts.length)) throw new Error(`The plan has only ${moments.length} usable moments`);
+    if (!told.has(0) || !told.has(parts.length - 1)) throw new Error("The plan leaves out the beginning or the end");
+  }
   const foreign = [plan.title, ...moments.map(m => m.title)].flatMap(t => foreignWords(t, story.original));
   if (foreign.length) throw new Error(`Titles in the wrong language: ${foreign.slice(0, 3).join(", ")}`);
   return { title: plan.title.trim(), moments };
@@ -123,7 +135,7 @@ async function writeStory(story: StoryContext, deps: Deps) {
     const usable = (json: string) => checkPlan(parse<Plan>(json), bible.events, story);
     return usable(await studio.llm({
       variant: story.variant, task: "plan", system: RULES, jsonSchema: SCHEMA.plan, maxTokens: 4_000,
-      prompt: `Choose the ${LIMITS.moments[0]} to ${LIMITS.moments[1]} events that together tell the whole story from beginning to end: the opening, the turning points and the ending. For each give its id as 'eventId', a short title in ${language}, and 'visual', one sentence in English that says what a picture of it shows, without names, with each person described the same way every time by age, build and clothes. 'title' names the whole story in ${language}.\n\n${JSON.stringify({ summary: bible.summary, setting: bible.setting, characters: bible.characters, events: bible.events.map(({ id, text }) => ({ id, text })) })}`,
+      prompt: `The events of a book are listed below in order, in ${stretches(bible.events).length} parts. From each part choose exactly one event, the one a listener most needs to follow the whole story, so ${stretches(bible.events).length} in all. In the last part choose how the story ends. For each give its id as 'eventId', a short title in ${language}, and 'visual', one sentence in English that says what a picture of it shows: only the people and animals in that event, without names, and each person by age, clothes and what they are doing. 'title' names the whole story in ${language}.\n\n${JSON.stringify({ summary: bible.summary, setting: bible.setting, characters: bible.characters, parts: stretches(bible.events).map(p => p.map(({ id, text }) => ({ id, text }))) })}`,
     }, usable));
   });
 
@@ -142,7 +154,8 @@ async function writeStory(story: StoryContext, deps: Deps) {
       return { title: title.trim(), narration, visual: visual.trim(), image: null, imageFromScene: null, source: place.text, before: place.before, notes, problems };
     }));
   }
-  const opening = scenes.slice(0, 3);
+  // Only how each scene begins: given all of it, the model copies all of it.
+  const opening = scenes.slice(0, 3).map(({ title, narration }) => ({ title, narration: beginning(narration, LIMITS.teaserChars / 4) }));
   const teaser = await run("teaser", async (): Promise<DraftScene[]> => {
     const text = await studio.llm(teaserRequest({ ...story, language: story.original }, opening), t => { if (!t.trim()) throw new Error("The model wrote no teaser"); });
     return teaserScenes(text, opening, story.original);

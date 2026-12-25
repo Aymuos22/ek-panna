@@ -5,8 +5,8 @@ import * as sample from "../src/worker/fixtures/godaan.ts";
 import { LIMITS, estimateRun } from "../src/worker/config.ts";
 import { Fatal, Paused } from "../src/worker/pipeline/errors.ts";
 import { type RunUnit, unit } from "../src/worker/pipeline/jobs.ts";
-import { around, checkNarration, sceneRequest } from "../src/worker/pipeline/draft.ts";
-import { checkPlan, makeStory } from "../src/worker/pipeline/story.ts";
+import { beginning, around, checkNarration, sceneRequest } from "../src/worker/pipeline/draft.ts";
+import { checkPlan, makeStory, stretches } from "../src/worker/pipeline/story.ts";
 import { createStudio } from "../src/worker/pipeline/studio.ts";
 import { appearsIn, assertComplete, chunk, extractText, subtitles } from "../src/worker/pipeline/text.ts";
 import { mockProviders } from "../src/worker/providers/mock.ts";
@@ -63,9 +63,9 @@ describe("source text", () => {
 
 describe("choosing the moments", () => {
   const story = { original: "hi-IN", sample: false }, moment = (eventId: string, title = "गाय") => ({ eventId, title, visual: "a cow" });
-  const all = events.slice(0, 9).map(e => moment(e.id));
+  const all = stretches(events).map(s => moment(s[0]!.id));
   it("keeps the book's order, once each, and only events that exist", () => {
-    const plan = checkPlan({ title: "गोदान", moments: [...all].reverse().concat(moment("e3"), moment("e999")) }, events, story);
+    const plan = checkPlan({ title: "गोदान", moments: [...all].reverse().concat(all[2]!, moment("e999")) }, events, story);
     expect(plan.moments.map(m => m.eventId)).toEqual(all.map(m => m.eventId));
   });
   it("turns down a plan that is too thin or titled in another language", () => {
@@ -73,7 +73,17 @@ describe("choosing the moments", () => {
     expect(() => checkPlan({ title: "गोदान", moments: [moment("e999")] }, events, story)).toThrow("no known event");
     expect(() => checkPlan({ title: "The Cow Deal", moments: all }, events, story)).toThrow("wrong language");
   });
-  it("never has more than twelve", () => expect(checkPlan({ title: "गोदान", moments: events.map(e => moment(e.id)) }, events, story).moments).toHaveLength(LIMITS.moments[1]!));
+  it("takes one from each part of the book, however many the model picks at the start", () => {
+    expect(checkPlan({ title: "गोदान", moments: events.map(e => moment(e.id)) }, events, story).moments.map(m => m.eventId)).toEqual(all.map(m => m.eventId));
+    expect(() => checkPlan({ title: "गोदान", moments: all.slice(0, -1) }, events, story)).toThrow("beginning or the end");
+    const book = Array.from({ length: 35 }, (_, i) => ({ id: `e${i}`, text: "", quote: "" }));
+    // What the first live plan of Godaan did: seven moments from the first third, then the death.
+    expect(() => checkPlan({ title: "गोदान", moments: [0, 1, 2, 4, 7, 8, 9, 33].map(i => moment(`e${i}`)) }, book, story)).toThrow("usable moments");
+  });
+  it("gives the teaser only how a scene begins", () => {
+    expect(beginning("एक वाक्य। दूसरा वाक्य। तीसरा वाक्य।", 24)).toBe("एक वाक्य। दूसरा वाक्य।");
+    expect(beginning("एक बहुत लंबा वाक्य है।", 5)).toBe("एक बहुत लंबा वाक्य है।");
+  });
 });
 
 describe("the passage behind a scene", () => {
@@ -83,8 +93,8 @@ describe("the passage behind a scene", () => {
       expect(found !== null).toBe(appearsIn(passage, e.quote));
       if (!found) continue;
       expect(appearsIn(found.text, e.quote), e.quote).toBe(true);
-      expect(found.text.length).toBeLessThanOrEqual(3_000);
-      expect(found.text.length).toBeGreaterThan(1_500);
+      expect(found.text.length).toBeLessThanOrEqual(2_200);
+      expect(found.text.length).toBeGreaterThan(1_000);
       const at = passage.indexOf(found.text);
       if (at > 0) expect(passage.slice(0, at).trimEnd()).toMatch(/[।.!?"”’'\n]$|[^\n]*$/);
       expect(found.text).toMatch(/[।.!?]["”’']?$|[^।]$/);
@@ -93,10 +103,14 @@ describe("the passage behind a scene", () => {
   });
   it("stops short of the scenes next to it, unless too little would be left", () => {
     const line = (n: number) => `यह वाक्य संख्या ${n} है और इसमें कुछ होता है।`, passage = Array.from({ length: 80 }, (_, i) => line(i)).join(" ");
-    const middle = around(passage, line(40), { earlier: line(20), later: line(60) })!;
-    expect(middle.text.startsWith(line(21)) && middle.text.endsWith(line(59))).toBe(true);
-    expect(middle.before.endsWith(line(20))).toBe(true);
+    const middle = around(passage, line(40), { earlier: line(28), later: line(55) })!;
+    expect(middle.text.startsWith(line(29)) && middle.text.endsWith(line(54))).toBe(true);
+    expect(middle.before.endsWith(line(28))).toBe(true);
     expect(around(passage, line(40), { earlier: line(39), later: line(41) })!.text).toBe(around(passage, line(40))!.text);
+  });
+  it("leaves off a sentence that the page breaks", () => {
+    const passage = `${Array.from({ length: 30 }, (_, i) => `यह वाक्य संख्या ${i} है और इसमें कुछ होता है।`).join(" ")} सोभा बोला और होरी`;
+    expect(around(passage, "यह वाक्य संख्या 25 है")!.text).toMatch(/होता है।$/);
   });
   it("is what the model is given, with the author as teller", () => {
     const r = sceneRequest({ author: "Premchand", bookTitle: "Godaan", language: "hi-IN", variant: 0 }, { title: "गाय", passage: "PASSAGE", before: "", notes: [], people: ["होरी"], first: true, last: false });
