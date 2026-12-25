@@ -115,6 +115,11 @@ To update the site, apply any new migration with `npx wrangler d1 migrations app
 Signing in is optional: everyone can listen and ask for stories without it. An account shows a person's requests, news
 and feedback on all their devices, and what they did as a guest moves into it. Sample mode has a pretend account.
 
+People can use Google, or an email address and a password. The browser turns the password into a key with 600,000 rounds
+of hashing, so the password itself never reaches the server. The app sends no email: a recovery code, shown once, sets a new
+password. These accounts can never be admins, because nobody has checked who owns the address. On the live site they
+appear once the Turnstile keys are set.
+
 To turn on Google, make an OAuth client of the type "Web application" in the Google Cloud console with these redirect addresses:
 
 - `https://ek-panna.ek-panna.workers.dev/api/auth/google/callback`

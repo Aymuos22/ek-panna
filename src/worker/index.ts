@@ -14,6 +14,8 @@ import { listNotifications, markRead, parseSubscription, pushKeys, saveSubscript
 import { type Outcome, findCandidates, listRequests, requestBook, requestStory } from "./requests.ts";
 import { FRAMES, type Frame, drawFrame, frameCost, useNarrator } from "./narrators.ts";
 import { approve, changeDraft, listReviews, readReview, rewrite } from "./reviews.ts";
+import { loginFor, mayTry, passwordSignIn, recover, replaceCode, signUp } from "./passwords.ts";
+import { isKey, loginOf } from "../shared/password.ts";
 import { R2FileStore } from "./storage.ts";
 
 export { StoryWorkflow } from "./workflow.ts";
@@ -157,6 +159,14 @@ app.post("/books/:book/clicks", small, async c => {
 // Signing in is optional. The answer from Google must match a cookie set here, so nobody can be signed in to someone else's account.
 const SIGN_IN = "signin", CALLBACK = "/api/auth/google/callback";
 const callback = (c: Context) => new URL(CALLBACK, c.req.url).href;
+const guestOf = async (c: Ctx) => { const now = await who(c); return now && !now.signedIn ? now.id : null; };
+/** Swaps the guest cookie, or another account's session, for the new session. */
+async function enter(c: Ctx, token: string) {
+  const now = await who(c), old = getCookie(c, SESSION);
+  if (now?.signedIn && old) await signOut(c.env.DB, old, now.id, null);
+  setCookie(c, SESSION, token, { ...cookie(c, "/api"), maxAge: SESSION_DAYS * 86_400 });
+  deleteCookie(c, READER, cookie(c, "/api"));
+}
 app.get("/auth/google", c => {
   const how = signInWith(c.env);
   if (!how) return c.json(error("not_available", "Signing in isn't available right now."), 404);
@@ -174,11 +184,7 @@ app.get("/auth/google/callback", async c => {
   if (!code) return c.redirect("/account?signin=failed");
   try {
     const them = how.kind === "google" ? await askGoogle(how, code, callback(c), nonce) : SAMPLE_PERSON;
-    const now = await who(c), old = getCookie(c, SESSION);
-    if (now?.signedIn && old) await signOut(c.env.DB, old, now.id, null);
-    const token = await signIn(c.env.DB, them, now && !now.signedIn ? now.id : null);
-    setCookie(c, SESSION, token, { ...cookie(c, "/api"), maxAge: SESSION_DAYS * 86_400 });
-    deleteCookie(c, READER, cookie(c, "/api"));
+    await enter(c, await signIn(c.env.DB, them, await guestOf(c)));
     return c.redirect("/account");
   } catch (e) {
     console.warn(JSON.stringify({ signIn: (e as Error).message }));
@@ -186,8 +192,50 @@ app.get("/auth/google/callback", async c => {
   }
 });
 app.get("/account", async c => {
-  const how = signInWith(c.env), me = how && await who(c);
-  return c.json<AccountState>({ signIn: how?.kind ?? null, account: me?.signedIn ? await readAccount(c.env, me.id) : null }, 200, fresh);
+  const me = await who(c);
+  return c.json<AccountState>({ signIn: signInWith(c.env)?.kind ?? null, password: turnstileKeys(c.env) !== null, account: me?.signedIn ? await readAccount(c.env, me.id) : null }, 200, fresh);
+});
+// Email and password. The bot check and the count of tries both stand in the way of guessing.
+type Typed = { login: string; key: string; body: Record<string, unknown> };
+async function typed(c: Ctx, countLogin: boolean): Promise<Typed | Response> {
+  const body = ((await readJson(c)) ?? {}) as Record<string, unknown>, login = loginOf(body.email);
+  if (!login || !isKey(body.key)) return c.json(error("bad_request", "Type an email address and a password."), 400);
+  if (!(await person(c))) return checkNeeded(c);
+  if (!(await mayTry(c.env.DB, countLogin ? login : null, c.req.header("cf-connecting-ip") ?? "local"))) return tooMany(c);
+  return { login, key: body.key, body };
+}
+const tooMany = (c: Context) => c.json(error("limit", "Too many tries. Please wait 15 minutes and try again."), 429);
+app.post("/account/sign-up", small, async c => {
+  const t = await typed(c, false);
+  if (t instanceof Response) return t;
+  const made = await signUp(c.env.DB, t.login, t.key, await guestOf(c));
+  if (!made) return c.json(error("taken", "That email address already has an account here. Sign in instead."), 409);
+  await enter(c, made.token);
+  return c.json({ recovery: made.recovery }, 201, fresh);
+});
+app.post("/account/sign-in", small, async c => {
+  const t = await typed(c, true);
+  if (t instanceof Response) return t;
+  const token = await passwordSignIn(c.env.DB, t.login, t.key, await guestOf(c));
+  if (!token) return c.json(error("wrong", "That email address and password don't match."), 401);
+  await enter(c, token);
+  return c.body(null, 204);
+});
+app.post("/account/recover", small, async c => {
+  const t = await typed(c, true);
+  if (t instanceof Response) return t;
+  const { code } = t.body, made = typeof code === "string" && code.length <= 100 ? await recover(c.env.DB, t.login, code, t.key, await guestOf(c)) : null;
+  if (!made) return c.json(error("wrong", "That email address and recovery code don't match."), 401);
+  await enter(c, made.token);
+  return c.json({ recovery: made.recovery }, 200, fresh);
+});
+app.post("/account/recovery-code", small, async c => {
+  const me = await who(c), login = me?.signedIn ? await loginFor(c.env.DB, me.id) : null, { key } = ((await readJson(c)) ?? {}) as { key?: unknown };
+  if (!login) return c.json(error("signed_out", "Please sign in with your password first."), 401);
+  if (!isKey(key)) return c.json(error("bad_request", "Type your password."), 400);
+  if (!(await mayTry(c.env.DB, login, c.req.header("cf-connecting-ip") ?? "local"))) return tooMany(c);
+  const recovery = await replaceCode(c.env.DB, login, key);
+  return recovery ? c.json({ recovery }, 200, fresh) : c.json(error("wrong", "That password isn't right."), 401);
 });
 app.post("/account/sign-out", small, async c => {
   const me = await who(c), session = getCookie(c, SESSION), body = (await readJson(c)) as { endpoint?: unknown } | null | undefined;
@@ -229,7 +277,7 @@ app.use("/admin/*", async (c, next) => {
 /** Changes must be JSON, which another website cannot send with the cookie. */
 export async function isAdmin(c: Ctx): Promise<boolean> {
   if (c.req.method !== "GET" && !c.req.header("content-type")?.startsWith("application/json")) return false;
-  const me = signInWith(c.env) && await who(c);
+  const me = await who(c);
   return !!me?.signedIn && (await readAccount(c.env, me.id))?.admin === true;
 }
 app.get("/admin/report", async c => c.json(await report(c.env.DB), 200, { "cache-control": "no-store" }));

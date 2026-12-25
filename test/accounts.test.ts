@@ -39,7 +39,7 @@ describe("signing in", () => {
     const b = browser();
     expect(await b.account()).toBeNull();
     expect((await b.signIn()).headers.get("location")).toBe("/account");
-    expect(await b.account()).toEqual({ email: SAMPLE_PERSON.email, name: SAMPLE_PERSON.name, admin: false });
+    expect(await b.account()).toEqual({ email: SAMPLE_PERSON.email, name: SAMPLE_PERSON.name, by: "google", admin: false });
     const copy = browser(env, { ...b.jar });
     expect((await b.call("/api/account/sign-out", "POST", {})).status).toBe(204);
     expect(b.jar).toEqual({});
@@ -48,7 +48,7 @@ describe("signing in", () => {
   it("does not exist in live mode without both Google keys", async () => {
     for (const keys of [{}, { GOOGLE_CLIENT_ID: "app" }, { GOOGLE_CLIENT_SECRET: "s" }]) {
       const b = browser({ ...env, PROVIDER_MODE: "live", ...keys } as unknown as Env);
-      expect(await (await b.call("/api/account")).json()).toEqual({ signIn: null, account: null });
+      expect(await (await b.call("/api/account")).json()).toEqual({ signIn: null, password: false, account: null });
       expect((await b.call("/api/auth/google")).status).toBe(404);
       expect((await b.call("/api/auth/google/callback?code=sample&state=x")).headers.get("location")).toBe("/account?signin=failed");
     }
@@ -63,7 +63,7 @@ describe("signing in", () => {
     expect(r.headers.get("location")).toBe("/account");
     expect(r.headers.getSetCookie().find(c => c.startsWith("session="))).toMatch(/HttpOnly.*Secure.*SameSite=Lax|Secure.*HttpOnly.*SameSite=Lax/i);
     expect(Object.fromEntries(google.mock.calls[0]![1].body as URLSearchParams)).toEqual({ code: "c", client_id: "app", client_secret: "secret", redirect_uri: "https://kitabe.test/api/auth/google/callback", grant_type: "authorization_code" });
-    expect(await b.account()).toEqual({ email: "asha@example.com", name: "आशा", admin: false });
+    expect(await b.account()).toEqual({ email: "asha@example.com", name: "आशा", by: "google", admin: false });
   });
   it("refuses a wrong, missing or reused state without asking Google", async () => {
     const google = vi.fn(); vi.stubGlobal("fetch", google);

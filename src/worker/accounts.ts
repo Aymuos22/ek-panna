@@ -15,7 +15,7 @@ export function signInWith(env: Env): { kind: "google"; id: string; secret: stri
 export const SAMPLE_PERSON: Person = { googleId: "sample", email: "reader@example.com", name: "Sample reader" };
 
 export const randomToken = () => toBase64Url(crypto.getRandomValues(new Uint8Array(32)));
-const hash = async (token: string) => toBase64Url(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token))));
+export const hash = async (token: string) => toBase64Url(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token))));
 
 // Written from https://developers.google.com/identity/openid-connect/openid-connect (read 25 Dec 2026).
 export function googleAddress(clientId: string, redirect: string, state: string, nonce: string): string {
@@ -59,17 +59,22 @@ export async function whoIs(db: D1Database, session: string | undefined, guest: 
   return guest && !r?.taken ? { id: guest, signedIn: false } : null;
 }
 
-/** Finds or makes the account, moves the guest's things into it, and returns a new session token.
+/** Finds or makes the account and signs in.
  * The account gets its own ID, never the guest's, so an old guest cookie cannot open it. */
 export async function signIn(db: D1Database, person: Person, guest: string | null): Promise<string> {
-  const fresh = crypto.randomUUID(), token = randomToken();
+  const fresh = crypto.randomUUID();
   const made = await db.batch<{ user_id: string }>([
     db.prepare("INSERT INTO users (id) VALUES (?)").bind(fresh),
     db.prepare(`INSERT INTO accounts (user_id, google_id, email, name) VALUES (?, ?, ?, ?)
       ON CONFLICT (google_id) DO UPDATE SET email = excluded.email, name = excluded.name RETURNING user_id`).bind(fresh, person.googleId, person.email, person.name),
     db.prepare("DELETE FROM users WHERE id = ?1 AND NOT EXISTS (SELECT 1 FROM accounts WHERE user_id = ?1)").bind(fresh),
   ]);
-  const user = made[1]!.results[0]!.user_id;
+  return openSession(db, made[1]!.results[0]!.user_id, guest);
+}
+
+/** Moves the guest's things into the account and returns a new session token. */
+export async function openSession(db: D1Database, user: string, guest: string | null): Promise<string> {
+  const token = randomToken();
   await db.batch([
     ...(guest && guest !== user ? moveGuest(db, guest, user) : []),
     db.prepare(`DELETE FROM sessions WHERE expires_at <= ${NOW}`),
@@ -97,8 +102,9 @@ function moveGuest(db: D1Database, guest: string, user: string): D1PreparedState
 }
 
 export async function readAccount(env: Env, user: string): Promise<Account | null> {
-  const a = await env.DB.prepare("SELECT email, name FROM accounts WHERE user_id = ?").bind(user).first<{ email: string; name: string | null }>();
-  return a && { ...a, admin: isAdminEmail(env, a.email) };
+  const a = await env.DB.prepare("SELECT email, name, google_id IS NOT NULL AS google FROM accounts WHERE user_id = ?").bind(user).first<{ email: string; name: string | null; google: number }>();
+  // Only Google has checked that the address is theirs. Anyone can type an admin's address when making a password account.
+  return a && { email: a.email, name: a.name, by: a.google ? "google" : "password", admin: !!a.google && isAdminEmail(env, a.email) };
 }
 /** ADMIN_EMAILS: addresses separated by commas. Nobody is an admin when it is empty. */
 export const isAdminEmail = (env: Env, email: string) =>

@@ -80,6 +80,7 @@ Checks: a fresh clone runs with one command; the demo works end to end.
 
 ## Phase 8: Accounts (added 25 Dec 2026)
 - Optional sign-in with Google. Guests keep everything they can do now.
+- Email and password next to Google, with a recovery code instead of email.
 - A guest's requests, news, feedback and devices move into the account.
 - Sessions in D1 as hashes, 30 days, ended by signing out. Delete my account.
 - Admin pages open for listed emails; the token stays for scripts.

@@ -117,6 +117,6 @@ export type Notification = { id: string; message: string; at: string; read: bool
 /** Public keys only. */
 export type Config = { sample: boolean; turnstileKey: string | null; pushKey: string | null };
 /** admin: may open the admin pages. */
-export type Account = { email: string; name: string | null; admin: boolean };
-/** signIn: how people sign in here. "sample" is a pretend account, null means they can't. */
-export type AccountState = { signIn: "google" | "sample" | null; account: Account | null };
+export type Account = { email: string; name: string | null; by: "google" | "password"; admin: boolean };
+/** signIn: "sample" is a pretend account instead of Google, null means neither. password: whether email and password work here. */
+export type AccountState = { signIn: "google" | "sample" | null; password: boolean; account: Account | null };

@@ -8,6 +8,8 @@ export const LIMITS = {
   newBooksPerDay: 1, // per person
   openRequests: 3, // per person
   clicksPerDay: 50, // per person
+  triesPerLogin: 10, // sign-ins to one email address in 15 minutes
+  triesPerNetwork: 40, // sign-ins and sign-ups from one network in 15 minutes. Many homes can share one address
   translateChars: 1_000, // mayura:v1 limit per request
   chunkChars: 8_000,
   narrationCharsPerScene: 2_500, // bulbul REST limit

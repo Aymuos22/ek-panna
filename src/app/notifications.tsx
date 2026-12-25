@@ -36,7 +36,7 @@ function useNews(): News | null {
 /** Top of every page: news about requests once there can be some, and signing in where that is possible. */
 export function TopBar({ path }: { path: string }) {
   const news = useNews(), [state] = useAccount();
-  const signIn = typeof state === "object" ? state.signIn : null, signedIn = typeof state === "object" && state.account !== null;
+  const canSignIn = typeof state === "object" && (state.signIn !== null || state.password), signedIn = typeof state === "object" && state.account !== null;
   // An account may have requests from another device.
   useEffect(() => { if (signedIn && !hasAsked()) rememberAsked(); }, [signedIn]);
   const opened = news?.items.find(i => !i.read && i.ready && path.startsWith(`/listen/${i.bookId}/${i.language}`));
@@ -44,7 +44,7 @@ export function TopBar({ path }: { path: string }) {
     if (opened) void send("PUT", "/api/notifications/read", { bookId: opened.bookId, language: opened.language }).then(refreshNews);
   }, [opened?.id]);
   // While a story plays, nobody needs an invitation to sign in.
-  const account = signedIn || (signIn && !path.startsWith("/listen/"));
+  const account = signedIn || (canSignIn && !path.startsWith("/listen/"));
   if (!news && !account) return null;
   const { unread, items } = news ?? { unread: 0, items: [] }, newest = items.find(i => !i.read);
   return (

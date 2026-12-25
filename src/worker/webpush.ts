@@ -3,7 +3,8 @@ export type Subscription = { endpoint: string; p256dh: string; auth: string };
 export type PushKeys = { publicKey: string; privateKey: string; subject: string };
 
 const encoder = new TextEncoder();
-export const toBase64Url = (b: Uint8Array) => btoa(String.fromCharCode(...b)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+import { toBase64Url } from "../shared/base64.ts";
+export { toBase64Url };
 export const fromBase64Url = (s: string) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0));
 const join = (...parts: Uint8Array[]) => { const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0)); let at = 0; for (const p of parts) { out.set(p, at); at += p.length; } return out; };
 
