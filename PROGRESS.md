@@ -311,7 +311,7 @@ Open:
 - Not yet read by a fluent Bengali reader. Neither has flashcards: the model's failed the checks.
 - Anandamath: the book is hostile to Muslims in places. The retelling leaves that out, says "enemy soldiers", and never uses the slurs.
 
-## Phase 9, step 1: story quality (26 Dec 2026, sample mode, nothing spent, not deployed)
+## Phase 9, step 1: story quality (26 Dec 2026, deployed and tried live)
 Done:
 - **Saaras v4** hears every recording in parts of at most 28 s (its limit is 30) and gives each word's time. Sentences start when they are
   heard; the words shown stay ours. Under half the words recognised, or Saaras down: timed by length as before.
@@ -329,8 +329,16 @@ Decisions:
 - One failure of an extra turns it off for the rest of that run.
 Verified: 268 tests, types, live build; the review page at 375 px in a real browser on a separate copy (compare, findings, no sideways scroll, no errors).
 Open:
-- No live call has been made to Saaras, Prism, Token Factory or Document AI from the app. The request shapes come from the docs of 25 Dec.
-- To try live, after approval: Godaan in Hindi with `--rerun` (about Rs 5.50, subtitles only); Devdas and Anandamath compared scene by scene
-  (about Rs 1.50 for both); one unproofread chapter (Rs 0.50 a page).
 - Prism lists 10 Indian languages besides English; whether Odia is good enough is unknown.
 - Scans of a chapter include whole pages, so the end of the chapter before and the start of the next can slip in.
+
+Live trials (26 Dec 2026, approved, Rs 6.52 in the ledger and about Rs 0.50 for a scan read outside it):
+- All four services answered in the documented shape at the first try.
+- **Saaras**, Rs 5.69: all 11 Godaan recordings re-timed (30 parts). Sentence starts moved 0.49 s on average, 14 of 95 by over a second, 1.5 s at most.
+- **Document AI**: page 17 of Godaan in under 5 s. 84% of words identical to the proofread page; most of the rest is spelling (nukta, chandrabindu).
+  About 3% are misread, two of them names (Semri, Amarpal Singh). So a scanned book needs its names checked.
+- **Prism and Token Factory** on the 18 scenes of Devdas and Anandamath, Rs 0.83: not useful there. Prism said yes to the first three questions in 53
+  of 54 cases. DeepSeek gave 66 findings; the 11 looked up in the full books were all false alarms. Cause: those scenes were rewritten by hand
+  to cover the whole book, but are compared with one passage only. They have not been tried on scenes written from their passage.
+- The findings are now stored in both live drafts, so `/review` shows them.
+Next: compare with the book around a scene, not only its passage, and drop Prism questions that cannot tell scenes apart.
