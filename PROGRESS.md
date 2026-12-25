@@ -550,9 +550,9 @@ Open: Chrome only, not tried in Safari, Firefox or on a real phone. The Tamil an
 Reading lamp (26 Dec 2026, deployed and tried live, version fb6d4d88-38e7-45e2-803d-b0d521f92829): a drawn lamp replaces the "Night"/"Day" link in every running header (`Lamp` in `book.tsx`). On is the day colours, off the night ones.
 Its light spreads from the lamp or draws back into it in 0.35 s (`lampLight` in `turn.ts`); with reduced motion, or without view transitions, the colours simply change. It is a switch for screen readers.
 
-Sign-in icon (26 Dec 2026, not deployed): a drawn person (`Person` in `book.tsx`) beside "Sign in", filled in beside "Account" once signed in. Below 640 px only the icon shows; the name stays for
+Sign-in icon (26 Dec 2026, deployed and checked live, version b0e3e7a8-2b10-4904-95e4-8a9acc93ee62): a drawn person (`Person` in `book.tsx`) beside "Sign in", filled in beside "Account" once signed in. Below 640 px only the icon shows; the name stays for
 screen readers. The phone header is tighter, so it also fits 320 px.
 
-Brown instead of blue (26 Dec 2026, not deployed): the owner found the blue out of place. Links, buttons and icons are now bookcloth brown #6b3a1e (night #e0b684), the front cover and the tab icon #5a301a.
+Brown instead of blue (26 Dec 2026, deployed and checked live, version b0e3e7a8-2b10-4904-95e4-8a9acc93ee62): the owner found the blue out of place. Links, buttons and icons are now bookcloth brown #6b3a1e (night #e0b684), the front cover and the tab icon #5a301a.
 Only the colours in `index.css` and the tab icon in `index.html` changed. Verified: 371 tests, build, 72 screen checks by day, 12 by day and night, all clean (contrast 7.5:1 or more).
 Open: the home-screen icons (`public/icon-*.png`) are still the old green.
