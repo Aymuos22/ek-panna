@@ -14,7 +14,26 @@ export function extractText(html: string): string {
     .split("\n").map(l => l.replace(/\s+/g, " ").trim()).filter(Boolean).join("\n");
 }
 
-const letters = (s: string) => s.match(/[\p{L}\p{N}]/gu)?.length ?? 0;
+/** Removes every element with the class, along with its contents. */
+export function removeByClass(html: string, className: string): string {
+  const open = new RegExp(`<(\\w+)\\b[^>]*class="[^"]*(?<![\\w-])${className}(?![\\w-])[^"]*"[^>]*>`, "g");
+  let out = "", at = 0;
+  for (let m = open.exec(html); m; m = open.exec(html)) {
+    const tag = new RegExp(`<(/?)${m[1]}\\b[^>]*>`, "g");
+    tag.lastIndex = open.lastIndex;
+    let depth = 1, end = -1;
+    for (let t = tag.exec(html); t; t = tag.exec(html)) {
+      depth += t[1] ? -1 : 1;
+      if (depth === 0) { end = tag.lastIndex; break; }
+    }
+    if (end < 0) throw new Fatal(`Unclosed <${m[1]}> in the source page`);
+    out += html.slice(at, m.index);
+    at = open.lastIndex = end;
+  }
+  return out + html.slice(at);
+}
+
+export const letters = (s: string) => s.match(/[\p{L}\p{N}]/gu)?.length ?? 0;
 
 /** Fails if extraction lost text, by counting letters independently of extractText. */
 export function assertComplete(html: string, text: string) {

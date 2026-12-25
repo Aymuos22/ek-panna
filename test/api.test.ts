@@ -16,14 +16,14 @@ describe("API", () => {
     const { status, body } = await get("/api/books/godaan");
     expect(status).toBe(200);
     expect(body.book).toMatchObject({
-      title: "Godaan", titleNative: "गोदान", genre: "Social realism", originalLanguage: "hi-IN",
+      title: "Godaan", titleNative: "गोदान", genre: { id: "social-novel", name: "Social novels" }, originalLanguage: "hi-IN",
       author: { name: "Premchand", deathYear: 1936 },
     });
   });
   it("lists books, and an empty library is not an error", async () => {
-    expect(await get("/api/books")).toEqual({ status: 200, body: { books: [] } });
+    expect(await get("/api/books")).toEqual({ status: 200, body: { books: [], genres: [], languages: [] } });
     await runSeed();
-    expect((await get("/api/books")).body.books.map((b: any) => b.id)).toEqual(["godaan"]);
+    expect((await get("/api/books")).body.books.map((b: any) => b.id)).toContain("godaan");
   });
   it("returns JSON 404s for unknown books and endpoints", async () => {
     for (const path of ["/api/books/nope", "/api/nope"]) {

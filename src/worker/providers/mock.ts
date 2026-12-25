@@ -1,6 +1,7 @@
 import godaanHtml from "../fixtures/godaan-1.html?raw";
 import * as godaan from "../fixtures/godaan.ts";
 import { Fatal } from "../pipeline/errors.ts";
+import { cleanWikisource } from "../sources.ts";
 import { drawPlaceholder } from "./mock-image.ts";
 import type { LlmRequest, Providers } from "./types.ts";
 
@@ -53,7 +54,7 @@ export function mockProviders(delayMs = 0): Providers {
     },
     source: {
       async pages(bookId) { known(bookId); return [{ id: "1", chars: 16_000 }]; },
-      async html(bookId) { known(bookId); return godaanHtml; },
+      async text(bookId) { known(bookId); return cleanWikisource(godaanHtml).text; },
     },
   };
 }

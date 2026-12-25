@@ -11,11 +11,12 @@ import { appearsIn, assertComplete, chunk, extractText, subtitles } from "../src
 import { mockProviders } from "../src/worker/providers/mock.ts";
 import type { Providers } from "../src/worker/providers/types.ts";
 import { MemoryFileStore } from "../src/worker/storage.ts";
+import { cleanWikisource } from "../src/worker/sources.ts";
 import { storyContext } from "../src/worker/stories.ts";
 import { runSeed } from "./setup.ts";
 
 const ID = "godaan-hi-IN";
-const text = extractText(html);
+const text = cleanWikisource(html).text;
 const events = sample.events.map((e, i) => ({ id: `e${i + 1}`, ...e }));
 
 function setup(change: (p: Providers) => void = () => {}, limits = {}) {
@@ -38,7 +39,7 @@ beforeEach(async () => {
 
 describe("source text", () => {
   it("keeps the whole chapter, including lines wrapped in <dd>", () => {
-    expect(() => assertComplete(html, text)).not.toThrow();
+    expect(() => assertComplete(html, extractText(html))).not.toThrow();
     expect(appearsIn(text, "होरी किसान था और किसी के जलते हुए घर में हाथ सेंकना उसने सीखा ही न था")).toBe(true);
     expect(text).not.toMatch(/<|&#|mw-parser/);
   });

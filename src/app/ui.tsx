@@ -13,6 +13,11 @@ export function Link({ to, className, children }: { to: string; className?: stri
   };
   return <a href={to} onClick={onClick} className={className}>{children}</a>;
 }
+/** Changes the address without adding a history entry. */
+export function replaceQuery(params: Record<string, string>) {
+  const query = new URLSearchParams(Object.entries(params).filter(([, v]) => v)).toString();
+  history.replaceState(null, "", location.pathname + (query ? `?${query}` : ""));
+}
 export function usePath() {
   const [path, setPath] = useState(location.pathname);
   useEffect(() => {
@@ -25,22 +30,26 @@ export function usePath() {
 
 export type Loaded<T> = { kind: "loading" } | { kind: "missing" } | { kind: "error" } | { kind: "ready"; data: T };
 
-export function useApi<T>(url: string): [Loaded<T>, () => void] {
+/** keep: show the previous result while the next one loads. */
+export function useApi<T>(url: string, { keep = false } = {}): [Loaded<T>, () => void, boolean] {
   const [state, setState] = useState<Loaded<T>>({ kind: "loading" });
+  const [busy, setBusy] = useState(true);
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     const abort = new AbortController();
-    setState({ kind: "loading" });
+    setBusy(true);
+    setState(old => (keep && old.kind === "ready" ? old : { kind: "loading" }));
     fetch(url, { signal: abort.signal })
       .then(async r => {
         if (r.status === 404) return setState({ kind: "missing" });
         if (!r.ok) throw new Error(String(r.status));
         setState({ kind: "ready", data: (await r.json()) as T });
       })
-      .catch(() => { if (!abort.signal.aborted) setState({ kind: "error" }); });
+      .catch(() => { if (!abort.signal.aborted) setState({ kind: "error" }); })
+      .finally(() => { if (!abort.signal.aborted) setBusy(false); });
     return () => abort.abort();
-  }, [url, attempt]);
-  return [state, useCallback(() => setAttempt(n => n + 1), [])];
+  }, [url, attempt, keep]);
+  return [state, useCallback(() => setAttempt(n => n + 1), []), busy];
 }
 
 export function LoadError({ what, retry }: { what: string; retry: () => void }) {

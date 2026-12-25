@@ -1,5 +1,7 @@
 import type { Manifest } from "../shared/api.ts";
+import { findBook } from "./books.ts";
 import { estimateRun } from "./config.ts";
+import { Fatal } from "./pipeline/errors.ts";
 import type { StoryContext } from "./pipeline/story.ts";
 import { createStudio } from "./pipeline/studio.ts";
 import { createProviders } from "./providers/index.ts";
@@ -24,7 +26,15 @@ export async function storyContext(env: Env, storyId: string): Promise<StoryCont
   };
 }
 
+/** Nothing is estimated, generated or played for a book we may not use. */
+async function requireRights(env: Env, bookId: string) {
+  const found = await findBook(env.DB, bookId);
+  if (!found) throw new Fatal("We don't have that book.");
+  if ("rejected" in found) throw new Fatal(found.rejected.join(" "));
+}
+
 export async function estimate(env: Env, bookId: string) {
+  await requireRights(env, bookId);
   const pages = await providersFor(env).source.pages(bookId);
   return estimateRun(pages.reduce((n, p) => n + p.chars, 0));
 }
@@ -50,6 +60,7 @@ async function isAlive(env: Env, storyId: string, runId: string | null) {
  * takeover replaces a run even if it looks alive. That is safe because finished units are saved.
  */
 export async function startStory(env: Env, bookId: string, language: string, { rerun = false, takeover = false } = {}) {
+  await requireRights(env, bookId);
   const id = `${bookId}-${language}`;
   await env.DB.prepare("INSERT INTO stories (id, book_id, language) VALUES (?, ?, ?) ON CONFLICT DO NOTHING").bind(id, bookId, language).run();
   const story = await env.DB.prepare("SELECT status, run_id FROM stories WHERE id = ?").bind(id).first<{ status: string; run_id: string | null }>();
@@ -73,6 +84,8 @@ export async function progress(env: Env, id: string) {
 }
 
 export async function readManifest(env: Env, bookId: string, language: string): Promise<Manifest | null> {
+  const found = await findBook(env.DB, bookId);
+  if (!found || "rejected" in found) return null;
   const key = await env.DB.prepare("SELECT manifest_key FROM stories WHERE book_id = ? AND language = ? AND status = 'ready'")
     .bind(bookId, language).first<string>("manifest_key");
   const file = key && (await new KvFileStore(env.FILES).get(key));

@@ -1,4 +1,5 @@
 /** Shapes the API returns and the app reads. */
+export type Genre = { id: string; name: string };
 export type Book = {
   id: string;
   title: string;
@@ -6,11 +7,13 @@ export type Book = {
   description: string | null;
   originalLanguage: string;
   publishedYear: number | null;
-  genre: string | null;
+  genre: Genre | null;
   author: { id: string; name: string; nameNative: string | null; birthYear: number | null; deathYear: number | null };
-  source: { url: string; license: string };
+  source: { url: string; license: string; freeSince: number };
   stories: { language: string; durationMs: number }[];
 };
+/** genres and languages cover the whole library, not just the matches. */
+export type Library = { books: Book[]; genres: Genre[]; languages: string[] };
 export type ApiError = { error: { code: string; message: string } };
 export type Health = { ok: boolean; providerMode: string };
 

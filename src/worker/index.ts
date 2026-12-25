@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import type { ApiError, Health } from "../shared/api.ts";
-import { getBook, listBooks } from "./books.ts";
+import { findBook, listBooks } from "./books.ts";
 import { createProviders } from "./providers/index.ts";
 import { Fatal } from "./pipeline/errors.ts";
 import { estimate, progress, readManifest, startStory } from "./stories.ts";
@@ -16,10 +16,13 @@ app.get("/health", async c => {
   await c.env.DB.prepare("SELECT 1 FROM books LIMIT 1").run();
   return c.json<Health>({ ok: true, providerMode: c.env.PROVIDER_MODE ?? "mock" });
 });
-app.get("/books", async c => c.json({ books: await listBooks(c.env.DB) }));
+app.get("/books", async c => {
+  const { q, genre, language } = c.req.query();
+  return c.json(await listBooks(c.env.DB, { q: q?.slice(0, 100), genre, language }));
+});
 app.get("/books/:id", async c => {
-  const book = await getBook(c.env.DB, c.req.param("id"));
-  return book ? c.json({ book }) : c.json(error("not_found", "We don't have that book."), 404);
+  const found = await findBook(c.env.DB, c.req.param("id"));
+  return found && "book" in found ? c.json(found) : c.json(error("not_found", "We don't have that book."), 404);
 });
 
 app.get("/stories/:book/:language", async c => {
@@ -49,7 +52,6 @@ app.use("/admin/*", async (c, next) => {
 });
 app.post("/admin/stories/:book/:language", async c => {
   const { book, language } = c.req.param();
-  if (!(await getBook(c.env.DB, book))) return c.json(error("not_found", "We don't have that book."), 404);
   try {
     const cost = await estimate(c.env, book), providerMode = c.env.PROVIDER_MODE ?? "mock";
     if (c.req.query("confirm") !== "yes") return c.json({ providerMode, estimate: cost });

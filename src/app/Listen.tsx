@@ -10,7 +10,7 @@ export function Listen({ book, language, part }: { book: string; language: strin
   const [state, retry] = useApi<{ manifest: Manifest }>(`/api/stories/${encodeURIComponent(book)}/${encodeURIComponent(language)}`);
   return (
     <div className="mx-auto max-w-3xl px-5 pb-16">
-      <Link to="/" className="inline-flex min-h-11 items-center py-3 text-leaf underline underline-offset-2">All books</Link>
+      <Link to={`/book/${encodeURIComponent(book)}`} className="inline-flex min-h-11 items-center py-3 text-leaf underline underline-offset-2">About this book</Link>
       {state.kind === "loading" && (
         <div role="status" className="motion-safe:animate-pulse"><span className="sr-only">Loading the story</span>
           <div className="h-8 w-2/3 rounded bg-rule" /><div className="mt-4 aspect-video rounded bg-rule" /></div>

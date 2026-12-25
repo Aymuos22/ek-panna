@@ -15,7 +15,7 @@ describe("schema", () => {
   it("can be seeded twice", async () => {
     await runSeed();
     await runSeed();
-    expect(await env.DB.prepare("SELECT count(*) AS n FROM books").first("n")).toBe(1);
+    expect(await env.DB.prepare("SELECT count(*) AS n FROM books").first("n")).toBe(5);
   });
   it("rejects bad data", async () => {
     await runSeed();

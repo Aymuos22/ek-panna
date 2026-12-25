@@ -10,9 +10,9 @@ export interface Llm { complete(request: LlmRequest): Promise<LlmResult> }
 export interface Translator { translate(text: string, from: string, to: string): Promise<string> }
 export interface Tts { speak(text: string, language: string, voice: string): Promise<Media & { durationMs: number }> }
 export interface ImageGenerator { generate(request: ImageRequest): Promise<Media> }
-/** Where a book's own text comes from. Free to read. */
+/** A book's own text, already cleaned and checked. Free to read. */
 export interface TextSource {
   pages(bookId: string): Promise<{ id: string; chars: number }[]>;
-  html(bookId: string, pageId: string): Promise<string>;
+  text(bookId: string, pageId: string): Promise<string>;
 }
 export type Providers = { llm: Llm; translator: Translator; tts: Tts; images: ImageGenerator; source: TextSource };

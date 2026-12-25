@@ -1,0 +1,14 @@
+{
+  "pride-and-prejudice": {
+    "chapters": 61,
+    "chars": 682014,
+    "shortest": 3920,
+    "lowestGrade": null
+  },
+  "devdas": {
+    "chapters": 16,
+    "chars": 151574,
+    "shortest": 4212,
+    "lowestGrade": 3
+  }
+}

@@ -5,7 +5,7 @@ import type { FileStore } from "../storage.ts";
 import { Fatal } from "./errors.ts";
 import type { RunUnit } from "./jobs.ts";
 import type { StoredMedia, Studio } from "./studio.ts";
-import { appearsIn, assertComplete, chunk, extractText, subtitles } from "./text.ts";
+import { appearsIn, chunk, subtitles } from "./text.ts";
 
 export type StoryContext = {
   storyId: string; bookId: string; language: string; bookTitle: string;
@@ -65,12 +65,7 @@ export async function makeStory(story: StoryContext, { db, files, source, studio
   const pages = await run("source", () => source.pages(story.bookId));
   const chunks: string[] = [];
   for (const page of pages) {
-    chunks.push(...await run(`ingest:${page.id}`, async () => {
-      const html = await source.html(story.bookId, page.id);
-      const text = extractText(html);
-      assertComplete(html, text);
-      return chunk(text, LIMITS.chunkChars);
-    }));
+    chunks.push(...await run(`ingest:${page.id}`, async () => chunk(await source.text(story.bookId, page.id), LIMITS.chunkChars)));
   }
   const text = chunks.join("");
 
