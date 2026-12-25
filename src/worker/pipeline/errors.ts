@@ -1,6 +1,12 @@
 /** Retrying cannot help: bad source, ungrounded script, broken limits, no rights. */
 export class Fatal extends Error {}
 
+/** The typed text hasn't been checked against the book. scans: addresses of the book's own pages, if they are known. */
+export class Unproofread extends Fatal {
+  scans: string[];
+  constructor(message: string, scans: string[]) { super(message); this.scans = scans; }
+}
+
 /** Out of quota. Resume at the given time, or after a person raises the limit if null. */
 export class Paused extends Error {
   resumeAt: string | null;

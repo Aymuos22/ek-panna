@@ -20,6 +20,8 @@ export const LIMITS = {
   teaserChars: 1_700, // about two minutes
   cardsPerStory: 5,
   minCards: 3, // fewer good ones than this and the story goes without
+  listenSeconds: 28, // Saaras hears 30 seconds at a time
+  scansPerRead: 10, // files in one Document AI job
   cardChars: 500, // keeps a full-length translation within inrPerStory
 };
 
@@ -29,28 +31,41 @@ export const PRICES = {
   llmOutput: 25 / 1e6,
   ttsChar: 2 / 1000,
   translateChar: 2 / 1000,
+  secondInput: 14 / 1e6, // DeepSeek on Token Factory, also introductory until the end of 2026
+  secondOutput: 55 / 1e6,
+  decideInput: 4 / 1e6, // Prism's answers are free
+  listenSecond: 0.49 / 60,
+  scannedPage: 0.5,
   neuronsPerImage: 104.2,
   neuronsPerReference: 5.7,
 };
 
-/** After this day the price above is no longer known, so live script calls stop until someone updates both. */
+/** After this day the prices of both language models are no longer known, so live calls to them stop until someone updates this and them. */
 export const LLM_PRICE_UNTIL = "2026-12-31";
 
 export const IMAGE = { width: 1024, height: 576, style: "2D storybook illustration, clean ink outlines, warm muted colours, no text" };
 
-/** Upper-bound cost of a full run, shown before anything is generated. */
-export function estimateRun(sourceChars: number) {
+/** Voice at its slowest, about 12 characters a second. */
+const listening = (chars: number) => (chars / 12) * PRICES.listenSecond;
+/** Each scene is compared with its passage by two models, and once more after a correction. */
+const checking = 2 * LIMITS.moments[1]! * (6_000 * PRICES.decideInput + 5_000 * PRICES.secondInput + 1_000 * PRICES.secondOutput);
+
+/** Listening and comparing are extras: they get what the rest leaves of the budget, and are left out when nothing is left. */
+const withExtras = (needed: number, extras: number) => Math.ceil(Math.max(needed, Math.min(needed + extras, LIMITS.inrPerStory)) * 100) / 100;
+
+/** Upper-bound cost of a full run, shown before anything is generated. scans: pages that have to be read from pictures. */
+export function estimateRun(sourceChars: number, scans = 0) {
   const chunks = Math.ceil(sourceChars / LIMITS.chunkChars);
   // At most one token per character in; a story bible and a plan; every scene and the teaser written twice, with room for as many rewrites.
   const llm = sourceChars * PRICES.llmInput + chunks * 4_000 * PRICES.llmOutput + 2 * (30_000 * PRICES.llmInput + 8_000 * PRICES.llmOutput)
     + 4 * (LIMITS.moments[1]! + 1) * (7_000 * PRICES.llmInput + 2_000 * PRICES.llmOutput);
   const cards = 4 * (30_000 * PRICES.llmInput + 3_000 * PRICES.llmOutput); // written and checked, twice at most
   const tts = LIMITS.narrationCharsPerStory * PRICES.ttsChar;
-  return { inr: Math.ceil((llm + cards + tts) * 100) / 100, neurons: Math.ceil(LIMITS.imagesPerStory * PRICES.neuronsPerImage) };
+  return { inr: withExtras(llm + cards + tts + scans * PRICES.scannedPage, checking + listening(LIMITS.narrationCharsPerStory)), neurons: Math.ceil(LIMITS.imagesPerStory * PRICES.neuronsPerImage) };
 }
 
 /** Cost of one more language. Translations can run longer than the original, so narration allows for 25% more. */
 export function estimateTranslation(chars: number = LIMITS.narrationCharsPerStory) {
   const cards = LIMITS.cardsPerStory * LIMITS.cardChars * PRICES.translateChar;
-  return { inr: Math.ceil((cards + chars * PRICES.translateChar + chars * 1.25 * PRICES.ttsChar) * 100) / 100, neurons: 0 };
+  return { inr: withExtras(cards + chars * PRICES.translateChar + chars * 1.25 * PRICES.ttsChar, listening(chars * 1.25) + checking), neurons: 0 };
 }

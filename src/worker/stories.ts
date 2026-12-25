@@ -5,6 +5,7 @@ import { LIMITS, estimateRun, estimateTranslation } from "./config.ts";
 import { SAMPLE_LANGUAGES } from "./fixtures/samples.ts";
 import { notifyRequesters } from "./notify.ts";
 import { Fatal } from "./pipeline/errors.ts";
+import { partsOf } from "./pipeline/listen.ts";
 import type { StoryContext } from "./pipeline/story.ts";
 import { createStudio } from "./pipeline/studio.ts";
 import { createProviders } from "./providers/index.ts";
@@ -51,6 +52,8 @@ export async function estimate(env: Env, bookId: string, language: string) {
   }
   const pages = await createProviders(env).source.pages(bookId);
   const cost = estimateRun(pages.reduce((n, p) => n + p.chars, 0));
+  // Until a requested book has been read, nobody knows how much of it needs its scans read. The run stops itself above this.
+  if (!isSample(env) && !await env.DB.prepare("SELECT text_chars FROM books WHERE id = ?").bind(bookId).first("text_chars")) cost.inr = Math.max(cost.inr, LIMITS.inrPerStory);
   return language === original ? cost : { inr: Math.round((cost.inr + estimateTranslation().inr) * 100) / 100, neurons: cost.neurons };
 }
 
@@ -186,10 +189,10 @@ export async function storyLanguages(env: Env, bookId: string): Promise<StoryLan
 }
 
 const STEPS: [string, Step][] = [
-  ["source", "reading"], ["ingest", "reading"], ["extract", "reading"], ["bible", "writing"], ["plan", "writing"], ["scene", "writing"], ["teaser", "writing"], ["draft", "writing"],
-  ["text", "drawing"], ["image", "drawing"], ["cards", "cards"], ["cardcheck", "cards"], ["master", "translating"], ["translate", "translating"], ["audio", "recording"], ["manifest", "finishing"],
+  ["source", "reading"], ["ingest", "reading"], ["scan", "reading"], ["read", "reading"], ["extract", "reading"], ["bible", "writing"], ["plan", "writing"], ["scene", "writing"], ["prism", "writing"], ["second", "writing"], ["teaser", "writing"], ["draft", "writing"],
+  ["text", "drawing"], ["image", "drawing"], ["cards", "cards"], ["cardcheck", "cards"], ["master", "translating"], ["translate", "translating"], ["audio", "recording"], ["listen", "recording"], ["manifest", "finishing"],
 ];
-type Job = { stage: string; status: string; resume_after: string | null; n: number | null; fresh: number };
+type Job = { stage: string; status: string; resume_after: string | null; n: number | null; told: number | null; fresh: number };
 
 /** Counts finished units against the number expected, which firms up as the book is read and the script is written. */
 function measure(jobs: Job[], translation: boolean): { step: Step; percent: number } {
@@ -197,12 +200,16 @@ function measure(jobs: Job[], translation: boolean): { step: Step; percent: numb
   const last = (k: string) => jobs.findLast(j => kind(j) === k && j.status === "done")?.n ?? null;
   const done = jobs.filter(j => j.status === "done").length;
   const scenes = last(translation ? "master" : "plan");
+  const told = jobs.findLast(j => kind(j) === (translation ? "master" : "plan"))?.told ?? LIMITS.moments[1]!, compared = 2 * told;
+  // Until a recording's length is known, four parts to hear. The teaser has three recordings at most.
+  const recorded = jobs.filter(j => kind(j) === "audio" && j.status === "done");
+  const heard = recorded.reduce((n, j) => n + partsOf(j.n ?? 0), 0) + 4 * Math.max(0, (last("text") ?? told + 3) - recorded.length);
   let total: number;
-  if (translation) total = 5 + 2 * (scenes ?? 20); // master, title, draft, text, manifest
+  if (translation) total = 5 + 2 * (scenes ?? 20) + compared + heard; // master, title, draft, text, manifest
   else {
-    const pages = last("source") ?? 1, chunks = jobs.reduce((n, j) => n + (kind(j) === "ingest" ? j.n ?? 0 : 0), 0);
+    const pages = last("source") ?? 1, chunks = jobs.reduce((n, j) => n + (kind(j) === "ingest" || kind(j) === "read" ? j.n ?? 0 : 0), 0);
     const pairs = (...kinds: string[]) => Math.max(2, jobs.filter(j => kinds.includes(kind(j))).length); // write and check
-    total = 1 + pages + Math.max(chunks, pages) + pairs("cards", "cardcheck") + 6 + 3 * (scenes ?? 14); // bible, plan, teaser, draft, text, manifest; then text, picture and narration of each scene
+    total = 1 + pages + Math.max(chunks, pages) + pairs("cards", "cardcheck") + 6 + 3 * (scenes ?? 14) + compared + heard + jobs.filter(j => kind(j) === "scan" || kind(j) === "read").length; // bible, plan, teaser, draft, text, manifest; then text, picture and narration of each scene
   }
   const current = jobs.at(-1);
   const shown = STEPS.find(([k]) => current && kind(current) === k)?.[1] ?? "waiting";
@@ -228,16 +235,18 @@ export async function progress(env: Env, bookId: string, language: string): Prom
   const { results: jobs } = await env.DB.prepare(`SELECT stage, status, resume_after, CASE
       WHEN output IS NULL THEN NULL
       WHEN stage = 'source' THEN json_array_length(output)
-      WHEN stage LIKE 'ingest:%' THEN json_extract(output, '$.passages')
+      WHEN stage LIKE 'ingest:%' OR stage LIKE 'read:%' THEN json_extract(output, '$.passages')
+      WHEN stage LIKE 'audio:%' THEN json_extract(output, '$.durationMs')
       WHEN stage = 'plan' THEN json_array_length(output, '$.moments') + 1
+      WHEN stage = 'text' THEN json_array_length(output, '$.parts.story') + json_array_length(output, '$.parts.teaser')
       WHEN stage = 'master' THEN json_array_length(output, '$.parts.story') + json_array_length(output, '$.parts.teaser') + json_array_length(output, '$.cards') * 0.5
-    END AS n, updated_at > strftime('%Y-%m-%dT%H:%M:%SZ', 'now', '-30 seconds') AS fresh FROM jobs WHERE story_id = ? ORDER BY rowid`).bind(id).all<Job>();
+    END AS n, CASE WHEN output IS NULL THEN NULL WHEN stage = 'plan' THEN json_array_length(output, '$.moments') WHEN stage = 'master' THEN json_array_length(output, '$.parts.story') END AS told, updated_at > strftime('%Y-%m-%dT%H:%M:%SZ', 'now', '-30 seconds') AS fresh FROM jobs WHERE story_id = ? ORDER BY rowid`).bind(id).all<Job>();
   const shown = { ...base, original: waiting ? original : null, ...measure(jobs, !waiting && language !== original) };
 
   if (state === "failed") {
     const stopped = jobs.findLast(j => j.status === "failed" || j.status === "paused");
     const reason = stopped?.stage.startsWith("translate") ? "The translation didn't pass our checks."
-      : /^(source|ingest)/.test(stopped?.stage ?? "") ? "We can't use its text on Wikisource. It may be missing pages, not yet proofread, or too long."
+      : /^(source|ingest|scan|read)/.test(stopped?.stage ?? "") ? "We can't use its text on Wikisource. It may be missing pages, not yet proofread, or too long."
       : stopped?.status === "paused" ? "It reached its spending limit." : "Something went wrong while making it.";
     return { ...shown, state, reason };
   }

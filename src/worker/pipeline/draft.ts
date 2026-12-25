@@ -4,12 +4,10 @@ import { LIMITS } from "../config.ts";
 import type { LlmRequest } from "../providers/types.ts";
 import { Fatal } from "./errors.ts";
 import type { Studio } from "./studio.ts";
-import { letters, sentences, squash } from "./text.ts";
+import { bare, letters, sentences, squash } from "./text.ts";
 
 /** Words a text puts in quotation marks. */
 export const quotedIn = (text: string) => [...text.matchAll(/["“‘]([^"”’]+)["”’]/g)].map(m => m[1]!);
-/** Spaces and marks may differ: the author's dashes and commas are often changed when a line is read aloud. */
-const bare = (s: string) => squash(s).replace(/[^\p{L}\p{M}\p{N}]/gu, "");
 
 /** Words written in another script, such as "said" in a Hindi sentence. */
 export function foreignWords(text: string, language: string): string[] {

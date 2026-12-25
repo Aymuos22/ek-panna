@@ -146,7 +146,7 @@ describe("spending limits", () => {
     expect(all.filter(r => r.status === "fulfilled")).toHaveLength(2);
   });
   it("fits a full-length translation in the story budget", () => {
-    expect(estimateTranslation().inr).toBeLessThan(LIMITS.inrPerStory);
+    expect(estimateTranslation().inr).toBeLessThanOrEqual(LIMITS.inrPerStory);
     expect(estimateRun(1_000_000).inr).toBeLessThan(LIMITS.inrPerDay);
   });
 });

@@ -1,6 +1,6 @@
 export type Media = { data: Uint8Array; contentType: string };
 export type LlmRequest = {
-  task: "extract" | "bible" | "plan" | "scene" | "teaser" | "cards" | "cardcheck";
+  task: "extract" | "bible" | "plan" | "scene" | "teaser" | "cards" | "cardcheck" | "compare";
   system: string; prompt: string; /** Without one, the answer is plain text. */ jsonSchema?: object; maxTokens: number;
   /** Part of the cache key only. A new number asks afresh. */
   variant?: number;
@@ -15,9 +15,27 @@ export type TranslateRequest = { text: string; from: string; to: string; speaker
 export interface Translator { translate(request: TranslateRequest): Promise<string> }
 export interface Tts { speak(text: string, language: string, voice: string): Promise<Media & { durationMs: number }> }
 export interface ImageGenerator { generate(request: ImageRequest): Promise<Media> }
+/** One word of a recording, in milliseconds from its start. */
+export type Word = { text: string; startMs: number; endMs: number };
+/** sample: what is read out, and from where. Only the sample version looks at it; the real one listens. */
+export type ListenRequest = { audio: Media; language: string; sample: { text: string; fromMs: number } };
+/** Hears a recording of up to 30 seconds. */
+export interface Listener { listen(request: ListenRequest): Promise<Word[]> }
+/** Answers yes-or-no questions about a text. The answers are how likely "yes" is, from 0 to 1. */
+export type DecideRequest = { state: Record<string, string>; questions: Record<string, string> };
+export interface Decider { decide(request: DecideRequest): Promise<{ yes: Record<string, number>; inputTokens: number }> }
+/** Reads pictures of printed pages. It works in the background: start, then ask until it is done. */
+export interface PageReader {
+  start(pages: Media[], language: string, /** The same id never starts a second job. */ id: string): Promise<string>;
+  /** The text of each page. null: not done yet. */
+  result(job: string): Promise<string[] | null>;
+}
 /** A book's own text, already cleaned and checked. Free to read. */
 export interface TextSource {
   pages(bookId: string): Promise<{ id: string; chars: number }[]>;
+  /** Throws Unproofread, with the scanned pages, if nobody has checked the typed text yet. */
   text(bookId: string, pageId: string): Promise<string>;
+  /** The picture of one scanned page. */
+  scan(url: string): Promise<Media>;
 }
-export type Providers = { llm: Llm; translator: Translator; tts: Tts; images: ImageGenerator; source: TextSource };
+export type Providers = { llm: Llm; /** Another company's model, for a second opinion. */ second: Llm; listener: Listener; decider: Decider; reader: PageReader; translator: Translator; tts: Tts; images: ImageGenerator; source: TextSource };

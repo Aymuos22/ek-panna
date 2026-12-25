@@ -1,6 +1,6 @@
 import { Fatal, NotCharged, Paused } from "../pipeline/errors.ts";
 import { mp3DurationMs } from "./mp3.ts";
-import type { LlmRequest, Providers } from "./types.ts";
+import type { Llm, LlmRequest, Media, Providers } from "./types.ts";
 
 const API = "https://api.sarvam.ai";
 type Fetch = (url: string, init: RequestInit) => Promise<Response>;
@@ -10,7 +10,7 @@ type Fetch = (url: string, init: RequestInit) => Promise<Response>;
  * that wants to think while held to JSON answers with blank templates.
  */
 const EFFORT = "none";
-const TEMPERATURE: Record<LlmRequest["task"], number> = { extract: 0.2, bible: 0.3, plan: 0.5, scene: 0.5, teaser: 0.6, cards: 0.6, cardcheck: 0.2 };
+const TEMPERATURE: Record<LlmRequest["task"], number> = { extract: 0.2, bible: 0.3, plan: 0.5, scene: 0.5, teaser: 0.6, cards: 0.6, cardcheck: 0.2, compare: 0.2 };
 
 /**
  * Seen in the first live trial: inside JSON the model can write blank lines until maxTokens, all of it billed.
@@ -21,33 +21,43 @@ const oneLine = (schema: object) =>
 const BLANK_LINES = ["\n\n", "\n \n", "\n  \n"];
 const isJson = (text: string) => { try { JSON.parse(text); return true; } catch { return false; } };
 
+type Problem = { code?: string; message?: string };
+/** Parts of a scanned page that aren't the story, and pictures, which come back as a description. */
+const FURNITURE = new Set(["header", "footer", "footnote", "page-number", "folio", "image", "image-caption", "photograph", "chart", "diagram", "advertisement"]);
+type ParseResult = { status: string; documents: { filename: string; pages: { page_num: number; blocks: { text: string; layout_tag: string; reading_order: number }[] }[] }[] };
+
 /** Written from https://docs.sarvam.ai (read 25 Dec 2026). Nothing here retries: each unit of work is retried as a whole. */
-export function sarvam(key: string, fetcher: Fetch = (u, i) => fetch(u, i)): Pick<Providers, "llm" | "translator" | "tts"> {
-  async function post(path: string, body: unknown): Promise<Response> {
-    const r = await fetcher(API + path, {
-      method: "POST", headers: { "api-subscription-key": key, "content-type": "application/json" }, body: JSON.stringify(body), signal: AbortSignal.timeout(240_000),
-    });
+export function sarvam(key: string, fetcher: Fetch = (u, i) => fetch(u, i)): Omit<Providers, "images" | "source"> {
+  async function send(path: string, init: { method: string; headers?: Record<string, string>; body?: BodyInit }): Promise<Response> {
+    const r = await fetcher(API + path, { ...init, headers: { "api-subscription-key": key, ...init.headers }, signal: AbortSignal.timeout(240_000) });
     if (r.ok) return r;
-    const { error } = (await r.json().catch(() => ({}))) as { error?: { code?: string; message?: string } };
-    const message = `Sarvam ${path} answered ${r.status}: ${error?.code ?? ""} ${error?.message?.slice(0, 200) ?? ""}`.trim();
-    if (r.status === 402 || error?.code === "seat_budget_exhausted_error") throw new Paused("The Sarvam credits are used up", null);
+    // Document AI puts code and message at the top, the others inside "error".
+    const body = (await r.json().catch(() => ({}))) as Problem & { error?: Problem | boolean };
+    const error = body.error && typeof body.error === "object" ? body.error : body;
+    const message = `Sarvam ${path} answered ${r.status}: ${error.code ?? ""} ${error.message?.slice(0, 200) ?? ""}`.trim();
+    if (r.status === 402 || error.code === "seat_budget_exhausted_error") throw new Paused("The Sarvam credits are used up", null);
     if (r.status === 429 || r.status === 503) throw new NotCharged(message); // busy: try again
     if (r.status >= 500) throw new Error(message); // may have been charged
     throw new Fatal(message); // 400, 403, 404, 413, 422: the same request can only fail again
   }
-  return {
-    llm: {
-      async complete({ task, system, prompt, jsonSchema, maxTokens }) {
-        const r = await post("/v2/chat/completions", {
-          model: "sarvam-105b", reasoning_effort: EFFORT, temperature: TEMPERATURE[task], max_tokens: maxTokens,
-          messages: [{ role: "system", content: jsonSchema ? `${system} ${oneLine(jsonSchema)}` : system }, { role: "user", content: prompt }],
-          ...(jsonSchema && { stop: BLANK_LINES, response_format: { type: "json_schema", json_schema: { name: task, strict: true, schema: jsonSchema } } }),
-        });
-        const j = await r.json<{ choices: { finish_reason: string; message: { content: string | null } }[]; usage: { prompt_tokens: number; completion_tokens: number } }>();
-        const { finish_reason, message } = j.choices[0]!;
-        return { text: message.content ?? "", inputTokens: j.usage.prompt_tokens, outputTokens: j.usage.completion_tokens, finished: finish_reason === "stop" && (jsonSchema ? isJson(message.content ?? "") : !!message.content?.trim()) }; // a broken answer must not be cached
-      },
+  const post = (path: string, body: unknown) => send(path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+  const file = ({ data, contentType }: Media) => new Blob([data as Uint8Array<ArrayBuffer>], { type: contentType });
+
+  const chat = (model: string): Llm => ({
+    async complete({ task, system, prompt, jsonSchema, maxTokens }) {
+      const r = await post("/v2/chat/completions", {
+        model, reasoning_effort: EFFORT, temperature: TEMPERATURE[task], max_tokens: maxTokens,
+        messages: [{ role: "system", content: jsonSchema ? `${system} ${oneLine(jsonSchema)}` : system }, { role: "user", content: prompt }],
+        ...(jsonSchema && { stop: BLANK_LINES, response_format: { type: "json_schema", json_schema: { name: task, strict: true, schema: jsonSchema } } }),
+      });
+      const j = await r.json<{ choices: { finish_reason: string; message: { content: string | null } }[]; usage: { prompt_tokens: number; completion_tokens: number } }>();
+      const { finish_reason, message } = j.choices[0]!;
+      return { text: message.content ?? "", inputTokens: j.usage.prompt_tokens, outputTokens: j.usage.completion_tokens, finished: finish_reason === "stop" && (jsonSchema ? isJson(message.content ?? "") : !!message.content?.trim()) }; // a broken answer must not be cached
     },
+  });
+  return {
+    llm: chat("sarvam-105b"),
+    second: chat("deepseekv4.1-flash-1214"),
     translator: {
       async translate({ text, from, to, speakerGender, mode }) {
         const r = await post("/translate", { model: "mayura:v1", input: text, source_language_code: from, target_language_code: to, speaker_gender: speakerGender === "male" ? "Male" : "Female", mode });
@@ -61,6 +71,40 @@ export function sarvam(key: string, fetcher: Fetch = (u, i) => fetch(u, i)): Pic
         const data = new Uint8Array(await r.arrayBuffer()), durationMs = mp3DurationMs(data);
         if (durationMs < 300) throw new Error(`Sarvam sent ${data.length} bytes that don't play as audio`);
         return { data, contentType: "audio/mpeg", durationMs };
+      },
+    },
+    listener: {
+      async listen({ audio, language }) {
+        const form = new FormData();
+        form.append("file", file(audio), "part.mp3");
+        // verbatim keeps numbers as they are spoken, which is how our text writes them.
+        for (const [k, v] of Object.entries({ model: "saaras:v4", mode: "verbatim", language_code: language, timestamp_granularity: "word" })) form.append(k, v);
+        const { words } = await (await send("/speech-to-text", { method: "POST", body: form })).json<{ words?: { text: string; start: number | null; end: number | null }[] }>();
+        return (words ?? []).flatMap(({ text, start, end }) => (start === null || end === null ? [] : [{ text, startMs: Math.round(start * 1_000), endMs: Math.round(end * 1_000) }]));
+      },
+    },
+    decider: {
+      async decide({ state, questions }) {
+        const r = await post("/v2/systemone", { model: "sarvam-prism", state, questions: Object.fromEntries(Object.entries(questions).map(([id, instructions]) => [id, { type: "noul", instructions }])) });
+        const { answers, usage } = await r.json<{ answers: Record<string, { noul: number }>; usage: { input_tokens: number } }>();
+        return { yes: Object.fromEntries(Object.entries(answers).map(([id, a]) => [id, a.noul])), inputTokens: usage.input_tokens };
+      },
+    },
+    reader: {
+      async start(pages, language, id) {
+        const form = new FormData();
+        // The results come back under these names, so they carry the order.
+        for (const [i, p] of pages.entries()) form.append("file", file(p), `${String(i + 1).padStart(3, "0")}.${p.contentType === "image/png" ? "png" : "jpg"}`);
+        for (const [k, v] of Object.entries({ language, output_format: "json", content_type: "printed" })) form.append(k, v);
+        return (await (await send("/doc-ai/v1/job/parse", { method: "POST", headers: { "idempotency-key": id }, body: form })).json<{ job_id: string }>()).job_id;
+      },
+      async result(job) {
+        const { status } = await (await send(`/doc-ai/v1/job/${job}/status`, { method: "GET" })).json<{ status: string }>();
+        if (status === "pending" || status === "running") return null;
+        if (status !== "completed") throw new Fatal(`Document AI could not read every page (${status})`);
+        const { documents } = await (await send(`/doc-ai/v1/job/${job}/results`, { method: "GET" })).json<ParseResult>();
+        return documents.toSorted((a, b) => (a.filename < b.filename ? -1 : 1)).flatMap(d => d.pages.toSorted((a, b) => a.page_num - b.page_num).map(p =>
+          p.blocks.filter(b => !FURNITURE.has(b.layout_tag)).sort((a, b) => a.reading_order - b.reading_order).map(b => b.text.trim()).filter(Boolean).join("\n")));
       },
     },
   };

@@ -1,5 +1,5 @@
 import { Fatal } from "./pipeline/errors.ts";
-import { assertComplete, extractText, letters, removeByClass } from "./pipeline/text.ts";
+import { assertComplete, decode, extractText, letters, removeByClass } from "./pipeline/text.ts";
 
 /** Where each book's own text lives. Every address is written here by hand, never by a model. */
 type Wikisource = { kind: "wikisource"; host: string; pages: string[] };
@@ -21,12 +21,13 @@ export const SOURCES: Record<string, Source> = {
   "pride-and-prejudice": { kind: "stored", chapters: 61 },
 };
 
-/** Plain text of a Wikisource page without the navigation header, and its lowest proofreading grade (4 is best). */
-export function cleanWikisource(html: string): { text: string; quality: number | null } {
+/** Plain text of a Wikisource page without the navigation header, its lowest proofreading grade (4 is best), and the scanned pages it was typed from. */
+export function cleanWikisource(html: string): { text: string; quality: number | null; scans: string[] } {
   const body = removeByClass(html, "ws-noexport");
   if (letters(extractText(html)) - letters(extractText(body)) > 1_000) throw new Fatal("Header removal took out too much text");
   const text = extractText(body);
   assertComplete(body, text);
-  const grades = [...html.matchAll(/data-page-quality="(\d)"/g)].map(m => Number(m[1]));
-  return { text, quality: grades.length ? Math.min(...grades) : null };
+  // Grade 0 marks a page with nothing on it.
+  const pages = [...html.matchAll(/<[^>]*data-page-quality="([1-4])"[^>]*>/g)].map(([tag, grade]) => ({ grade: Number(grade), name: /data-page-name="([^"]+)"/.exec(tag!)?.[1] }));
+  return { text, quality: pages.length ? Math.min(...pages.map(p => p.grade)) : null, scans: [...new Set(pages.flatMap(p => (p.name ? [decode(p.name)] : [])))] };
 }

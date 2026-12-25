@@ -80,6 +80,10 @@ export type DraftScene = {
   /** The text it was written from: the book's, or for a translation the original's. */
   source: string; before: string; notes: string[];
   problems: string[];
+  /** What other models found when they compared it with source. They can be wrong. Missing: not compared since it last changed. */
+  flags?: string[];
+  /** source was read from a picture of the page, and no person has checked it. */
+  scanned?: boolean;
 };
 export type Draft = { title: string; originalTitle: string | null;
   /** For the pictures and for rewriting. */

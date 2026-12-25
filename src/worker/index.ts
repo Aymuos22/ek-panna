@@ -13,7 +13,7 @@ import { isHuman, passesTurnstile, rememberHuman, turnstileKeys } from "./human.
 import { listNotifications, markRead, parseSubscription, pushKeys, saveSubscription } from "./notify.ts";
 import { type Outcome, findCandidates, listRequests, requestBook, requestStory } from "./requests.ts";
 import { FRAMES, type Frame, drawFrame, frameCost, useNarrator } from "./narrators.ts";
-import { approve, changeDraft, listReviews, readReview, rewrite } from "./reviews.ts";
+import { approve, changeDraft, compare, listReviews, readReview, rewrite } from "./reviews.ts";
 import { loginFor, mayTry, passwordSignIn, recover, replaceCode, signUp } from "./passwords.ts";
 import { isKey, loginOf } from "../shared/password.ts";
 import { R2FileStore } from "./storage.ts";
@@ -329,6 +329,7 @@ const reviewing = async (c: Context<{ Bindings: Env }>, work: (id: string, body:
 };
 app.put("/admin/reviews/:id", page, c => reviewing(c, (id, b) => changeDraft(c.env, id, b.version, b.change)));
 app.post("/admin/reviews/:id/rewrite", page, c => reviewing(c, (id, b) => rewrite(c.env, id, b)));
+app.post("/admin/reviews/:id/compare", page, c => reviewing(c, (id, b) => compare(c.env, id, b)));
 app.post("/admin/reviews/:id/approve", page, c => reviewing(c, (id, b) => approve(c.env, id, b.version)));
 app.get("/admin/stories/:id", async c => {
   const p = await runDetails(c.env, c.req.param("id"));

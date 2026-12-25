@@ -36,11 +36,13 @@ flowchart TD
   C -- no --> N[A clear reason]
   C -- yes --> E[Extract events, each with an exact quote<br/>sarvam-105b]
   E --> S[Choose the key moments, then<br/>write each from its passage<br/>sarvam-105b]
+  S --> V[Compare each scene with the book, for the reviewer<br/>sarvam-prism and DeepSeek on Token Factory]
   S --> K{Every scene cites known events?<br/>Quotes in the book? Facts right?}
   K -- no, up to 3 tries --> S
   K -- yes --> I[Pictures<br/>FLUX.2 klein on Workers AI]
   I --> Q[Flashcards<br/>sarvam-105b]
   Q --> A[Narration<br/>bulbul:v4-flash]
+  A --> H[Subtitle times, heard in the recording<br/>saaras:v4]
   A --> P[Story ready: bell and phone notification]
   P -. another language .-> T[Translate script and cards<br/>mayura:v1]
   T -- same pictures --> A
@@ -56,7 +58,7 @@ flowchart LR
   W --> WF[Workflow<br/>one step per unit of work]
   WF <--> D
   WF --> R2
-  WF --> SV[Sarvam<br/>language model, translation, voice]
+  WF --> SV[Sarvam<br/>language models, translation, voice,<br/>listening, scanned pages]
   WF --> AI[Workers AI<br/>pictures]
   WF --> WS[Wikisource]
   W --> WD[Wikidata]
@@ -91,7 +93,7 @@ in `wrangler.jsonc` turns it on. Without its keys the app refuses to start a sto
 
 | Secret | For |
 |---|---|
-| `SARVAM_API_KEY` | Script, translation and voice |
+| `SARVAM_API_KEY` | Script, checks, translation, voice, subtitle times and scanned pages |
 | `ADMIN_TOKEN` | Starting stories, approving texts and reading the report. Any long random text |
 | `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET` | The bot check. Without them visitors can only play finished stories |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | Phone notifications. `npm run db:setup` makes a pair in `.dev.vars` |

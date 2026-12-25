@@ -1,7 +1,8 @@
 import { LIMITS, LLM_PRICE_UNTIL, PRICES } from "../config.ts";
-import type { ImageRequest, LlmRequest, Providers, TranslateRequest } from "../providers/types.ts";
+import { cutAudio } from "../providers/mp3.ts";
+import type { DecideRequest, ImageRequest, Llm, LlmRequest, Media, Providers, TranslateRequest, Word } from "../providers/types.ts";
 import type { FileStore } from "../storage.ts";
-import { NotCharged, Paused, Rejected } from "./errors.ts";
+import { Fatal, NotCharged, Paused, Rejected } from "./errors.ts";
 
 export type StoredMedia = { key: string; contentType: string; durationMs?: number };
 type Deps = { db: D1Database; files: FileStore; providers: Providers; mode: string; storyId: string | null; limits?: Partial<typeof LIMITS> };
@@ -56,18 +57,52 @@ export function createStudio({ db, files, providers, mode, storyId, limits }: De
     return { key: `media/${key}`, contentType: media.contentType };
   };
 
+  const load = async ({ key, contentType }: StoredMedia): Promise<Media> => {
+    const file = await files.get(key);
+    if (!file) throw new Fatal(`${key} is missing`);
+    return { data: new Uint8Array(await new Response(file.body).arrayBuffer()), contentType };
+  };
+  /** check throws on an answer that can't be used. It is paid for but not saved, so trying again asks afresh. */
+  const asks = (name: "llm" | "second", llm: Llm, input: number, output: number) => (request: LlmRequest, check?: (text: string) => void) => cached(name, request, async () => {
+    if (mode === "live" && new Date().toISOString().slice(0, 10) > LLM_PRICE_UNTIL) throw new Paused("Check the language models' new prices in config.ts first", null);
+    const held = await reserve(`${name} ${request.task}`, "inr", (request.system.length + request.prompt.length) * input + request.maxTokens * output);
+    const { variant: _, ...sent } = request;
+    const r = await held.during(llm.complete(sent));
+    await held.settle(r.inputTokens * input + r.outputTokens * output);
+    if (r.finished === false) throw new Error(`The model's answer was cut off after: ${r.text.trim().slice(-80)}`);
+    check?.(r.text);
+    return r.text;
+  });
+
   return {
-    /** check throws on an answer that can't be used. It is paid for but not saved, so trying again asks afresh. */
-    llm: (request: LlmRequest, check?: (text: string) => void) => cached("llm", request, async () => {
-      if (mode === "live" && new Date().toISOString().slice(0, 10) > LLM_PRICE_UNTIL) throw new Paused("Check sarvam-105b's new price in config.ts first", null);
-      const held = await reserve(`llm ${request.task}`, "inr",
-        (request.system.length + request.prompt.length) * PRICES.llmInput + request.maxTokens * PRICES.llmOutput);
-      const { variant: _, ...sent } = request;
-      const r = await held.during(providers.llm.complete(sent));
-      await held.settle(r.inputTokens * PRICES.llmInput + r.outputTokens * PRICES.llmOutput);
-      if (r.finished === false) throw new Error(`The model's answer was cut off after: ${r.text.trim().slice(-80)}`);
-      check?.(r.text);
-      return r.text;
+    llm: asks("llm", providers.llm, PRICES.llmInput, PRICES.llmOutput),
+    second: asks("second", providers.second, PRICES.secondInput, PRICES.secondOutput),
+    /** How likely "yes" is for each question. */
+    decide: (request: DecideRequest) => cached("decide", request, async () => {
+      const held = await reserve("decide", "inr", JSON.stringify(request).length * PRICES.decideInput);
+      const { yes, inputTokens } = await held.during(providers.decider.decide(request));
+      await held.settle(inputTokens * PRICES.decideInput);
+      for (const id of Object.keys(request.questions)) if (typeof yes[id] !== "number") throw new Error(`No answer to the question "${id}"`);
+      return yes;
+    }),
+    /** The words in one part of a recording, timed from the start of the whole. */
+    listen: (audio: StoredMedia, text: string, language: string, fromMs: number, toMs: number) => cached("listen", { key: audio.key, language, fromMs, toMs }, async (): Promise<Word[]> => {
+      const part = cutAudio(await load(audio), fromMs, toMs);
+      const held = await reserve("listen", "inr", Math.ceil((toMs - fromMs) / 1_000) * PRICES.listenSecond);
+      const words = await held.during(providers.listener.listen({ audio: part, language, sample: { text, fromMs } }));
+      return words.map(w => ({ text: w.text, startMs: w.startMs + fromMs, endMs: w.endMs + fromMs }));
+    }),
+    /** Reads pictures of pages. The job runs elsewhere, so this throws until it is done, and asking again picks it up. */
+    read: (pages: StoredMedia[], language: string, check: (pages: string[]) => string) => cached("read", { pages: pages.map(p => p.key), language }, async key => {
+      const job = await cached("read job", { key }, async () => {
+        const pictures: Media[] = [];
+        for (const p of pages) pictures.push(await load(p));
+        const held = await reserve("read", "inr", pages.length * PRICES.scannedPage);
+        return held.during(providers.reader.start(pictures, language, key));
+      });
+      const texts = await providers.reader.result(job);
+      if (!texts) throw new NotCharged("The scanned pages are still being read");
+      return check(texts);
     }),
     /** An answer that fails its check is paid for but not saved, so trying again asks afresh. */
     translate: (request: TranslateRequest, check: (translated: string) => string[]) => cached("translate", request, async () => {

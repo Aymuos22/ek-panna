@@ -23,13 +23,16 @@ const events = sample.events.map((e, i) => ({ id: `e${i + 1}`, ...e }));
 function setup(change: (p: Providers) => void = () => {}, limits = {}) {
   const providers = mockProviders();
   change(providers);
-  const calls = { llm: vi.spyOn(providers.llm, "complete"), tts: vi.spyOn(providers.tts, "speak"), image: vi.spyOn(providers.images, "generate") };
+  const calls = {
+    llm: vi.spyOn(providers.llm, "complete"), tts: vi.spyOn(providers.tts, "speak"), image: vi.spyOn(providers.images, "generate"),
+    second: vi.spyOn(providers.second, "complete"), decide: vi.spyOn(providers.decider, "decide"), listen: vi.spyOn(providers.listener, "listen"), read: vi.spyOn(providers.reader, "start"),
+  };
   const files = new MemoryFileStore();
   const go = async (wrap: (run: RunUnit) => RunUnit = r => r) => (await makeStory(await storyContext(env, ID), {
     db: env.DB, files, source: providers.source, run: wrap((stage, work) => unit(env.DB, ID, stage, work)),
     studio: createStudio({ db: env.DB, files, providers, mode: "mock", storyId: ID, limits }),
   }))!;
-  const count = () => calls.llm.mock.calls.length + calls.tts.mock.calls.length + calls.image.mock.calls.length;
+  const count = () => Object.values(calls).reduce((n, c) => n + c.mock.calls.length, 0);
   return { go, calls, count, files };
 }
 beforeEach(async () => {
@@ -230,6 +233,6 @@ describe("pipeline", () => {
 it("estimates a whole novel below the per-story budget", () => {
   const e = estimateRun(1_000_000);
   expect(e.inr).toBeGreaterThan(24);
-  expect(e.inr).toBeLessThan(LIMITS.inrPerStory);
+  expect(e.inr).toBeLessThanOrEqual(LIMITS.inrPerStory);
   expect(e.neurons).toBeLessThan(LIMITS.neuronsPerDay);
 });

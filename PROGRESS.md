@@ -310,3 +310,27 @@ Open:
   him). The model's choice of scenes was kept. Facts were checked against passages of `.sources/*/text.txt`, not against every line.
 - Not yet read by a fluent Bengali reader. Neither has flashcards: the model's failed the checks.
 - Anandamath: the book is hostile to Muslims in places. The retelling leaves that out, says "enemy soldiers", and never uses the slurs.
+
+## Phase 9, step 1: story quality (26 Dec 2026, sample mode, nothing spent, not deployed)
+Done:
+- **Saaras v4** hears every recording in parts of at most 28 s (its limit is 30) and gives each word's time. Sentences start when they are
+  heard; the words shown stay ours. Under half the words recognised, or Saaras down: timed by length as before.
+- **Prism** answers five yes-or-no questions about each scene (who, contradicts, added, speaks as a character, demeans a community).
+  Over 50% becomes a note for the reviewer.
+- **Token Factory** (`deepseekv4.1-flash-1214`, thinking off) lists wrong facts. A finding counts only if its quotes are in both texts.
+- Both run by themselves on new texts and translations. `/review` has a button for older or corrected scenes. They change and block nothing.
+- **Document AI** reads a chapter whose Wikisource text is not proofread, from the scans Wikisource itself names (Wikimedia only, 1,920 px).
+  Such books used to be refused. The review page says when a passage came from a scan.
+Decisions:
+- `inrPerStory` stays at Rs 60. Listening and comparing are extras: they get what is left of it and are left out when nothing is. The voice is recorded first.
+- Scans count as needed, not extra. The budget allows about 48 scanned pages beside a short text and 10 beside a very long
+  one. A book that needs more is refused before anything is paid, so whole scanned novels are still out of reach.
+- For a book nobody has read yet the estimate shows the full Rs 60, because its scans can't be counted before.
+- One failure of an extra turns it off for the rest of that run.
+Verified: 268 tests, types, live build; the review page at 375 px in a real browser on a separate copy (compare, findings, no sideways scroll, no errors).
+Open:
+- No live call has been made to Saaras, Prism, Token Factory or Document AI from the app. The request shapes come from the docs of 25 Dec.
+- To try live, after approval: Godaan in Hindi with `--rerun` (about Rs 5.50, subtitles only); Devdas and Anandamath compared scene by scene
+  (about Rs 1.50 for both); one unproofread chapter (Rs 0.50 a page).
+- Prism lists 10 Indian languages besides English; whether Odia is good enough is unknown.
+- Scans of a chapter include whole pages, so the end of the chapter before and the start of the next can slip in.

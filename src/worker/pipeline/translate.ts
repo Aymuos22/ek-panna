@@ -5,7 +5,7 @@ import type { Gender } from "../voices.ts";
 import { optional } from "./cards.ts";
 import { checkNarration, saveDraft } from "./draft.ts";
 import { Fatal, Rejected } from "./errors.ts";
-import { type Deps, type StoryContext, publish } from "./story.ts";
+import { type Deps, type StoryContext, comparer, publish } from "./story.ts";
 import { chunk, letters } from "./text.ts";
 import type { Studio } from "./studio.ts";
 
@@ -76,7 +76,7 @@ async function writeTranslation(story: StoryContext, deps: Deps) {
     }
   };
   const [title] = await run("translate:title", () => translate("the title", [master.title]));
-  const parts: Record<Part, DraftScene[]> = { story: [], teaser: [] };
+  const parts: Record<Part, DraftScene[]> = { story: [], teaser: [] }, compare = comparer(deps);
   for (const part of ["story", "teaser"] as const) {
     for (const [i, line] of master.parts[part].entries()) {
       const [heading, narration] = await run(`translate:${part}:${i + 1}`, async () => {
@@ -84,10 +84,11 @@ async function writeTranslation(story: StoryContext, deps: Deps) {
         if (texts[1]!.length > LIMITS.narrationCharsPerScene) throw new Fatal(`The translation of ${part} ${i + 1} is too long to narrate`);
         return texts;
       });
-      parts[part].push({
+      const scene: DraftScene = {
         title: heading!, narration: narration!, visual: null, image: line.image, imageFromScene: null, source: line.narration, before: "", notes: [],
         problems: checkNarration(narration!, null, story.language, LIMITS.narrationCharsPerScene),
-      });
+      };
+      parts[part].push(part === "story" ? { ...scene, ...(await compare(i + 1, scene)) } : scene);
     }
   }
   const cards: Flashcard[] = [];

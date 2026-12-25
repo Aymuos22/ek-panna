@@ -6,10 +6,13 @@ import type { Gender } from "../voices.ts";
 import type { FileStore } from "../storage.ts";
 import { makeCards, optional } from "./cards.ts";
 import { around, beginning, blockers, checkNarration, foreignWords, readDraft, saveDraft, teaserRequest, writeScene } from "./draft.ts";
-import { Fatal } from "./errors.ts";
+import { type Pair, askPrism, askSecond, extra } from "./compare.ts";
+import { Fatal, Unproofread } from "./errors.ts";
 import type { RunUnit } from "./jobs.ts";
-import type { Studio } from "./studio.ts";
-import { appearsIn, chunk, letters, subtitles } from "./text.ts";
+import { subtitler } from "./listen.ts";
+import { readScans } from "./scans.ts";
+import type { StoredMedia, Studio } from "./studio.ts";
+import { appearsIn, chunk, letters } from "./text.ts";
 
 export type StoryContext = {
   storyId: string; bookId: string; language: string; bookTitle: string;
@@ -90,27 +93,35 @@ export async function makeStory(story: StoryContext, deps: Deps): Promise<Manife
   return story.review && !story.approved ? null : publish(story, deps);
 }
 
+const SCANNED_CHARS = 2_500; // more than a printed page of a novel usually holds
+
 /** Reads the book and writes the text, each scene from the book's own words. */
 async function writeStory(story: StoryContext, deps: Deps) {
   const { source, studio, run } = deps;
   const pages = await run("source", () => source.pages(story.bookId));
   // The text goes into the database, not through the run: a novel is too big to pass from step to step.
-  const passages: { page: string; n: number }[] = [];
-  let chars = 0;
-  for (const { id } of pages) {
-    const page = await run(`ingest:${id}`, async () => {
-      const text = await source.text(story.bookId, id), chunks = chunk(text, LIMITS.chunkChars);
-      await deps.db.batch([
-        deps.db.prepare("DELETE FROM passages WHERE story_id = ? AND page = ?").bind(story.storyId, id),
-        ...chunks.map((c, n) => deps.db.prepare("INSERT INTO passages (story_id, page, n, text) VALUES (?, ?, ?, ?)").bind(story.storyId, id, n, c)),
-      ]);
-      return { passages: chunks.length, chars: text.length };
-    });
-    for (let n = 0; n < page.passages; n++) passages.push({ page: id, n });
-    chars += page.chars;
-  }
-  // Reading is free, so an over-long book is turned down here, before the first paid call.
-  if (estimateRun(chars).inr > LIMITS.inrPerStory) await run("ingest:size", async () => { throw new Fatal(`A book of ${chars} characters would cost more than ₹${LIMITS.inrPerStory}`); });
+  const keep = async (page: string, text: string) => {
+    const chunks = chunk(text, LIMITS.chunkChars);
+    await deps.db.batch([
+      deps.db.prepare("DELETE FROM passages WHERE story_id = ? AND page = ?").bind(story.storyId, page),
+      ...chunks.map((c, n) => deps.db.prepare("INSERT INTO passages (story_id, page, n, text) VALUES (?, ?, ?, ?)").bind(story.storyId, page, n, c)),
+    ]);
+    return { passages: chunks.length, chars: text.length };
+  };
+  const chapters: { id: string; passages: number; chars: number; scans?: string[] }[] = [];
+  for (const { id } of pages) chapters.push({ id, ...(await run(`ingest:${id}`, async () => {
+    try { return await keep(id, await source.text(story.bookId, id)); } catch (e) {
+      // Nobody has checked the typed text of this chapter, so it is read from the pictures of its pages instead.
+      if (e instanceof Unproofread && e.scans.length) return { passages: 0, chars: 0, scans: e.scans };
+      throw e;
+    }
+  })) });
+  // All this was free, so an over-long book is turned down here, before the first paid call.
+  const scans = chapters.reduce((n, c) => n + (c.scans?.length ?? 0), 0), chars = chapters.reduce((n, c) => n + c.chars, 0) + scans * SCANNED_CHARS;
+  if (estimateRun(chars, scans).inr > LIMITS.inrPerStory) await run("ingest:size", async () => { throw new Fatal(`A book of ${chars} characters${scans ? ` with ${scans} scanned pages` : ""} would cost more than ₹${LIMITS.inrPerStory}`); });
+  const passages: { page: string; n: number; scanned: boolean }[] = [];
+  for (const c of chapters) for (const x of c.scans ? await readScans({ language: story.original }, c.id, c.scans, deps, keep) : [{ page: c.id, passages: c.passages }])
+    for (let n = 0; n < x.passages; n++) passages.push({ page: x.page, n, scanned: !!c.scans });
 
   const extracts: Extract[] = [];
   for (const [i, { page, n }] of passages.entries()) {
@@ -154,10 +165,10 @@ async function writeStory(story: StoryContext, deps: Deps) {
   });
 
   const byId = new Map(bible.events.map((e, i) => [e.id, { ...e, i }])), people = [...new Set(bible.characters.map(c => c.name))].slice(0, 25);
-  const scenes: DraftScene[] = [];
+  const scenes: DraftScene[] = [], compare = comparer(deps);
   for (const [i, { eventId, title, visual }] of plan.moments.entries()) {
-    scenes.push(await run(`scene:${i + 1}`, async (): Promise<DraftScene> => {
-      const event = byId.get(eventId)!, { page, n } = passages[event.at!]!;
+    const scene = await run(`scene:${i + 1}`, async (): Promise<DraftScene> => {
+      const event = byId.get(eventId)!, { page, n, scanned } = passages[event.at!]!;
       const text = await deps.db.prepare("SELECT text FROM passages WHERE story_id = ? AND page = ? AND n = ?").bind(story.storyId, page, n).first<string>("text");
       const beside = (k: number) => { const e = plan.moments[k] && byId.get(plan.moments[k]!.eventId); return e && e.at === event.at ? e.quote : undefined; };
       const place = text && around(text, event.quote, { earlier: beside(i - 1), later: beside(i + 1) });
@@ -165,8 +176,9 @@ async function writeStory(story: StoryContext, deps: Deps) {
       const last = i ? byId.get(plan.moments[i - 1]!.eventId)!.i : -1;
       const notes = bible.events.slice(last + 1, event.i).filter(e => !appearsIn(place.text, e.quote)).slice(-4).map(e => e.text);
       const { narration, problems } = await writeScene(studio, { ...story, language: story.original }, { title, passage: place.text, before: place.before, notes, people, first: i === 0, last: i === plan.moments.length - 1 });
-      return { title: title.trim(), narration, visual: visual.trim(), image: null, imageFromScene: null, source: place.text, before: place.before, notes, problems };
-    }));
+      return { title: title.trim(), narration, visual: visual.trim(), image: null, imageFromScene: null, source: place.text, before: place.before, notes, problems, ...(scanned && { scanned }) };
+    });
+    scenes.push({ ...scene, ...(await compare(i + 1, scene)) });
   }
   // Only how each scene begins: given all of it, the model copies all of it.
   const opening = scenes.slice(0, 3).map(({ title, narration }) => ({ title, narration: beginning(narration, LIMITS.teaserChars / 4) }));
@@ -177,6 +189,18 @@ async function writeStory(story: StoryContext, deps: Deps) {
   const told = plan.moments.map((m, i) => ({ id: m.eventId, text: scenes[i]!.narration, quote: byId.get(m.eventId)!.quote }));
   const cards = await optional(() => makeCards(story, { told, events: bible.events }, deps), []);
   await run("draft", () => saveDraft(deps.db, story.storyId, { title: plan.title, originalTitle: null, setting: bible.setting, people, parts: { story: scenes, teaser }, cards }));
+}
+
+export const pairOf = (x: Pick<DraftScene, "source" | "before" | "notes" | "narration">): Pair => ({ passage: x.source, earlier: [x.before, ...x.notes].filter(Boolean).join("\n"), narration: x.narration });
+
+/** Has two other models compare each scene with its source. What they find is for the person who approves the text: nothing is changed or stopped. */
+export function comparer({ studio, run }: Pick<Deps, "studio" | "run">) {
+  const prism = extra("prism"), second = extra("second opinion");
+  return async (position: number, scene: DraftScene): Promise<Pick<DraftScene, "flags">> => {
+    const found = [await prism(() => run(`prism:${position}`, () => askPrism(studio, pairOf(scene)))), await second(() => run(`second:${position}`, () => askSecond(studio, pairOf(scene))))];
+    const missing = found.filter(f => f === null).length;
+    return missing === 2 ? {} : { flags: [...found.flatMap(f => f ?? []), ...(missing ? ["Only one of the two models could compare this scene"] : [])] };
+  };
 }
 
 /** Splits a teaser into its paragraphs, each with the picture of one opening scene. */
@@ -200,13 +224,18 @@ export async function publish(story: StoryContext, { db, files, studio, run }: D
   for (const [i, x] of script.parts.story.entries())
     images.push(x.image ?? (await run(`image:${i + 1}`, () => studio.image({ prompt: `${x.visual}. ${script.setting}. ${IMAGE.style}`, width: IMAGE.width, height: IMAGE.height }))).key);
   const pictureOf = (part: Part, i: number) => part === "story" ? images[i]! : script.parts.teaser[i]!.image ?? images[(script.parts.teaser[i]!.imageFromScene ?? 1) - 1] ?? images[0]!;
-  const parts: Record<Part, ManifestScene[]> = { story: [], teaser: [] };
+  const parts: Record<Part, ManifestScene[]> = { story: [], teaser: [] }, timed = subtitler(studio, run, story.language);
+  const recordings: { part: Part; i: number; audio: StoredMedia }[] = [];
   for (const part of ["story", "teaser"] as const) {
     for (const [i, x] of script.parts[part].entries()) {
       const audio = await run(`audio:${part}:${i + 1}`, () => studio.speak(x.narration, story.language, story.voice));
-      const durationMs = audio.durationMs!;
-      parts[part].push({ title: x.title, image: pictureOf(part, i), audio: audio.key, durationMs, subtitles: subtitles(x.narration, durationMs) });
+      recordings.push({ part, i, audio });
     }
+  }
+  // Only once everything is recorded, so that listening never takes money the voice needs.
+  for (const { part, i, audio } of recordings) {
+    const x = script.parts[part][i]!;
+    parts[part].push({ title: x.title, image: pictureOf(part, i), audio: audio.key, durationMs: audio.durationMs!, subtitles: await timed(`${part}:${i + 1}`, x.narration, audio) });
   }
 
   const manifest: Manifest = {

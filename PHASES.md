@@ -87,3 +87,11 @@ Checks: a fresh clone runs with one command; the demo works end to end.
 - A pretend account in sample mode; no sign-in on the live site without keys.
 Checks: tests for sign-in, sessions, moving, deletion and admin access; with
 keys, a real Google sign-in on the live site and on a second device.
+
+## Phase 9: More of Sarvam (added 26 Dec 2026)
+In four steps, each approved, built and checked by itself:
+1. Story quality: Saaras times the subtitles, Prism and a Token Factory model compare every scene with the book, Document AI reads chapters nobody has proofread.
+2. Reading plan with Cowork (Managed Agents): the book's own chapters split over the days the reader has.
+3. A short trailer in every language with Content Studio, preset voice only.
+4. Dictate for spoken feedback and a voice agent to talk about the book, both with short time limits. Needs the Turnstile keys.
+Check for step 1: tests for each part and its failure, the sample version runs all of them, nothing spent.

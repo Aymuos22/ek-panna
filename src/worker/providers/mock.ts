@@ -7,7 +7,7 @@ import { NIRMALA } from "../fixtures/samples.ts";
 import { Fatal } from "../pipeline/errors.ts";
 import { cleanWikisource } from "../sources.ts";
 import { drawPlaceholder } from "./mock-image.ts";
-import type { LlmRequest, Providers } from "./types.ts";
+import type { LlmRequest, Providers, Word } from "./types.ts";
 
 const RATE = 8000, CHARS_PER_SECOND = 15;
 
@@ -34,7 +34,7 @@ function tell({ task, prompt }: LlmRequest): string {
   const text = task === "teaser" ? all.find(b => prompt.includes(b.scenes[0]!.narration))?.teaser[0]!.narration
     : all.flatMap(b => b.scenes).find(x => prompt.includes(`Scene title: ${x.title}`))?.narration;
   if (!text) throw new Fatal("No sample text for this scene");
-  return prompt.includes("Write it again with this change") ? `${text} यह नमूने का बदला हुआ रूप है।` : text;
+  return prompt.includes("Write it again with this change") ? `${text} ${ADDED}` : text;
 }
 function answer({ task, prompt }: LlmRequest): unknown {
   const words = prompt.replace(/\s+/g, " ");
@@ -49,6 +49,13 @@ function answer({ task, prompt }: LlmRequest): unknown {
   }
 }
 
+/** What a rewrite adds in the sample version. It isn't in any book, so the sample checks find it. */
+const ADDED = "यह नमूने का बदला हुआ रूप है।";
+/** When each word is heard: hum() gives every character the same time. */
+const wordsOf = (text: string, fromMs: number, durationMs: number): Word[] => [...text.matchAll(/\S+/g)]
+  .map(m => ({ text: m[0], startMs: Math.round((m.index * 1_000) / CHARS_PER_SECOND) - fromMs, endMs: Math.round(((m.index + m[0].length) * 1_000) / CHARS_PER_SECOND) - fromMs }))
+  .filter(w => w.startMs >= 0 && w.startMs < durationMs);
+
 /** Deterministic, offline and free. delayMs makes progress and interruptions visible. */
 export function mockProviders(delayMs = 0): Providers {
   const wait = () => (delayMs ? new Promise<void>(r => setTimeout(r, delayMs)) : undefined);
@@ -61,6 +68,26 @@ export function mockProviders(delayMs = 0): Providers {
         return { text, inputTokens: Math.ceil(request.prompt.length / 3), outputTokens: Math.ceil(text.length / 3) };
       },
     },
+    second: {
+      async complete({ prompt }) {
+        await wait();
+        const passage = /<passage>\s*(\S+(?:\s+\S+){3,8})/.exec(prompt)?.[1] ?? "";
+        const text = JSON.stringify({ mistakes: prompt.includes(ADDED) ? [{ retelling: ADDED, passage, why: "This sentence is not in the passage." }] : [] });
+        return { text, inputTokens: Math.ceil(prompt.length / 3), outputTokens: Math.ceil(text.length / 3) };
+      },
+    },
+    decider: {
+      async decide({ state, questions }) {
+        await wait();
+        return { yes: Object.fromEntries(Object.keys(questions).map(id => [id, id === "added" && state.retelling!.includes(ADDED) ? 0.9 : 0.1])), inputTokens: Math.ceil(JSON.stringify(state).length / 3) };
+      },
+    },
+    listener: { async listen({ audio, sample }) { await wait(); return wordsOf(sample.text, sample.fromMs, ((audio.data.length - 44) / RATE) * 1_000); } },
+    // A sample "scan" is the page's text as bytes, so reading it needs no real picture.
+    reader: {
+      async start(pages) { await wait(); return JSON.stringify(pages.map(p => new TextDecoder().decode(p.data))); },
+      async result(job) { return JSON.parse(job) as string[]; },
+    },
     translator: { async translate({ text, to }) { await wait(); return translateSample(text, to); } },
     tts: { async speak(text) { await wait(); return { ...hum(text), contentType: "audio/wav" }; } },
     images: {
@@ -72,6 +99,7 @@ export function mockProviders(delayMs = 0): Providers {
     source: {
       async pages(bookId) { known(bookId); return [{ id: "1", chars: 16_000 }]; },
       async text(bookId) { known(bookId); return cleanWikisource(TEXTS[bookId]!).text; },
+      async scan() { throw new Fatal("The sample books have no scans"); },
     },
   };
 }

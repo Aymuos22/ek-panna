@@ -8,7 +8,7 @@ import type { Gender } from "./voices.ts";
 /** Facts about a requested book come from Wikidata and its text from Wikisource. No model is involved. */
 export type Get = (url: string) => Promise<any>;
 /** Wikimedia allows 10 requests a minute to a client without a contact address and 200 to one with it. SITE_URL is set at launch. */
-const client = () => { const site = (env as { SITE_URL?: string }).SITE_URL; return `public-domain-book-reader/1.0${site ? ` (${site})` : ""}`; };
+export const client = () => { const site = (env as { SITE_URL?: string }).SITE_URL; return `public-domain-book-reader/1.0${site ? ` (${site})` : ""}`; };
 export const wikiGet: Get = async url => {
   const ask = () => fetch(url, { headers: { "user-agent": client() }, signal: AbortSignal.timeout(15_000) });
   let r = await ask();

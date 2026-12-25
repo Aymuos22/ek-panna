@@ -5,6 +5,8 @@ import { findBook } from "./books.ts";
 import { checkCard } from "./pipeline/cards.ts";
 import { PARTS, blockers, charsOf, checkNarration, sceneRequest } from "./pipeline/draft.ts";
 import { Fatal } from "./pipeline/errors.ts";
+import { askPrism, askSecond } from "./pipeline/compare.ts";
+import { pairOf } from "./pipeline/story.ts";
 import { isSample, pipelineDeps, startStory } from "./stories.ts";
 
 type Row = { id: string; bookId: string; language: string; review: ReviewState; version: number; draft: string; variant: number; book: string; author: string; originalLanguage: string };
@@ -62,8 +64,10 @@ export async function changeDraft(env: Env, id: string, version: unknown, change
   const { row, draft } = await open(env, id, version), c = (change ?? {}) as Partial<Record<string, unknown>>;
   if ("part" in c) {
     const x = sceneAt(draft, c.part, c.position);
+    const before = x.narration;
     x.title = text(c.title, "The title", 120);
     x.narration = text(c.narration, "The narration", LIMITS.narrationCharsPerScene);
+    if (x.narration !== before) delete x.flags; // they were about the old text
     if (x.visual !== null && c.visual !== undefined) x.visual = text(c.visual, "The picture", 600);
     x.problems = recheck(row, c.part as Part, x.narration, x);
   } else if ("card" in c) {
@@ -101,6 +105,15 @@ export async function rewrite(env: Env, id: string, body: Record<string, unknown
     { title: x.title, passage: x.source, before: x.before, notes: x.notes, people: draft.people, first: i === 0, last: i === draft.parts.story.length - 1 }, { narration, note }),
     t => { if (!t.trim()) throw new Error("The model wrote nothing"); });
   return { narration: answer.trim().slice(0, LIMITS.narrationCharsPerScene), problems: recheck(row, "story", answer.trim(), x) };
+}
+
+/** Has the two other models compare a saved scene with its source, and keeps what they find. */
+export async function compare(env: Env, id: string, body: Record<string, unknown>): Promise<Review> {
+  const { row, draft } = await open(env, id, body.version);
+  if (body.part !== "story") throw new Fatal("Only story scenes can be compared.");
+  const x = sceneAt(draft, body.part, body.position), { studio } = pipelineDeps(env, id);
+  x.flags = (await Promise.all([askPrism(studio, pairOf(x)), askSecond(studio, pairOf(x))])).flat();
+  return present(env, row, draft, await save(env, row, draft));
 }
 
 /** Accepts the text as it stands. Only now are pictures and voices made. */

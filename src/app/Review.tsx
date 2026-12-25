@@ -45,15 +45,17 @@ function Editor({ first }: { first: Review }) {
   const mark = (key: string) => (on: boolean) => setUnsaved(old => (!!old[key] === on ? old : { ...old, [key]: on }));
   const dirty = Object.values(unsaved).some(Boolean);
   // One change at a time, so that each is made to the version the one before it left.
-  const save: Save = change => {
+  const update = (ask: () => Promise<Answer<Review>>) => {
     const next = queue.current.then(async () => {
-      const r = await adminSend<Review>("PUT", url, { version: version.current, change });
+      const r = await ask();
       if (r.ok) { version.current = r.data.version; setReview(r.data); setApproving({}); }
       return r;
     });
     queue.current = next;
     return next;
   };
+  const save: Save = change => update(() => adminSend<Review>("PUT", url, { version: version.current, change }));
+  const compare = (position: number) => update(() => adminSend<Review>("POST", `${url}/compare`, { version: version.current, part: "story", position }));
   useEffect(() => {
     if (!dirty) return;
     const warn = (e: BeforeUnloadEvent) => e.preventDefault();
@@ -67,7 +69,7 @@ function Editor({ first }: { first: Review }) {
     if (!r.ok) return setApproving({ problem: r.message });
     setReview({ ...review, state: "approved" });
   };
-  const flagged = [...draft.parts.story, ...draft.parts.teaser].filter(x => x.problems.length).length;
+  const flagged = [...draft.parts.story, ...draft.parts.teaser].filter(x => x.problems.length || x.flags?.length).length;
   const cost = `₹${review.voiceInr.toFixed(2)}`;
   return (
     <>
@@ -91,7 +93,7 @@ function Editor({ first }: { first: Review }) {
           <ol>
             {draft.parts[part].map((x, i) => (
               <li key={i} className="border-b border-rule py-6">
-                <Scene part={part} position={i + 1} scene={x} review={review} locked={locked} version={version} url={url} save={save} mark={mark(`${part}${i}`)} />
+                <Scene part={part} position={i + 1} scene={x} review={review} locked={locked} version={version} url={url} save={save} compare={compare} mark={mark(`${part}${i}`)} />
               </li>
             ))}
           </ol>
@@ -165,10 +167,11 @@ function TitleBox({ title, original, language, originalLanguage, locked, save, m
   );
 }
 
-function Scene({ part, position, scene, review, locked, version, url, save, mark }: {
-  part: Part; position: number; scene: DraftScene; review: Review; locked: boolean; version: { current: number }; url: string; save: Save; mark: (on: boolean) => void;
+function Scene({ part, position, scene, review, locked, version, url, save, compare, mark }: {
+  part: Part; position: number; scene: DraftScene; review: Review; locked: boolean; version: { current: number }; url: string; save: Save; compare: (position: number) => Promise<Answer<Review>>; mark: (on: boolean) => void;
 }) {
   const f = useFields({ title: scene.title, narration: scene.narration, ...(scene.visual !== null && { visual: scene.visual }) } as Record<string, string>, mark);
+  const [comparing, setComparing] = useState<{ busy?: boolean; problem?: string }>({});
   const [asking, setAsking] = useState<{ open: boolean; note: string; busy: boolean; problem: string | null; found: string[] | null }>({ open: false, note: "", busy: false, problem: null, found: null });
   const { language, original, canRewrite } = review, name = `${part === "story" ? "Scene" : "Teaser"} ${position}`, sourceId = useId();
   const fromBook = part === "story" && canRewrite;
@@ -179,7 +182,12 @@ function Scene({ part, position, scene, review, locked, version, url, save, mark
     f.set("narration")(r.data.narration);
     setAsking({ open: false, note: "", busy: false, problem: null, found: r.data.problems });
   };
-  const problems = f.changed ? asking.found ?? [] : scene.problems;
+  const problems = f.changed ? asking.found ?? [] : scene.problems, flags = f.changed ? undefined : scene.flags;
+  const runCompare = async () => {
+    setComparing({ busy: true });
+    const r = await compare(position);
+    setComparing(r.ok ? {} : { problem: r.message });
+  };
   return (
     <div className="grid gap-6 md:grid-cols-2">
       <div className="min-w-0">
@@ -190,6 +198,15 @@ function Scene({ part, position, scene, review, locked, version, url, save, mark
         </label>
         <p className="mt-1 text-sm tabular-nums text-muted">{f.values.narration!.length} characters</p>
         {problems.length > 0 && !locked && <ul aria-label={`Look at this in ${name}`} className="mt-2 list-disc pl-5 text-brick">{problems.map(p => <li key={p}>{p}</li>)}</ul>}
+        {part === "story" && !locked && (
+          <div className="mt-3" aria-live="polite">
+            {flags && flags.length > 0 && <><p className="text-sm font-semibold text-muted">Two other models compared this scene with the text beside it. They can be wrong.</p>
+              <ul aria-label={`Found in ${name}`} className="mt-1 list-disc pl-5 text-brick">{flags.map(x => <li key={x}>{x}</li>)}</ul></>}
+            {flags && !flags.length && <p className="text-sm text-muted">Two other models compared this scene with the text beside it and found nothing wrong. They can miss things.</p>}
+            {!flags && <button disabled={f.changed || comparing.busy} onClick={runCompare} className={quiet}>{comparing.busy ? "Comparing…" : f.changed ? "Save first to compare it" : `Compare it with the ${fromBook ? "book" : "original"}${review.sample ? "" : " (up to ₹0.15)"}`}</button>}
+            {comparing.problem && <p role="alert" className="mt-2 text-brick">{comparing.problem}</p>}
+          </div>
+        )}
         {scene.visual !== null && <label className="mt-3 block">Picture, in English<textarea lang="en" value={f.values.visual} maxLength={600} readOnly={locked} onChange={e => f.set("visual")(e.target.value)} className={`${field} field-sizing-content`} /></label>}
         {!locked && (
           <Buttons {...f} busy={f.busy} onUndo={() => { f.undo(); setAsking(a => ({ ...a, found: null })); }}
@@ -213,6 +230,7 @@ function Scene({ part, position, scene, review, locked, version, url, save, mark
       <div className="min-w-0">
         <h4 id={sourceId} className="text-sm font-semibold text-muted">{fromBook ? "The book's own words" : part === "teaser" && canRewrite ? "The opening scenes it was written from" : `The ${languageName(original)} version`}</h4>
         <div lang={htmlLang(original)} tabIndex={0} role="group" aria-labelledby={sourceId} className="mt-1 max-h-[34rem] overflow-y-auto border-l-2 border-rule pl-4 leading-relaxed whitespace-pre-line">{scene.source}</div>
+        {scene.scanned && <p className="mt-2 text-sm">A computer read this passage from a picture of the page, so some words may be wrong.</p>}
         {scene.notes.length > 0 && (
           <div className="mt-4">
             <p className="text-sm font-semibold text-muted">What happens in between, in the computer's words. Check these in the book if the scene uses them.</p>
