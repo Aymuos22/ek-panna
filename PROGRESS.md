@@ -471,4 +471,15 @@ Decisions:
 Fixed: a broken CSS rule kept pictures moving when reduced motion was on.
 Verified: 362 tests, types, build; 10 screens at 360, 768 and 1440 px by day and night in a real browser on a separate copy: no sideways scroll, no control under
 44 px, no WCAG A/AA finding from axe, slider by keyboard, colours kept after a reload.
-Open: Lighthouse has not been run. Tamil has not been tried in the app, because the sample has no Tamil story. Review and admin pages were checked signed out only.
+Open: Tamil story text has not been tried in the app, because the sample has no Tamil story. Review and admin pages were checked signed out only.
+
+Step 2, Cover and Contents, done:
+- Cover (`FrontCover.tsx`): shown on a first visit to the plain home page, until "Open the book". Whoever arrives by a link to a book or a search never sees it.
+- Contents (`Library.tsx`): genres as parts, books as numbered chapters leading to listening time, search and filters as an index. On phones the filters are
+  dropdowns and the bottom has Contents, Search and My requests. Books without a genre go under "Other books". Loading, error, no match and empty are designed.
+- Its running header takes the place of the top bar (`useReaderNav`). The other screens keep the top bar until they are rebuilt.
+- Each screen is now its own file, so Contents loads 79 KB of script instead of 99 KB (compressed).
+Verified: 362 tests, types, build; 7 states at 360, 768, 1024 and 1440 px by day and night, with longer made-up books and Tamil titles: no overflow, clipping,
+control under 44 px or axe finding. By keyboard: opening, filtering, back. All other screens again on the production build.
+Lighthouse mobile, on this computer with compression like Cloudflare's: Cover 100 and 100, Contents 96 and 100 (performance, accessibility). Not measured on the live site.
+Next: Book page, then Player.

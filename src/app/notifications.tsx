@@ -34,34 +34,40 @@ function useNews(): News | null {
   return news;
 }
 
-/** Top of every page: news about requests once there can be some, signing in where that is possible, and day or night colours. */
-export function TopBar({ path }: { path: string }) {
-  const news = useNews(), [state] = useAccount();
+/** News about requests once there can be some, and the way to requests, account and day or night colours. */
+export function useReaderNav(path: string) {
+  const all = useNews(), [state] = useAccount();
   const canSignIn = typeof state === "object" && (state.signIn !== null || state.password), signedIn = typeof state === "object" && state.account !== null;
   // An account may have requests from another device.
   useEffect(() => { if (signedIn && !hasAsked()) rememberAsked(); }, [signedIn]);
-  const opened = news?.items.find(i => !i.read && i.ready && path.startsWith(`/listen/${i.bookId}/${i.language}`));
+  const opened = all?.items.find(i => !i.read && i.ready && path.startsWith(`/listen/${i.bookId}/${i.language}`));
   useEffect(() => {
     if (opened) void send("PUT", "/api/notifications/read", { bookId: opened.bookId, language: opened.language }).then(refreshNews);
   }, [opened?.id]);
   // While a story plays, nobody needs an invitation to sign in.
   const account = signedIn || (canSignIn && !path.startsWith("/listen/"));
-  const { unread, items } = news ?? { unread: 0, items: [] }, newest = items.find(i => !i.read);
+  const unread = all?.unread ?? 0, newest = all?.items.find(i => !i.read);
+  return {
+    unread,
+    news: newest && <Link to={newest.ready ? `/listen/${newest.bookId}/${newest.language}` : "/requests"} className="link leading-snug">{newest.message}</Link>,
+    links: (
+      <>
+        {all && <Link to="/requests" className={`link ${path === "/" ? "max-lg:hidden" : ""}`}>My requests{unread > 0 && <span className="ml-1 font-semibold text-ribbon">({unread}<span className="sr-only"> new</span>)</span>}</Link>}
+        {account && <Link to="/account" className="link">{signedIn ? "Account" : "Sign in"}</Link>}
+        <ThemeToggle />
+      </>
+    ),
+  };
+}
+
+/** Top of the pages that have no running header of their own yet. */
+export function TopBar({ path }: { path: string }) {
+  const { news, links } = useReaderNav(path);
   return (
     <nav aria-label="My requests, account and colours" className="border-b border-gold">
       <div className="mx-auto flex min-h-12 max-w-3xl items-center justify-between gap-4 px-5">
-        <p role="status" className="min-w-0">
-          {newest && <Link to={newest.ready ? `/listen/${newest.bookId}/${newest.language}` : "/requests"} className="inline-block py-2.5 leading-snug text-cover underline underline-offset-2">{newest.message}</Link>}
-        </p>
-        <div className="flex shrink-0 items-center gap-5">
-        {news && <Link to="/requests" className="inline-flex min-h-11 items-center gap-2 text-cover">
-          <svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round" aria-hidden><path d="M6 17V11A6 6 0 0 1 18 11V17L20 19H4ZM10 21.5H14" /></svg>
-          My requests
-          {unread > 0 && <span className="grid min-w-6 place-items-center rounded-full bg-ribbon px-1.5 text-sm tabular-nums text-on-cover">{unread}<span className="sr-only"> new</span></span>}
-        </Link>}
-        {account && <Link to="/account" className="link">{signedIn ? "Account" : "Sign in"}</Link>}
-        <ThemeToggle />
-        </div>
+        <p role="status" className="min-w-0">{news}</p>
+        <div className="flex shrink-0 items-center gap-5">{links}</div>
       </div>
     </nav>
   );

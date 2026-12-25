@@ -5,7 +5,7 @@ import { rememberAsked } from "./notifications.tsx";
 import { type Answer, send } from "./send.ts";
 import { Link, go } from "./ui.tsx";
 
-const minutes = (ms: number) => `${Math.max(1, Math.round(ms / 60_000))} min`;
+export const minutes = (ms: number) => `${Math.max(1, Math.round(ms / 60_000))} min`;
 export const native = (code: string) => findLanguage(code)?.native ?? code;
 export const missingNote = (sample: boolean) => (sample ? "Not available in the sample version" : "Not available yet");
 

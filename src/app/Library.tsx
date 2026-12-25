@@ -1,16 +1,22 @@
-import { useDeferredValue, useEffect, useState } from "react";
-import type { Book, Library as LibraryData } from "../shared/api.ts";
-import { Cover } from "./Cover.tsx";
+import { useEffect, useRef, useState } from "react";
+import type { Book as BookInfo, Library as LibraryData } from "../shared/api.ts";
+import { languageName, originalStoryLanguage } from "../shared/languages.ts";
+import { Book, Entry, Page, PartHeading, Ruled, Tabs } from "./book.tsx";
+import { minutes } from "./LanguagePicker.tsx";
 import { RequestBook } from "./RequestBook.tsx";
-import { languageName } from "../shared/languages.ts";
-import { Link, LoadError, replaceQuery, useApi } from "./ui.tsx";
+import { useReaderNav } from "./notifications.tsx";
+import { Link, LoadError, Note, replaceQuery, useApi } from "./ui.tsx";
 
 const NONE = { q: "", genre: "", language: "" };
 const fromUrl = () => { const p = new URLSearchParams(location.search); return { q: p.get("q") ?? "", genre: p.get("genre") ?? "", language: p.get("language") ?? "" }; };
+type Choice = { id: string; name: string };
 
+/** The contents page: genres are parts, books are chapters. The search and the filters are its index. */
 export function Library() {
   const [filters, setFilters] = useState(fromUrl);
   const [query, setQuery] = useState(filters.q);
+  const search = useRef<HTMLInputElement>(null);
+  const { news, links, unread } = useReaderNav("/");
   // Wait for a pause in typing before asking the server.
   useEffect(() => { const t = setTimeout(() => setQuery(filters.q.trim()), 250); return () => clearTimeout(t); }, [filters.q]);
   useEffect(() => { replaceQuery({ ...filters, q: filters.q.trim() }); }, [filters]);
@@ -21,86 +27,118 @@ export function Library() {
   }, []);
 
   const [state, retry, busy] = useApi<LibraryData>(`/api/books?${new URLSearchParams({ q: query, genre: filters.genre, language: filters.language })}`, { keep: true });
-  const dim = useDeferredValue(busy);
   const change = (part: Partial<typeof NONE>) => setFilters(f => ({ ...f, ...part }));
   const filtered = Boolean(filters.q || filters.genre || filters.language);
   const data = state.kind === "ready" ? state.data : null;
+  const parts: Choice[] = [{ id: "", name: "All parts" }, ...(data?.genres ?? [])];
+  const languages: Choice[] = [{ id: "", name: "Any language" }, ...(data?.languages ?? []).map(l => ({ id: l, name: languageName(l) })).sort((a, b) => a.name.localeCompare(b.name))];
 
   return (
-    <div className="mx-auto max-w-3xl px-5 pb-16">
-      <header className="border-b border-gold py-6">
-        <h1 className="font-serif text-3xl font-semibold">KITABE</h1>
-        <p className="mt-1 text-muted">Great novels, told in your language.</p>
-      </header>
-      <main className="pt-6">
-        <form role="search" onSubmit={e => e.preventDefault()}>
-          <label htmlFor="q" className="block text-sm text-muted">Search by title or author</label>
-          <input id="q" type="search" value={filters.q} onChange={e => change({ q: e.target.value })} maxLength={100} autoComplete="off" enterKeyHint="search"
-            className="field mt-1" />
-          {data && (
-            <>
-              <div role="group" aria-label="Genre" className="mt-4 flex flex-wrap gap-2">
-                {[{ id: "", name: "All genres" }, ...data.genres].map(g => (
-                  <button key={g.id} type="button" aria-pressed={filters.genre === g.id} onClick={() => change({ genre: g.id })}
-                    className={`min-h-11 cursor-pointer rounded-full border px-4 ${filters.genre === g.id ? "border-cover bg-cover text-on-cover" : "border-muted"}`}>{g.name}</button>
-                ))}
-              </div>
-              <label className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1"><span className="text-muted">Written in</span>
-                <select value={filters.language} onChange={e => change({ language: e.target.value })} className="min-h-11 max-w-full cursor-pointer rounded border border-muted bg-paper px-3">
-                  <option value="">any language</option>
-                  {data.languages.map(l => <option key={l} value={l}>{languageName(l)}</option>)}
-                </select>
+    <main className="pb-16 lg:pb-0">
+      <Book>
+        <Page folio="ii" head={<><span role="status" className="min-w-0">{news}</span><div className="flex shrink-0 gap-6 lg:hidden">{links}</div></>}>
+          <div className="lg:sticky lg:top-6">
+            <h1 className="text-3xl font-semibold">KITABE</h1>
+            <p className="mt-2 text-muted">Great novels, told in your language.</p>
+            <hr className="my-6 border-gold" />
+            <h2 className="mb-2 text-xl font-semibold max-lg:sr-only">Index</h2>
+            <form role="search" onSubmit={e => { e.preventDefault(); search.current?.blur(); }}>
+              <label className="block text-sm text-muted">Search by title or author
+                <input ref={search} type="search" value={filters.q} onChange={e => change({ q: e.target.value })} maxLength={100} autoComplete="off" enterKeyHint="search" className="field mt-1 text-ink" />
               </label>
-            </>
-          )}
-        </form>
+              <div className="mt-4 grid grid-cols-2 gap-4 lg:hidden">
+                <Pick label="Part" choices={parts} value={filters.genre} onPick={genre => change({ genre })} />
+                <Pick label="Written in" choices={languages} value={filters.language} onPick={language => change({ language })} />
+              </div>
+              <div className="mt-6 grid grid-cols-2 gap-8 max-lg:hidden">
+                <IndexList label="Parts" choices={parts} value={filters.genre} onPick={genre => change({ genre })} />
+                <IndexList label="Written in" choices={languages} value={filters.language} onPick={language => change({ language })} />
+              </div>
+            </form>
+          </div>
+        </Page>
 
-        <div className="mt-8" aria-busy={busy}>
-          {state.kind === "loading" && <Loading />}
-          {(state.kind === "error" || state.kind === "missing") && <LoadError what="the books" retry={retry} />}
-          {data && (
-            <>
-              <p role="status" className={data.books.length ? "sr-only" : ""}>
-                {data.books.length ? `${data.books.length} ${data.books.length === 1 ? "book" : "books"}` : filtered ? "No books match your search." : "No books here yet."}
-              </p>
-              {data.books.length === 0 && filtered && <button onClick={() => setFilters(NONE)} className="btn mt-4">Show all books</button>}
-              {data.books.length === 0 && query && <div className="mt-10 border-t border-gold pt-6"><RequestBook key={query} initial={query} /></div>}
-              <ul className={`divide-y divide-gold ${dim ? "opacity-60" : ""}`}>{data.books.map(b => <BookItem key={b.id} book={b} />)}</ul>
-              {data.books.length > 0 && <p className="mt-6 border-t border-gold pt-4">Can't find a book? <Link to="/request" className="link">Request it</Link></p>}
-            </>
-          )}
-        </div>
-      </main>
+        <Page folio="iii" quietHead head={<div className="ml-auto flex gap-6">{links}</div>}>
+          <h2 className="mt-2 text-2xl font-semibold lg:mt-0">Contents</h2>
+          <div aria-busy={busy} className="mt-8">
+            {state.kind === "loading" && <Ruled lines={8} label="Loading books" />}
+            {(state.kind === "error" || state.kind === "missing") && <LoadError what="the books" retry={retry} />}
+            {data && (
+              <>
+                <p role="status" className="sr-only">{data.books.length ? `${data.books.length} ${data.books.length === 1 ? "book" : "books"}` : "No books"}</p>
+                {data.books.length > 0 && <Parts data={data} />}
+                {data.books.length === 0 && (
+                  <Note title={filtered ? "No books match your search" : "No books here yet"} action={filtered && <button type="button" onClick={() => setFilters(NONE)} className="btn">Show all books</button>}>
+                    <p>{filtered ? "Try another spelling, or look in every part and language." : "The first ones are being prepared. You can ask for one you'd like to hear."}</p>
+                  </Note>
+                )}
+                {data.books.length === 0 && query && <div className="mt-8"><RequestBook key={query} initial={query} /></div>}
+                {!(data.books.length === 0 && query) && <p className="mt-6 flex flex-wrap items-center gap-x-2 font-sans text-base">Can't find a book? <Link to="/request" className="link">Request it</Link></p>}
+              </>
+            )}
+          </div>
+        </Page>
+      </Book>
+      <Tabs items={[
+        { label: "Contents", to: "/", current: true },
+        { label: "Search", onSelect: () => { search.current?.scrollIntoView({ block: "center" }); search.current?.focus(); } },
+        { label: <>My requests{unread > 0 && <span className="font-semibold text-ribbon"> ({unread}<span className="sr-only"> new</span>)</span>}</>, to: "/requests" },
+      ]} />
+    </main>
+  );
+}
+
+function Pick({ label, choices, value, onPick }: { label: string; choices: Choice[]; value: string; onPick: (id: string) => void }) {
+  return (
+    <label className="block min-w-0 text-sm text-muted">{label}
+      <select value={value} onChange={e => onPick(e.target.value)} className="field mt-1 text-ink">{choices.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
+    </label>
+  );
+}
+
+function IndexList({ label, choices, value, onPick }: { label: string; choices: Choice[]; value: string; onPick: (id: string) => void }) {
+  return (
+    <div role="group" aria-label={label}>
+      <h3 className="border-b border-gold pb-2 text-base font-semibold">{label}</h3>
+      <ul>
+        {choices.map(c => (
+          <li key={c.id}>
+            <button type="button" aria-pressed={c.id === value} onClick={() => onPick(c.id)} className={`relative min-h-12 w-full cursor-pointer text-left ${c.id === value ? "font-semibold text-cover" : "hover:underline hover:underline-offset-4"}`}>
+              {c.id === value && <span aria-hidden className="ribbon absolute top-3 -left-4" />}{c.name}
+            </button>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }
 
-function Loading() {
+function Parts({ data: { books, genres } }: { data: LibraryData }) {
+  const parts = [...genres.map((g, i) => ({ key: g.id, number: i + 1, name: g.name, books: books.filter(b => b.genre?.id === g.id) })),
+    { key: "", number: genres.length + 1, name: "Other books", books: books.filter(b => !genres.some(g => g.id === b.genre?.id)) }].filter(p => p.books.length);
+  const order = parts.flatMap(p => p.books);
   return (
-    <div role="status" className="space-y-6">
-      <span className="sr-only">Loading books</span>
-      {[1, 2, 3].map(i => (
-        <div key={i} className="flex gap-4"><div className="h-36 w-24 shrink-0 rounded bg-shade" />
-          <div className="grow space-y-3 pt-1"><div className="h-6 w-1/2 rounded bg-shade" /><div className="h-4 w-2/3 rounded bg-shade" /></div></div>
+    <div className="space-y-8">
+      {parts.map(p => (
+        <section key={p.key} aria-label={p.name}>
+          <PartHeading number={p.number}>{p.name}</PartHeading>
+          <ol className="mt-2">{p.books.map(b => <li key={b.id}><Chapter book={b} number={order.indexOf(b) + 1} /></li>)}</ol>
+        </section>
       ))}
     </div>
   );
 }
 
-function BookItem({ book }: { book: Book }) {
+function Chapter({ book, number }: { book: BookInfo; number: number }) {
+  const { stories, author } = book;
+  const story = stories.find(s => s.language === originalStoryLanguage(book.originalLanguage)) ?? stories[0];
   return (
-    <li>
-      <Link to={`/book/${book.id}`} className="flex flex-wrap gap-4 py-5">
-        <Cover book={book} />
-        <span className="min-w-0 grow basis-32">
-          <span className="block font-serif text-xl font-semibold">{book.title}</span>
-          <span className="block">{book.author.name}</span>
-          <span className="mt-1 block text-sm text-muted">{[book.genre?.name, languageName(book.originalLanguage), book.publishedYear].filter(Boolean).join(", ")}</span>
-          <span className={`mt-3 block text-sm ${book.stories.length ? "font-semibold text-cover" : "text-muted"}`}>
-            {book.stories.length ? `Listen in ${book.stories.map(s => languageName(s.language)).join(", ")}` : "The story isn't ready yet"}
-          </span>
-        </span>
-      </Link>
-    </li>
+    <Link to={`/book/${book.id}`} className="group block">
+      <Entry number={number} title={<span className="group-hover:underline group-hover:decoration-1 group-hover:underline-offset-4">{book.title}</span>} end={story ? minutes(story.durationMs) : "Not told yet"} quiet={!story}>
+        {book.titleNative && book.titleNative !== book.title && <><span lang={book.originalLanguage} className="text-base">{book.titleNative}</span> · </>}
+        {author.name} · {[languageName(book.originalLanguage), book.publishedYear].filter(Boolean).join(", ")}
+        {stories.length > 0 && <span className="block">Listen in {stories.map(s => languageName(s.language)).join(", ")}</span>}
+      </Entry>
+    </Link>
   );
 }

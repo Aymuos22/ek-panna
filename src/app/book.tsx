@@ -5,9 +5,9 @@ import { Link } from "./ui.tsx";
 /** One page on a phone, two facing pages from 1024px. Give it two Pages. */
 export const Book = ({ children }: { children: ReactNode }) => <div className="desk"><div className="book">{children}</div></div>;
 
-/** head: the running header. folio: the page number, shown only in a spread. */
-export function Page({ head, folio, children }: { head?: ReactNode; folio?: string; children: ReactNode }) {
-  return <div className="page">{head && <div className="running-head">{head}</div>}{children}{folio && <p className="folio">{folio}</p>}</div>;
+/** head: the running header. folio: the page number, shown only in a spread. quietHead: the header is empty on a phone. */
+export function Page({ head, folio, quietHead = false, children }: { head?: ReactNode; folio?: string; quietHead?: boolean; children: ReactNode }) {
+  return <div className="page">{head && <div className={`running-head ${quietHead ? "max-lg:hidden" : ""}`}>{head}</div>}{children}{folio && <p className="folio">{folio}</p>}</div>;
 }
 
 /** A line of a contents page: number, title, dots, and what the dots lead to. */
@@ -29,7 +29,7 @@ export function Entry({ number, title, lang, end, quiet = false, current = false
 }
 
 export function PartHeading({ number, children }: { number: number; children: ReactNode }) {
-  return <div className="flex items-baseline gap-3 border-b border-gold pb-2"><span className="font-sans text-sm text-muted">Part {number}</span><h2 className="text-xl font-semibold">{children}</h2></div>;
+  return <div className="flex items-baseline gap-3 border-b border-gold pb-2"><span className="font-sans text-sm text-muted">Part {number}</span><h3 className="text-xl font-semibold">{children}</h3></div>;
 }
 
 /** A picture in a gold frame with its caption below. */
@@ -76,13 +76,14 @@ export function ThemeToggle() {
 }
 
 /** The main places, within reach of a thumb. Hidden in a spread, where the running header has them. */
-export function Tabs({ items }: { items: { to: string; label: ReactNode; current?: boolean }[] }) {
+export function Tabs({ items }: { items: { label: ReactNode; to?: string; onSelect?: () => void; current?: boolean }[] }) {
+  const look = (current?: boolean) => `relative grid min-h-16 cursor-pointer place-items-center text-center text-sm ${current ? "font-semibold text-ink" : "text-muted"}`;
   return (
     <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-10 grid auto-cols-fr grid-flow-col border-t border-muted bg-paper pb-[env(safe-area-inset-bottom)] lg:hidden">
-      {items.map(({ to, label, current }) => (
-        <Link key={to} to={to} current={current} className={`relative grid min-h-16 place-items-center text-sm ${current ? "font-semibold text-ink" : "text-muted"}`}>
+      {items.map(({ to, label, current, onSelect }, i) => to === undefined ? <button key={i} type="button" onClick={onSelect} className={look()}>{label}</button> : (
+        <Link key={i} to={to} current={current} className={look(current)}>
           {current && <span aria-hidden className="absolute top-0 h-4 w-4 bg-ribbon [clip-path:polygon(0_0,100%_0,100%_100%,50%_65%,0_100%)]" />}
-          {label}
+          <span>{label}</span>
         </Link>
       ))}
     </nav>
