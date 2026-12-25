@@ -49,6 +49,27 @@ Not done
 - Watching on a real phone, and the 10 ms CPU limit once deployed.
 - Live providers, including fetching all 36 chapters of Godaan.
 
+## Phase 3: Library - PARTIAL, live stories deferred
+Done
+- Five books: Godaan, Gora, Devdas, Anandamath, Pride and Prejudice. Each has a cover, genre and stored rights evidence.
+- Rights check in code (original language, author's death + 60 years in Indian time, translator). It runs when a
+  book is added, on every read, and before any estimate or generation.
+- Library page: search with other spellings and scripts, genre and language filters, shareable address. Book pages.
+- `npm run sources` downloads each book's full text once, slowly, and checks it: `catalog/sources.json`.
+
+Verified
+- 64 tests pass; types and build are clean.
+- An in-copyright book (Swami and Friends) cannot be added. Forced into the database, it stays hidden,
+  unplayable and ungenerated.
+- At 375 px: search, no match, both filters, a shared address, Back, and an unknown book.
+- Full texts, no missing or short chapters: Godaan 36 chapters, Gora 77, Devdas 16,
+  Anandamath 46, Pride and Prejudice 61. The lowest Wikisource proofreading grade is 3, "proofread".
+
+Not done
+- Only Godaan has a story to play. The other four need live generation.
+- The narrator drawing exists for Premchand only.
+- The app does not yet fetch full texts itself; that comes with the live providers.
+
 ## Decisions
 - 2026-12-25: No API keys until all phases are built (user). Everything runs on mocks.
 - KV instead of R2, because R2 needs a subscription checkout.
@@ -61,7 +82,6 @@ Not done
 - Subtitle times are estimated from sentence length. Check them against the real voice.
 - Script length is asked for in the prompt; only the maximum is enforced.
 - Phase 0's chapter file had lost about a third of the text (fixed). Ingest now fails if text is lost.
-- The rights check itself is Phase 3; Phase 1 only stores the evidence.
 - Phases that need real output or a deployment cannot fully pass their checks until keys are added.
 - If the CPU test fails later, image and text steps move to the fallbacks in FINDINGS.md.
 - The Sarvam credit balance is unknown. sarvam-105b introductory pricing ends on 31 Dec 2026.

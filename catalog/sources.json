@@ -10,5 +10,23 @@
     "chars": 151574,
     "shortest": 4212,
     "lowestGrade": 3
+  },
+  "anandamath": {
+    "chapters": 46,
+    "chars": 202414,
+    "shortest": 1327,
+    "lowestGrade": 3
+  },
+  "godaan": {
+    "chapters": 36,
+    "chars": 804743,
+    "shortest": 9869,
+    "lowestGrade": 3
+  },
+  "gora": {
+    "chapters": 77,
+    "chars": 822587,
+    "shortest": 590,
+    "lowestGrade": 3
   }
 }
