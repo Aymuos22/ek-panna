@@ -492,4 +492,16 @@ Step 3, Book page, done:
 Verified: 363 tests, types, build; 11 states at 360, 768, 1024 and 1440 px by day and night: no overflow, clipping, control under 44 px or axe finding. "Listen" is on the
 first screen everywhere, except at 1024 px with a made-up two-line title and all 11 languages. By keyboard: choosing a language, listening, back.
 Lighthouse mobile, on this computer: 96 performance, 100 accessibility.
-Next: Player.
+
+Step 4, Player, done:
+- `Listen.tsx`: the picture as a framed plate with the list of plates below it, facing the author and their words. The ribbon bar with a mark for each scene stays at
+  the bottom. On phones: picture, author, words, then the list.
+- Full screen: picture, author with the label, words and controls. It fills the window where a browser has no full screen (iPhone), and ends when the story does.
+- Long subtitles are shown in parts of at most 110 characters (`subtitles.ts`), cut at a pause and timed by length, because Godaan has lines of 208 and they didn't
+  fit above the controls of a phone. Only the display: the stored story is unchanged. A part can appear a little early or late.
+- `Making.tsx` (waiting, stopped, not made) sits in the same spread. If the audio fails, the message stands in place of the words.
+Verified: 368 tests, types, build; 12 states with Godaan's live text and pictures and long stand-in English and Tamil, at 6 sizes including 360x640 and a phone on its side,
+by day and night: no overflow, clipping, words under the controls, control under 44 px or axe finding. By keyboard: play, slider, scenes, full screen, Escape, the end.
+Lighthouse mobile, on this computer: 97 performance, 100 accessibility.
+Open: not tried on a real iPhone. The split subtitles have not been watched with the real voice.
+Next: flashcards, then requests, Afterword, the remaining screens, and the page turn last.

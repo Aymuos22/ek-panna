@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import type { Progress, Step } from "../shared/api.ts";
 import { languageName } from "../shared/languages.ts";
+import { InkLine, Ruled } from "./book.tsx";
 import { requestStory } from "./LanguagePicker.tsx";
 import { NotifyMe, hasAsked } from "./notifications.tsx";
 import { PROMISE } from "./RequestBook.tsx";
-import { LoadError } from "./ui.tsx";
+import { Link, LoadError } from "./ui.tsx";
 
 const STEPS: Record<Step, string> = {
   waiting: "Getting started", reading: "Reading the book", writing: "Writing the script", checking: "Waiting for a person to check the text", drawing: "Drawing the pictures",
@@ -38,9 +39,9 @@ export function Making({ book, language, onReady }: { book: string; language: st
   }, [book, language, attempt]);
 
   const name = languageName(language);
-  if (progress === null) return <p role="status" className="mt-4 text-muted">Checking this story…</p>;
-  if (progress === "missing") return <main className="mt-4"><h1>We don't have that story.</h1></main>;
-  if (progress === "offline") return <div className="mt-4"><LoadError what="the progress" retry={() => setAttempt(n => n + 1)} /></div>;
+  if (progress === null) return <><h1 className="sr-only">The story</h1><Ruled lines={3} label="Checking this story" /></>;
+  if (progress === "missing") return <div><h1 className="text-2xl font-semibold">We don't have that story</h1><p className="mt-2">The address may be wrong, or the book was taken out.</p><Link to="/" className="btn mt-4">See the contents</Link></div>;
+  if (progress === "offline") return <div><h1 className="sr-only">The story</h1><LoadError what="the progress" retry={() => setAttempt(n => n + 1)} /></div>;
 
   const begin = async () => {
     setStart({ busy: true });
@@ -57,30 +58,28 @@ export function Making({ book, language, onReady }: { book: string; language: st
   const { state, step, percent, original, resumesAt, reason, canStart } = progress;
   const heading = (text: string) => <h1 className="mt-2 font-serif text-2xl font-semibold">{text}</h1>;
 
-  if (state === "unavailable") return <main>{heading(`${name} isn't available yet`)}<p className="mt-2">Choose another language to listen now.</p></main>;
-  if (state === "can-make") return <main>{heading(`Not made in ${name} yet`)}<p className="mt-2">Start it now and listen when it's done.</p>{canStart && button(`Make it in ${name}`)}</main>;
+  if (state === "unavailable") return <div>{heading(`${name} isn't available yet`)}<p className="mt-2">Choose another language to listen now.</p></div>;
+  if (state === "can-make") return <div>{heading(`Not made in ${name} yet`)}<p className="mt-2">Start it now and listen when it's done.</p>{canStart && button(`Make it in ${name}`)}</div>;
   if (state === "failed") {
     return (
-      <main>
+      <div>
         {heading(`The ${name} version stopped`)}
         <p role="alert" className="mt-2">{reason}{canStart ? " Trying again picks up where it left off." : ""}</p>
         {canStart && button("Try again")}
-      </main>
+      </div>
     );
   }
   return (
-    <main>
+    <div>
       {heading(`Making the ${name} version`)}
       {original && <p className="mt-2">The {languageName(original)} original comes first. Then we'll translate it.</p>}
       <p role="status" className="mt-6">{state === "ready" ? STEPS.finishing : STEPS[step]}</p>
-      <div role="progressbar" aria-label={`Progress of the ${original ? languageName(original) : name} version`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent} className="mt-2 h-3 overflow-hidden rounded-full bg-shade">
-        <div className="h-full origin-left bg-cover transition-transform duration-700 motion-reduce:transition-none" style={{ transform: `scaleX(${percent / 100})` }} />
-      </div>
+      <div className="mt-2"><InkLine percent={percent} label={`Progress of the ${original ? languageName(original) : name} version`} /></div>
       <p className="mt-1 text-sm tabular-nums text-muted">{percent}%</p>
       {resumesAt
         ? <p className="mt-5">Today's limit is used up. Work continues by itself after {new Date(resumesAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}.</p>
         : <p className="mt-5">{hasAsked() ? PROMISE : "You can leave this page. The work carries on, and this link will open the story when it's done."}</p>}
       {hasAsked() && <NotifyMe />}
-    </main>
+    </div>
   );
 }

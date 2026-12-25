@@ -44,7 +44,7 @@ function Show({ trailer }: { trailer: Trailer }) {
       <h1 lang={own ? htmlLang(language) : "en"} className="font-serif text-2xl font-semibold">{title}</h1>
       <p className="mt-1 text-muted">{book.author.name} · Trailer, {Math.round(durationMs / 1000)} seconds</p>
       {trailer.sample && <p className="mt-3 rounded bg-shade px-3 py-2 text-sm">Sample version: placeholder pictures, and a tone in place of the voice.</p>}
-      <Stage scenes={shots} index={Math.max(0, pictures.findLastIndex(x => x.startMs <= p.positionMs))} playing={p.playing} />
+      <div className="mt-4"><Stage scenes={shots} index={Math.max(0, pictures.findLastIndex(x => x.startMs <= p.positionMs))} playing={p.playing} /></div>
       <div className="mt-4 flex flex-wrap items-start gap-4">
         <figure className="w-28 shrink-0 sm:w-36">
           <div className="overflow-hidden rounded"><Author name={book.author.name} narrator={book.author.narrator} level={p.level} label={narratorLabel} /></div>

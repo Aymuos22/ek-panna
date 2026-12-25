@@ -50,6 +50,8 @@
   :focus-visible:not([tabindex="-1"]) { outline: 3px solid var(--color-cover); outline-offset: 3px }
 }
 
+@custom-variant full (&:where([data-full], [data-full] *));
+
 /* Names of languages in a list: the phone's own fonts, so that a list of eleven doesn't download nine files. */
 @utility font-native { font-family: system-ui, sans-serif }
 
@@ -102,6 +104,55 @@
 .blink { animation: blink 4.6s infinite; transform-box: fill-box; transform-origin: center }
 .is-paused .pan { animation-play-state: paused }
 @media (prefers-reduced-motion: reduce) { .scene-in, .pan, .lids, .blink { animation: none } }
+
+@layer components {
+  .player-plate { @apply mt-2 }
+  .player-author { @apply flex items-center gap-4 }
+  .player-portrait { @apply w-16 shrink-0 border border-gold }
+  .player-line { @apply mt-4 min-h-40 max-w-prose text-lg text-pretty }
+  .player-bar { @apply sticky bottom-0 z-1 flex items-center gap-4 border-t border-muted bg-paper px-5 py-3; padding-bottom: calc(0.75rem + env(safe-area-inset-bottom)) }
+  @media (width < 64rem) {
+    .player .page { @apply pb-0 }
+    .player .page + .page { @apply pb-8 }
+    .player .player-words { @apply mt-2 }
+  }
+  @media (width >= 40rem) and (width < 64rem) { .player-portrait { @apply w-32 } .player-line { @apply text-2xl } }
+  @media (width >= 64rem) {
+    .player .book { grid-template-rows: 1fr auto }
+    .player-author { @apply mt-2 items-end gap-6 }
+    .player-portrait { @apply w-40 xl:w-56 }
+    .player-line { @apply mt-8 min-h-64 text-2xl }
+    .player-bar { @apply col-span-2 gap-6 px-18 py-4 }
+  }
+}
+
+/* Full screen: the picture, the words and the controls. Beside each other when a phone lies on its side. Not in a layer, so that it wins over the classes in the markup. */
+.player[data-full] {
+  @apply fixed inset-0 z-30 bg-paper;
+  .desk { @apply h-full bg-paper p-0 }
+  .book { @apply flex h-full min-h-0 max-w-none flex-col shadow-none }
+  .book::before, .running-head, .folio, figcaption { display: none }
+  .page { @apply m-0 max-w-none p-0 }
+  .page:first-child { @apply min-h-0 grow }
+  .page + .page { @apply shrink-0 px-5 py-3 }
+  .player-plate, figure, figure > div, .stage { @apply m-0 h-full border-0 p-0 }
+  .stage { @apply bg-paper; aspect-ratio: auto }
+  .stage img { object-fit: contain }
+  .player-words { @apply mx-auto w-full max-w-4xl sm:flex sm:items-start sm:gap-6 }
+  .player-author { @apply m-0 sm:w-28 sm:shrink-0 sm:flex-col sm:items-start sm:gap-1 }
+  .player-portrait { @apply sm:w-24 }
+  .player-line { @apply mt-2 min-h-32 grow sm:mt-0 sm:text-xl lg:text-2xl }
+  .player-bar { @apply w-full }
+}
+@media (orientation: landscape) and (height < 32rem) {
+  .player[data-full] .book { display: grid; grid-template: minmax(0, 1fr) auto / 3fr 2fr }
+  .player[data-full] .page + .page { overflow-y: auto }
+  .player[data-full] .player-words { display: block }
+  .player[data-full] .player-author { @apply w-full flex-row items-center }
+  .player[data-full] .player-portrait { @apply w-14 }
+  .player[data-full] .player-line { @apply mt-2 text-lg }
+  .player[data-full] .player-bar { @apply col-span-2 py-1 }
+}
 
 /* Flashcards: both sides share one grid cell, so the card is as tall as its longer side */
 .card { perspective: 1400px }
