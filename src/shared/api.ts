@@ -50,6 +50,13 @@ export type Manifest = {
   cards: Flashcard[];
 };
 
+/** unavailable: not made, and nobody can start it now. */
+export type PlanState = "ready" | "making" | "can-make" | "unavailable";
+export type PlanOptions = { chapters: number; options: { days: number; state: PlanState }[] };
+/** label is the chapter's name in its source. minutes is a rough guess, null if the length isn't known. */
+export type PlanDay = { chapters: { label: string; url: string }[]; minutes: number | null; question: string | null };
+export type PlanAnswer = { state: "ready"; plan: { days: PlanDay[] } } | { state: "making" } | { state: "failed"; canStart: boolean };
+
 /** What a visitor can do with one language of a book. */
 export type StoryState = "ready" | "making" | "failed" | "can-make" | "unavailable";
 export type StoryLanguage = { language: string; state: StoryState; durationMs: number | null };

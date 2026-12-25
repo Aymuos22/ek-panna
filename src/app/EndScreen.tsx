@@ -3,17 +3,19 @@ import type { Book, Feedback, Flashcard, Manifest } from "../shared/api.ts";
 import { htmlLang, languageName, originalStoryLanguage } from "../shared/languages.ts";
 import { type Target, bookLinks } from "../shared/links.ts";
 import { send as sendToServer } from "./send.ts";
+import { ReadingPlan } from "./ReadingPlan.tsx";
 import { LoadError, useApi } from "./ui.tsx";
 
 const heading = "font-serif text-2xl font-semibold";
 
-/** Cards, feedback, then the book. Each part can be scrolled past. */
+/** Cards, feedback, the book, then a plan for reading it. Each part can be scrolled past. */
 export function EndScreen({ manifest, book }: { manifest: Manifest; book: Book | null }) {
   return (
     <div className="mt-8 space-y-12">
       {manifest.cards.length > 0 && <Cards manifest={manifest} />}
       <FeedbackForm bookId={manifest.bookId} language={manifest.language} />
       {book && <BookLinks book={book} language={manifest.language} />}
+      {book && <ReadingPlan book={book} language={manifest.language} sample={manifest.sample} />}
     </div>
   );
 }
@@ -133,10 +135,12 @@ function Form({ url, saved }: { url: string; saved: Feedback | null }) {
   );
 }
 
+/** Counting must never hold up the link, so nothing waits for this. */
+export const countClick = (bookId: string, language: string, target: Target) => void sendToServer("POST", `/api/books/${encodeURIComponent(bookId)}/clicks`, { target, language }, { quiet: true });
+
 export function BookLinks({ book, language }: { book: Book; language: string }) {
   const links = bookLinks(book, language);
-  // Counting must never hold up the link, so nothing waits for this.
-  const count = (target: Target) => void sendToServer("POST", `/api/books/${encodeURIComponent(book.id)}/clicks`, { target, language }, { quiet: true });
+  const count = (target: Target) => countClick(book.id, language, target);
   const link = (target: Target, label: string, style: string) => (
     <a href={links[target]} target="_blank" rel="noopener noreferrer" onClick={() => count(target)} onAuxClick={e => { if (e.button === 1) count(target); }}
       className={`flex min-h-12 items-center justify-center rounded px-6 ${style}`}>{label}</a>

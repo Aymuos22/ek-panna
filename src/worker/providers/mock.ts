@@ -7,7 +7,7 @@ import { NIRMALA } from "../fixtures/samples.ts";
 import { Fatal } from "../pipeline/errors.ts";
 import { cleanWikisource } from "../sources.ts";
 import { drawPlaceholder } from "./mock-image.ts";
-import type { LlmRequest, Providers, Word } from "./types.ts";
+import type { LlmRequest, PlanRequest, Providers, Word } from "./types.ts";
 
 const RATE = 8000, CHARS_PER_SECOND = 15;
 
@@ -56,6 +56,16 @@ const wordsOf = (text: string, fromMs: number, durationMs: number): Word[] => [.
   .map(m => ({ text: m[0], startMs: Math.round((m.index * 1_000) / CHARS_PER_SECOND) - fromMs, endMs: Math.round(((m.index + m[0].length) * 1_000) / CHARS_PER_SECOND) - fromMs }))
   .filter(w => w.startMs >= 0 && w.startMs < durationMs);
 
+/** Question cards serve as the day's questions. Only days whose chapters are in the sample text can have one. */
+function planOf({ language, days, chapters }: PlanRequest): unknown {
+  const known = chapters.flatMap(x => x.events);
+  const asked = [godaan, nirmala].flatMap(b => b.cards.flatMap(c => {
+    const texts: (string | undefined)[] = c.eventIds.map(id => b.events[Number(id.slice(1)) - 1]?.text), event = known.find(e => texts.includes(e.text));
+    return event ? [{ eventId: event.id, question: language === "hi-IN" ? c.question : translateSample(c.question, language) }] : [];
+  }));
+  return { days: Array.from({ length: days }, (_, i) => ({ lastChapter: Math.round(((i + 1) * chapters.length) / days), eventId: asked[i]?.eventId ?? "", question: asked[i]?.question ?? "" })) };
+}
+
 /** Deterministic, offline and free. delayMs makes progress and interruptions visible. */
 export function mockProviders(delayMs = 0): Providers {
   const wait = () => (delayMs ? new Promise<void>(r => setTimeout(r, delayMs)) : undefined);
@@ -87,6 +97,10 @@ export function mockProviders(delayMs = 0): Providers {
     reader: {
       async start(pages) { await wait(); return JSON.stringify(pages.map(p => new TextDecoder().decode(p.data))); },
       async result(job) { return JSON.parse(job) as string[]; },
+    },
+    planner: {
+      async start(request) { await wait(); return JSON.stringify(planOf(request)); },
+      async result(job) { return JSON.parse(job); },
     },
     translator: { async translate({ text, to }) { await wait(); return translateSample(text, to); } },
     tts: { async speak(text) { await wait(); return { ...hum(text), contentType: "audio/wav" }; } },

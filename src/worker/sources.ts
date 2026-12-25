@@ -21,6 +21,16 @@ export const SOURCES: Record<string, Source> = {
   "pride-and-prejudice": { kind: "stored", chapters: 61 },
 };
 
+/** A chapter under the name its own source gives it. */
+export type Chapter = { label: string; url: string };
+/** Every address is built from the stored source. A stored book has one page for all of its chapters. */
+export const chaptersOf = (source: Source, bookUrl: string): Chapter[] => source.kind === "stored"
+  ? count(source.chapters).map(n => ({ label: `Chapter ${n}`, url: bookUrl }))
+  : source.pages.map(page => {
+      if (!/^[a-z-]+\.wikisource\.org$/.test(source.host)) throw new Fatal(`${source.host} is not Wikisource`);
+      return { label: page.split("/").slice(1).join(", ") || page, url: `https://${source.host}/wiki/${encodeURIComponent(page.replaceAll(" ", "_")).replaceAll("%2F", "/")}` };
+    });
+
 /** Plain text of a Wikisource page without the navigation header, its lowest proofreading grade (4 is best), and the scanned pages it was typed from. */
 export function cleanWikisource(html: string): { text: string; quality: number | null; scans: string[] } {
   const body = removeByClass(html, "ws-noexport");

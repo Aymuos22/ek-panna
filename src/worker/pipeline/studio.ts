@@ -1,6 +1,6 @@
 import { LIMITS, LLM_PRICE_UNTIL, PRICES } from "../config.ts";
 import { cutAudio } from "../providers/mp3.ts";
-import type { DecideRequest, ImageRequest, Llm, LlmRequest, Media, Providers, TranslateRequest, Word } from "../providers/types.ts";
+import type { DecideRequest, ImageRequest, Llm, LlmRequest, Media, PlanRequest, Providers, TranslateRequest, Word } from "../providers/types.ts";
 import type { FileStore } from "../storage.ts";
 import { Fatal, NotCharged, Paused, Rejected } from "./errors.ts";
 
@@ -62,9 +62,10 @@ export function createStudio({ db, files, providers, mode, storyId, limits }: De
     if (!file) throw new Fatal(`${key} is missing`);
     return { data: new Uint8Array(await new Response(file.body).arrayBuffer()), contentType };
   };
+  const checkPrices = () => { if (mode === "live" && new Date().toISOString().slice(0, 10) > LLM_PRICE_UNTIL) throw new Paused("Check the language models' new prices in config.ts first", null); };
   /** check throws on an answer that can't be used. It is paid for but not saved, so trying again asks afresh. */
   const asks = (name: "llm" | "second", llm: Llm, input: number, output: number) => (request: LlmRequest, check?: (text: string) => void) => cached(name, request, async () => {
-    if (mode === "live" && new Date().toISOString().slice(0, 10) > LLM_PRICE_UNTIL) throw new Paused("Check the language models' new prices in config.ts first", null);
+    checkPrices();
     const held = await reserve(`${name} ${request.task}`, "inr", (request.system.length + request.prompt.length) * input + request.maxTokens * output);
     const { variant: _, ...sent } = request;
     const r = await held.during(llm.complete(sent));
@@ -104,6 +105,16 @@ export function createStudio({ db, files, providers, mode, storyId, limits }: De
       if (!texts) throw new NotCharged("The scanned pages are still being read");
       return check(texts);
     }),
+    plan: {
+      /** A new attempt asks afresh. The same one never pays twice. */
+      start: (request: PlanRequest, attempt: number) => cached("plan", { request, attempt }, async () => {
+        checkPrices();
+        if (mode === "live" && PRICES.agentRun === null) throw new Paused("The price of an agent run isn't known yet", null);
+        const held = await reserve("plan", "inr", PRICES.agentRun ?? 0);
+        return held.during(providers.planner.start(request));
+      }),
+      result: (job: string) => providers.planner.result(job),
+    },
     /** An answer that fails its check is paid for but not saved, so trying again asks afresh. */
     translate: (request: TranslateRequest, check: (translated: string) => string[]) => cached("translate", request, async () => {
       const held = await reserve("translate", "inr", request.text.length * PRICES.translateChar);

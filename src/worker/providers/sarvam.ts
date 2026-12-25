@@ -27,7 +27,7 @@ const FURNITURE = new Set(["header", "footer", "footnote", "page-number", "folio
 type ParseResult = { status: string; documents: { filename: string; pages: { page_num: number; blocks: { text: string; layout_tag: string; reading_order: number }[] }[] }[] };
 
 /** Written from https://docs.sarvam.ai (read 25 Dec 2026). Nothing here retries: each unit of work is retried as a whole. */
-export function sarvam(key: string, fetcher: Fetch = (u, i) => fetch(u, i)): Omit<Providers, "images" | "source"> {
+export function sarvam(key: string, fetcher: Fetch = (u, i) => fetch(u, i)): Omit<Providers, "images" | "source" | "planner"> {
   async function send(path: string, init: { method: string; headers?: Record<string, string>; body?: BodyInit }): Promise<Response> {
     const r = await fetcher(API + path, { ...init, headers: { "api-subscription-key": key, ...init.headers }, signal: AbortSignal.timeout(240_000) });
     if (r.ok) return r;

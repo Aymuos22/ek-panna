@@ -16,6 +16,7 @@ import { FRAMES, type Frame, drawFrame, frameCost, useNarrator } from "./narrato
 import { approve, changeDraft, compare, listReviews, readReview, rewrite } from "./reviews.ts";
 import { loginFor, mayTry, passwordSignIn, recover, replaceCode, signUp } from "./passwords.ts";
 import { isKey, loginOf } from "../shared/password.ts";
+import { planOptions, readPlan, startPlan } from "./plans.ts";
 import { R2FileStore } from "./storage.ts";
 
 export { StoryWorkflow } from "./workflow.ts";
@@ -69,9 +70,10 @@ async function readerOrNew(c: Ctx) {
 const small = bodyLimit({ maxSize: 4_096, onError: c => c.json(error("too_large", "That's too long."), 413) });
 const readJson = async (c: Context): Promise<unknown> =>
   c.req.header("content-type")?.startsWith("application/json") ? c.req.json().catch(() => undefined) : undefined;
+/** The book, if we may use it and its story can be played in this language. */
 const playable = async (c: Context<{ Bindings: Env }>, book: string, language: string) => {
   const found = await findBook(c.env.DB, book);
-  return !!found && "book" in found && found.book.stories.some(s => s.language === language);
+  return found && "book" in found && found.book.stories.some(s => s.language === language) ? found.book : null;
 };
 
 app.get("/config", c => c.json<Config>({ sample: isSample(c.env), turnstileKey: turnstileKeys(c.env)?.site ?? null, pushKey: pushKeys(c.env)?.publicKey ?? null }));
@@ -146,6 +148,22 @@ app.put("/stories/:book/:language/feedback", small, async c => {
   await saveFeedback(c.env.DB, user, storyId(book, language), feedback);
   return c.json({ feedback });
 });
+const noPlan = (c: Context) => c.json(error("not_found", "We don't have that reading plan."), 404);
+app.get("/stories/:book/:language/plans", async c => {
+  const { book, language } = c.req.param(), found = await playable(c, book, language);
+  return found ? c.json(await planOptions(c.env, found, language), 200, fresh) : noPlan(c);
+});
+app.get("/stories/:book/:language/plans/:days{[0-9]{1,2}}", async c => {
+  const { book, language, days } = c.req.param(), found = await playable(c, book, language), plan = found && await readPlan(c.env, found, language, Number(days));
+  return plan ? c.json(plan, 200, fresh) : noPlan(c);
+});
+const makePlan = async (c: Ctx) => {
+  const { book, language, days } = c.req.param() as Record<string, string>, found = await playable(c, book!, language!);
+  if (!found) return noPlan(c);
+  const r = await startPlan(c.env, found, language!, Number(days));
+  return "refused" in r ? c.json(error(r.refused, r.message), r.refused === "limit" ? 429 : r.refused === "not_found" ? 404 : 503) : c.json(r, 202);
+};
+app.post("/stories/:book/:language/plans/:days{[0-9]{1,2}}", small, async c => ((await person(c)) ? makePlan(c) : checkNeeded(c)));
 app.post("/books/:book/clicks", small, async c => {
   const body = (await readJson(c)) as { target?: unknown; language?: unknown } | null | undefined, book = c.req.param("book");
   if (!isTarget(body?.target) || typeof body.language !== "string" || !findLanguage(body.language)) return c.json(error("bad_click", "Unknown link."), 400);
@@ -292,6 +310,7 @@ app.post("/admin/stories/:book/:language", async c => {
     throw e;
   }
 });
+app.post("/admin/stories/:book/:language/plans/:days{[0-9]{1,2}}", makePlan);
 app.post("/admin/narrators/:author/:frame", async c => {
   const { author, frame } = c.req.param(), providerMode = c.env.PROVIDER_MODE ?? "mock";
   if (!FRAMES.includes(frame as Frame)) return c.json(error("not_found", "No such frame."), 404);

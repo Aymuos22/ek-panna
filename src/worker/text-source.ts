@@ -5,6 +5,13 @@ import { SOURCES, type Source, cleanWikisource } from "./sources.ts";
 
 const SCAN_WIDTH = 1_920; // one of the sizes Wikimedia keeps ready, about 240 dots per inch for a book page
 
+/** Where a book's text is, and how long it is if we know. */
+export async function sourceOf(db: D1Database, bookId: string): Promise<{ source: Source; chars: number | null } | null> {
+  const row = await db.prepare("SELECT source, text_chars FROM books WHERE id = ?").bind(bookId).first<{ source: string | null; text_chars: number | null }>();
+  const source: Source | undefined = SOURCES[bookId] ?? (row?.source ? { kind: "wikisource", ...JSON.parse(row.source) } : undefined);
+  return source ? { source, chars: row?.text_chars ?? null } : null;
+}
+
 /** Reads the real text of any book we have, for live mode. Free, one page per call. */
 export function textSource(db: D1Database, assets: { fetch(url: string): Promise<Response> }, get: Get = wikiGet, fetcher: (url: string, init: RequestInit) => Promise<Response> = (u, i) => fetch(u, i)): TextSource {
   /** Addresses of scanned pages, from Wikisource itself. It lists small pictures, and small print needs large ones. */
@@ -18,10 +25,9 @@ export function textSource(db: D1Database, assets: { fetch(url: string): Promise
     return names.map(n => `https:${found.get(n)!.replace(/^https:/, "").split("?")[0]!.replace(/(\/page\d+-)\d+px-/, `$1${SCAN_WIDTH}px-`)}`);
   };
   const find = async (bookId: string) => {
-    const row = await db.prepare("SELECT source, text_chars FROM books WHERE id = ?").bind(bookId).first<{ source: string | null; text_chars: number | null }>();
-    const source: Source | undefined = SOURCES[bookId] ?? (row?.source ? { kind: "wikisource", ...JSON.parse(row.source) } : undefined);
-    if (!source) throw new Fatal(`No source text for "${bookId}"`);
-    return { source, chars: row?.text_chars ?? null };
+    const found = await sourceOf(db, bookId);
+    if (!found) throw new Fatal(`No source text for "${bookId}"`);
+    return found;
   };
   return {
     async pages(bookId) {

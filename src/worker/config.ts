@@ -23,6 +23,11 @@ export const LIMITS = {
   listenSeconds: 28, // Saaras hears 30 seconds at a time
   compareChars: 14_000, // of the book, shown to the models that compare a scene with it
   scansPerRead: 10, // files in one Document AI job
+  planDays: [3, 7, 14, 21, 30], // the reading plans on offer. A fixed list keeps the number of paid ones small
+  planTries: 3, // for one plan
+  plansPerDay: 20, // whole app
+  planSeconds: 300, // an agent that takes longer has failed
+  eventsPerChapter: 3, // told to the agent
   cardChars: 500, // keeps a full-length translation within inrPerStory
 };
 
@@ -37,6 +42,8 @@ export const PRICES = {
   decideInput: 4 / 1e6, // Prism's answers are free
   listenSecond: 0.49 / 60,
   scannedPage: 0.5,
+  /** Sarvam's docs give no price for a Managed Agents run. Live plans stay off until one has been tried and its highest cost is written here. */
+  agentRun: null as number | null,
   neuronsPerImage: 104.2,
   neuronsPerReference: 5.7,
 };

@@ -348,3 +348,25 @@ Second version of the comparison (26 Dec 2026, deployed, Rs 2.97 with its trials
   false ones (cut-off 60%, chosen on these same findings, so expect somewhat worse).
 - Devdas and Anandamath again: 3 findings instead of 66, all in Anandamath (scenes 2, 7, 8). Looked up in the book: all 3 are false alarms.
 - So it is a hint, not proof: no finding does not mean no mistake. A person still has to read the text.
+
+## Phase 9, step 2: reading plan (26 Dec 2026, sample mode only, not deployed)
+Done:
+- After the book links, a reader picks 3, 7, 14, 21 or 30 days and gets the book's own chapters divided over them, each with a link to
+  the free text, a rough reading time and one question. Made once per story and number of days, then free for everyone.
+- The planner is an agent on Sarvam's Managed Agents (`sarvam-105b`, no tools). `scripts/planner-agent.ts` shows its definition and creates it only with `--yes`.
+- The code checks its answer. Days that miss, repeat or overload chapters are replaced by our own even split. A question must be about an
+  event the story's own reading found in that day's chapters, in the right language, with no website, critic or made-up quote. Fewer than half usable: refused.
+- Limits: 3 tries per plan, 20 plans a day, 5 minutes for the agent, the usual rupee limits. Visitors need the bot check to start one.
+- Admins can make a plan ahead with `POST /api/admin/stories/:book/:language/plans/:days`.
+Decisions:
+- Creating agents in the Cowork app needs a paid plan, so this uses the Managed Agents API behind it, paid from credits.
+- A fixed list of days instead of any number, because every new number would be a paid run.
+- Reading time assumes 900 characters a minute. That is a guess, so the app says "about".
+- The sample has the text of one chapter only, so only its day has a question.
+Verified: 313 tests, types, live build; at 375 px in a real browser on a separate copy: making and opening a plan, the waiting, failed and offline
+states (answers faked in the browser), no sideways scroll, no console errors.
+Open:
+- Not tried with a real agent. Sarvam's docs give no price for an agent run, so live plans stay off (`PRICES.agentRun` is null) until one trial, with the user's approval.
+- Whether Managed Agents counts as "Cowork" for the hackathon: ask on its Discord.
+- A question can't be checked by code for giving away later chapters. The agent is told not to, and each question is tied to an event of its own day.
+- On the live site migration 0011 has to be applied before the next deploy.

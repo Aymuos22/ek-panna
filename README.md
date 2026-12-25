@@ -99,6 +99,7 @@ in `wrangler.jsonc` turns it on. Without its keys the app refuses to start a sto
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | Phone notifications. `npm run db:setup` makes a pair in `.dev.vars` |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Signing in with Google. Without both, the live site offers no sign-in |
 | `ADMIN_EMAILS` | Google addresses, separated by commas, that may open `/admin` and `/review` without the token |
+| `SARVAM_PLANNER_ID` | The agent that writes reading plans, made once with `scripts/planner-agent.ts`. Without it the live site shows only plans already made |
 | `SITE_URL` | The site's address, sent to Wikimedia so that it allows more lookups |
 
 ```sh

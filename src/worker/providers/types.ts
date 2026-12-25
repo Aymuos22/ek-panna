@@ -30,6 +30,14 @@ export interface PageReader {
   /** The text of each page. null: not done yet. */
   result(job: string): Promise<string[] | null>;
 }
+/** Everything the planner may know: chapters by number, each with a few events from the ingested text. */
+export type PlanRequest = { title: string; author: string; language: string; days: number; chapters: { chapter: number; length: number; events: { id: string; text: string }[] }[] };
+/** An agent that divides a book over a number of days. It works in the background: start, then ask until it is done. Its answer is unchecked. */
+export interface Planner {
+  start(request: PlanRequest): Promise<string>;
+  /** null: not done yet. */
+  result(job: string): Promise<unknown>;
+}
 /** A book's own text, already cleaned and checked. Free to read. */
 export interface TextSource {
   pages(bookId: string): Promise<{ id: string; chars: number }[]>;
@@ -38,4 +46,4 @@ export interface TextSource {
   /** The picture of one scanned page. */
   scan(url: string): Promise<Media>;
 }
-export type Providers = { llm: Llm; /** Another company's model, for a second opinion. */ second: Llm; listener: Listener; decider: Decider; reader: PageReader; translator: Translator; tts: Tts; images: ImageGenerator; source: TextSource };
+export type Providers = { llm: Llm; /** Another company's model, for a second opinion. */ second: Llm; listener: Listener; decider: Decider; reader: PageReader; planner: Planner; translator: Translator; tts: Tts; images: ImageGenerator; source: TextSource };

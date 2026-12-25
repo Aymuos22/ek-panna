@@ -10,7 +10,7 @@ import type { Studio } from "./studio.ts";
 export type DraftCard = { question: string; answer: string; reasoning: string; quote: string; eventIds: string[] };
 
 /** Words that credit a reading to someone. We store no critics' sources, so no card may do that. */
-const CREDITS = /\b(critics?|scholars?|reviewers?|academics?|according to)\b|आलोचक|समीक्षक|विद्वान|के अनुसार|সমালোচক|পণ্ডিত|গবেষক/iu;
+export const CREDITS = /\b(critics?|scholars?|reviewers?|academics?|according to)\b|आलोचक|समीक्षक|विद्वान|के अनुसार|সমালোচক|পণ্ডিত|গবেষক/iu;
 const size = (c: DraftCard) => c.question.length + c.answer.length + c.reasoning.length + c.quote.length;
 
 /** Checks one card without a model. Returns the problems found. */
