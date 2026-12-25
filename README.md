@@ -28,22 +28,37 @@ npm run build
 
 ## Sarvam products used
 
-| Product | Model or API | What it does here | On the live site |
-|---|---|---|---|
-| Chat completions | `sarvam-105b` | Finds the events in the book's text, then writes the scenes, the teaser and the flashcards | On |
-| Mayura | `mayura:v1` | Translates a finished story and its flashcards into another language | On |
-| Bulbul | `bulbul:v4-flash` | Narrates the story in a stock voice | On |
-| Saaras | `saaras:v4` | Listens to each recording, so that subtitles appear when their words are spoken | On |
-| Document AI (Sarvam Vision) | Parse jobs | Reads the scanned pages of a chapter whose typed text nobody has proofread | On |
-| Token Factory | `deepseekv4.1-flash-1214` | Lists places where a scene may contradict the book, as hints for the reviewer | On |
-| Prism | `sarvam-prism` | Drops findings that don't hold up, and checks the tone of each scene | On |
-| Content Studio | Dubbing API | Dubs the 30-second trailer in a preset voice, never a clone | On: *Godaan* in English and Bengali |
-| Dictate | `/v2/dictate` | Lets readers speak their feedback instead of typing it | On |
-| Managed Agents, the API behind Cowork | Agent on `deepseekv4.1-flash-1017` | Splits a book's chapters over the reader's days, with a question for each day | One plan (*Godaan*, Hindi, 7 days). New ones are off until the price of a run is known |
-| Voice Agents (Samvaad) | Web call | Talks with a reader about the book for up to 3 minutes, as a companion and not as the author | Built, not connected yet |
+KITABE integrates the following 11 Sarvam products and APIs. This table explains what each integration does and how
+it contributes to the reading experience. The live status below records the project's latest documented deployment;
+local sample mode uses fixtures and mock providers without making paid Sarvam calls.
 
-The two DeepSeek models are not Sarvam's own, but run on its platform and are paid for with the same credits. Pictures
-come from FLUX.2 klein on Cloudflare Workers AI. The author's moving face is drawn by our own code.
+| Product | What it does | Model or API used | How KITABE uses it | Integration status |
+|---|---|---|---|---|
+| **Sarvam Chat Completions** | Generates text and structured JSON from instructions and source material. | `sarvam-105b` through `/v2/chat/completions` | Extracts events and supporting quotes from chapters, builds the story outline, writes narrated scenes and teasers, and creates and checks flashcards. | Enabled in live mode. |
+| **Mayura** | Translates text between languages. | `mayura:v1` through `/translate` | Translates an approved story and its flashcards into the reader's selected language. | Enabled in live mode. |
+| **Bulbul** | Converts written text into spoken audio. | `bulbul:v4-flash` through `/text-to-speech/stream` | Narrates each scene using a preset voice and returns MP3 audio for playback. | Enabled in live mode. |
+| **Saaras** | Transcribes speech and returns word timestamps. | `saaras:v4` through `/speech-to-text` | Listens to the generated narration and aligns subtitle timing with the words actually spoken. | Enabled in live mode. |
+| **Document AI / Sarvam Vision** | Extracts text and reading order from scanned printed pages. | `/doc-ai/v1/job/parse` and job status/results APIs | Reads chapter scans when proofread typed text is unavailable, keeping story text in page order and removing headers, footers and other page furniture. | Enabled in live mode. |
+| **Token Factory** | Provides access to a hosted language model for text analysis. | `deepseekv4.1-flash-1214` through `/v2/chat/completions` | Gives a second opinion by comparing a scene with relevant passages from the book and proposing possible contradictions for review. | Enabled in live mode. |
+| **Prism** | Answers structured decision questions about supplied content. | `sarvam-prism` through `/v2/systemone` | Checks proposed contradictions against the evidence, drops unsupported findings, and checks scene tone before human review. | Enabled in live mode. |
+| **Content Studio** | Dubs an audio recording into another language and exports audio and subtitles. | `/dubbing/jobs` and job start/status/export APIs | Creates dubbed versions of a 30-second book trailer using preset voices, with voice cloning disabled. A person reviews and publishes the trailer. | Published trailers are documented for *Godaan* in English and Bengali. |
+| **Dictate** | Turns a spoken recording into written text. | `/v2/dictate` | Lets readers record feedback instead of typing it, then returns text for the feedback form. | Enabled in live mode. |
+| **Managed Agents / Cowork** | Runs a configured agent with instructions and structured output. | Agent on `deepseekv4.1-flash-1017`, using conversation and response APIs | Divides a book's chapters across the reader's chosen number of days and proposes one discussion question per day. KITABE checks chapter coverage, order and question references. | One seven-day Hindi plan for *Godaan* is documented. New live plans remain disabled until a per-run cost is configured. |
+| **Voice Agents / Samvaad** | Opens an interactive spoken conversation with a configured agent. | Voice Agents web-call runtime | Provides a reading companion that discusses the book using its approved knowledge base. Calls are limited to three minutes. | Integration is built; the live agent is not connected yet. |
+
+### Where the integrations live
+
+- [`src/worker/providers/sarvam.ts`](src/worker/providers/sarvam.ts): Chat Completions, Mayura, Bulbul, Saaras,
+  Document AI, Token Factory, Prism, Content Studio and Dictate API adapters.
+- [`src/worker/providers/planner.ts`](src/worker/providers/planner.ts) and
+  [`scripts/planner-agent.ts`](scripts/planner-agent.ts): Managed Agents configuration and reading-plan requests.
+- [`src/worker/providers/talker.ts`](src/worker/providers/talker.ts) and
+  [`scripts/talk-agent.ts`](scripts/talk-agent.ts): Voice Agents call setup and reading-companion settings.
+- [`src/worker/config.ts`](src/worker/config.ts): request limits and cost controls, including the gate on new live
+  reading plans.
+
+The two DeepSeek models run on Sarvam's platform and use the same credits; they are developed by DeepSeek. Scene
+illustrations come from FLUX.2 klein on Cloudflare Workers AI, and the author's moving face is drawn by KITABE's own code.
 
 ## How it looks
 
