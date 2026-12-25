@@ -6,7 +6,7 @@ import { LIMITS, estimateRun } from "../src/worker/config.ts";
 import { Fatal, Paused } from "../src/worker/pipeline/errors.ts";
 import { type RunUnit, unit } from "../src/worker/pipeline/jobs.ts";
 import { beginning, around, checkNarration, sceneRequest } from "../src/worker/pipeline/draft.ts";
-import { checkPlan, makeStory, stretches } from "../src/worker/pipeline/story.ts";
+import { checkPlan, makeStory, stretches, wholeBook } from "../src/worker/pipeline/story.ts";
 import { createStudio } from "../src/worker/pipeline/studio.ts";
 import { sentences, appearsIn, assertComplete, chunk, extractText, subtitles } from "../src/worker/pipeline/text.ts";
 import { mockProviders } from "../src/worker/providers/mock.ts";
@@ -79,6 +79,14 @@ describe("choosing the moments", () => {
     const book = Array.from({ length: 35 }, (_, i) => ({ id: `e${i}`, text: "", quote: "" }));
     // What the first live plan of Godaan did: seven moments from the first third, then the death.
     expect(() => checkPlan({ title: "गोदान", moments: [0, 1, 2, 4, 7, 8, 9, 33].map(i => moment(`e${i}`)) }, book, story)).toThrow("usable moments");
+  });
+  it("fills in the parts of the book that the outline passed over", () => {
+    const all = Array.from({ length: 250 }, (_, i) => ({ id: `e${i}`, text: "", quote: "", at: Math.floor(i / 5) }));
+    // What the first live outline of Anandamath did: everything up to a third of the book, then the last quarter.
+    const whole = wholeBook(all.filter(e => e.at < 16 || e.at > 36), all), parts = stretches(whole);
+    expect(parts).toHaveLength(10);
+    expect(parts.map(p => Math.floor(p[0]!.at! / 5))).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
+    expect(whole.map(e => e.at)).toEqual(whole.map(e => e.at).toSorted((a, b) => a! - b!));
   });
   it("gives the teaser only how a scene begins", () => {
     expect(beginning("एक वाक्य। दूसरा वाक्य। तीसरा वाक्य।", 24)).toBe("एक वाक्य। दूसरा वाक्य।");

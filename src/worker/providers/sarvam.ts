@@ -10,7 +10,7 @@ type Fetch = (url: string, init: RequestInit) => Promise<Response>;
  * that wants to think while held to JSON answers with blank templates.
  */
 const EFFORT = "none";
-const TEMPERATURE: Record<LlmRequest["task"], number> = { extract: 0.2, bible: 0.3, plan: 0.3, scene: 0.5, teaser: 0.6, cards: 0.6, cardcheck: 0.2 };
+const TEMPERATURE: Record<LlmRequest["task"], number> = { extract: 0.2, bible: 0.3, plan: 0.5, scene: 0.5, teaser: 0.6, cards: 0.6, cardcheck: 0.2 };
 
 /**
  * Seen in the first live trial: inside JSON the model can write blank lines until maxTokens, all of it billed.

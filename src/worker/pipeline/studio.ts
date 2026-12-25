@@ -65,7 +65,7 @@ export function createStudio({ db, files, providers, mode, storyId, limits }: De
       const { variant: _, ...sent } = request;
       const r = await held.during(providers.llm.complete(sent));
       await held.settle(r.inputTokens * PRICES.llmInput + r.outputTokens * PRICES.llmOutput);
-      if (r.finished === false) throw new Error("The model's answer was cut off");
+      if (r.finished === false) throw new Error(`The model's answer was cut off after: ${r.text.trim().slice(-80)}`);
       check?.(r.text);
       return r.text;
     }),

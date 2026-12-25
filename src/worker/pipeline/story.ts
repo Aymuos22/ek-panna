@@ -48,10 +48,24 @@ export function parse<T>(json: string): T {
 
 /** Which stretch of the book an event belongs to. Each stretch gives one scene, or the model tells the opening at length and skips to the end. */
 export const stretches = (events: Event[]): Event[][] => {
-  const n = Math.min(LIMITS.moments[1]!, events.length), out: Event[][] = Array.from({ length: n }, () => []);
-  events.forEach((e, i) => out[Math.floor((i * n) / events.length)]!.push(e));
-  return out;
+  const n = Math.min(LIMITS.moments[1]!, events.length), out: Event[][] = Array.from({ length: n }, () => []), passages = (events.at(-1)?.at ?? 0) + 1;
+  // By place in the book, not by count, or a crowded beginning gets most of the scenes. A short text has too few passages for that.
+  const by = (i: number) => (passages >= n ? events[i]!.at! / passages : i / events.length);
+  events.forEach((_, i) => out[Math.floor(by(i) * n)]!.push(events[i]!));
+  return out.filter(p => p.length);
 };
+
+/** The model's choice of events, and more from any tenth of the book it passed over. */
+export function wholeBook(kept: Event[], all: Event[]): Event[] {
+  const n = LIMITS.moments[1]!, passages = (all.at(-1)?.at ?? 0) + 1, tenth = (e: Event) => Math.floor((e.at! * n) / passages), chosen = new Set(kept.map(e => e.id));
+  if (passages < n) return kept;
+  for (let t = 0; t < n; t++) {
+    const here = all.filter(e => tenth(e) === t), missing = 3 - here.filter(e => chosen.has(e.id)).length, rest = here.filter(e => !chosen.has(e.id));
+    if (missing < 2) continue;
+    for (let i = 0; i < Math.min(8, rest.length); i++) chosen.add(rest[Math.floor((i * rest.length) / Math.min(8, rest.length))]!.id);
+  }
+  return all.filter(e => chosen.has(e.id));
+}
 
 /** Keeps the moments that name an event, one for each stretch and in the book's order. Throws if too few are left, or no beginning or end. */
 export function checkPlan(plan: Plan, events: Event[], story: Pick<StoryContext, "original" | "sample">): Plan {
@@ -121,7 +135,7 @@ async function writeStory(story: StoryContext, deps: Deps) {
     const known = (json: string) => {
       const b = parse<Omit<Bible, "events"> & { eventIds: string[] }>(json), keep = new Set(b.eventIds), kept = events.filter(e => keep.has(e.id));
       if (!kept.length) throw new Error("The story bible names no known event");
-      return { summary: b.summary, tone: b.tone, setting: b.setting, characters: b.characters, events: kept };
+      return { summary: b.summary, tone: b.tone, setting: b.setting, characters: b.characters, events: wholeBook(kept, events) };
     };
     return known(await studio.llm({
       variant: story.variant,
