@@ -211,7 +211,7 @@ Part B, in this order
 - Cloudflare's docs don't say how its image quota error reaches the Worker. The code looks for error 3036 in the message.
 - Phase 0's chapter file had lost about a third of the text (fixed). Ingest now fails if text is lost.
 - Phases that need real output or a deployment cannot fully pass their checks until keys are added.
-- If the CPU test fails later, image and text steps move to the fallbacks in FINDINGS.md.
+- The CPU test passed on 25 Dec 2026 (see "Online" below).
 - The Sarvam credit balance is unknown. sarvam-105b introductory pricing ends on 31 Dec 2026.
 
 ## Phase 7 Part B: live trials (25 Dec 2026, ₹16.23 of the approved ₹20, nothing deployed)
@@ -245,3 +245,17 @@ Open:
 - mayura `classic-colloquial` to Bengali mixes in English words and changes names (Hori to Hari). `formal` was clean but for one
   letter-mixed name and one mistranslation. The app still asks for classic first. Decide when Bengali is made.
 - `spikes/chapter.ts` stops after writing; it predates approval but still runs the app's own steps.
+
+### Online (25 Dec 2026, free plan, no Sarvam credits spent)
+- https://ek-panna.ek-panna.workers.dev is up: D1 (APAC) with all 8 migrations and the 5 books, KV, Workflow, Workers AI.
+  Checked at 375 px in a real browser: no errors. No secrets are online yet, so nobody can start a story, `/api/admin/*` answers
+  404 and `/api/health` answers 500 (the app refuses live mode without a Sarvam key).
+- To update: `npm run deploy`. New migrations first: `npx wrangler d1 migrations apply ek-panna --remote`.
+- **The 10 ms CPU limit is not a problem.** `spikes/cpu` ran the site's own Workflow on Cloudflare with all of Godaan (36 pages,
+  118 passages, 9 scenes, 12 recordings of 627 KB, one real picture). All 196 steps passed the first time. Sarvam and Wikisource were
+  stand-ins; the bible kept 118 of 590 events.
+  - CPU for a run of 35 steps: 206 to 302 ms, so 6 to 9 ms a step on average.
+  - Control: runs were stopped for "exceeded CPU" at about 2,050 ms, not at 10. The docs still say 10 ms, so do not count on more.
+  - Ordinary site requests used 0 to 10 ms and none was stopped. Searching the library is the heaviest.
+- Pictures: the first real one is a good 1024x576 JPEG in the storybook style (104 neurons).
+- To delete once agreed: the temporary Worker `ek-panna-cpu-test`, its two Workflows, its D1 database and its KV namespace.

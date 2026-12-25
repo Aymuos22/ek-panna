@@ -104,7 +104,9 @@ npm run generate -- godaan hi-IN --fresh --review   # tries the approval page on
 npm run narrator -- premchand            # draws the author from a public-domain portrait, for a person to approve
 ```
 
-Set `APP_URL` and `ADMIN_TOKEN` to run these against the deployed site.
+Set `APP_URL` and `ADMIN_TOKEN` to run these against the deployed site, https://ek-panna.ek-panna.workers.dev.
+
+To update the site, apply any new migration with `npx wrangler d1 migrations apply ek-panna --remote`, then `npm run deploy`.
 
 ## Find your way around
 

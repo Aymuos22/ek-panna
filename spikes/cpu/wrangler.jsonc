@@ -1,0 +1,15 @@
+{
+  // Temporary: does the real pipeline fit in 10 ms CPU a step on the free plan? No public address, own database, no Sarvam key.
+  "name": "ek-panna-cpu-test",
+  "main": "index.ts",
+  "compatibility_date": "2026-12-17",
+  "alias": { "../fixtures/godaan-1.html?raw": "./empty.ts", "../fixtures/nirmala-1.html?raw": "./empty.ts" }, // sample mode only
+  "workers_dev": false,
+  "preview_urls": false,
+  "vars": { "PROVIDER_MODE": "live", "SARVAM_API_KEY": "stand-in" },
+  "ai": { "binding": "AI" },
+  "assets": { "binding": "ASSETS", "directory": "../out/cpu-assets" },
+  "d1_databases": [{ "binding": "DB", "database_name": "ek-panna-cpu-test", "migrations_dir": "../../migrations" }],
+  "kv_namespaces": [{ "binding": "FILES" }],
+  "workflows": [{ "name": "ek-panna-cpu-test-story", "binding": "STORY", "class_name": "StoryWorkflow" }, { "name": "ek-panna-cpu-test-burn", "binding": "BURN", "class_name": "Burn" }]
+}
