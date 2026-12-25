@@ -276,3 +276,6 @@ Open:
   and Siliya are left out. The text before a passage can start in the middle of a word, and once that got into a scene.
 - `keep_vars` is on, because the two keys are saved as Text in the dashboard. Change both to Secret.
 - Asked for by the user: rename the Worker to `kitabe` in the dashboard, then set `name` in both places in wrangler.jsonc and deploy.
+- The user approved the text. Finished and live: 9.9 min and a 1.4 min teaser, 8 pictures (834 neurons), voice Shubh dramatic. Every file loads.
+  Total for the story Rs 24.84 (writing 5.14, voice 19.70). With the trials, Rs 41.07 spent in all.
+- Seen in the pictures: Hori and Dhaniya look different from scene to scene (age, beard, clothes).
