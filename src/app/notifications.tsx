@@ -52,7 +52,7 @@ export function useReaderNav(path: string) {
     news: newest && <Link to={newest.ready ? `/listen/${newest.bookId}/${newest.language}` : "/requests"} className="link leading-snug">{newest.message}</Link>,
     links: (
       <>
-        {all && <Link to="/requests" className={`link ${path === "/" ? "max-lg:hidden" : ""}`}>My requests{unread > 0 && <span className="ml-1 font-semibold text-ribbon">({unread}<span className="sr-only"> new</span>)</span>}</Link>}
+        {all && <Link to="/requests" current={path === "/requests"} className={`link ${/^\/(requests?)?$/.test(path) ? "max-lg:hidden" : ""}`}>My requests{unread > 0 && <span className="ml-1 font-semibold text-ribbon">({unread}<span className="sr-only"> new</span>)</span>}</Link>}
         {account && <Link to="/account" className="link">{signedIn ? "Account" : "Sign in"}</Link>}
         <ThemeToggle />
       </>

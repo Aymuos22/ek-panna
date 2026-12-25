@@ -513,4 +513,13 @@ Verified: 368 tests, types, build; 13 states at 4 sizes, by day and night (72 ch
 By hand-written script: turning a card by keyboard, dictation, sending feedback and finding it again after a reload, the sample talk, the links, the 7-day plan.
 Player (75) and other screens (48) checked again. Lighthouse mobile, on this computer: 96 performance, 100 accessibility.
 Open: a real talk and real dictation were not run (mock mode only).
-Next: Request and My requests, then the remaining screens, and the page turn last.
+
+Step 6, Request and My requests, done:
+- `Slip` in `book.tsx`: a library request slip. Asking for a book fills one in; My requests keeps one per story. The same slip is used under a search that finds nothing.
+- Stamps show only dates the server sends: when it was asked for (`at` of the request) and when it was ready or stopped (`at` of its notification; without one the stamp has no date).
+  The steps in between have no date, so they are words with a progress line.
+- After each step of the form the focus moves to the top of the slip. Phones get a bar with Contents, Request a book, My requests.
+Verified: 368 tests, types, build; 13 states at 4 sizes, all by day and 5 by night too (72 checks, long Tamil title): the only finding is a heading of the Contents meant for screen readers.
+In the sample version a Bengali request went from asked to a dated Ready stamp. Other screens checked again (48). Lighthouse mobile, on this computer: Request 100/100, My requests 98/100.
+Open: search answers were stand-ins, so no real Wikidata lookup was made with this design.
+Next: trailer, account, review and admin screens, then the page turn.

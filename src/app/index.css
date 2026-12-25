@@ -154,6 +154,10 @@
   .player[data-full] .player-bar { @apply col-span-2 py-1 }
 }
 
+/* A request slip: its fields are lines to write on */
+.slip { border: 1px solid var(--color-muted); background: var(--color-paper); box-shadow: 0 2px 8px var(--color-fold) }
+.slip .field { border-width: 0 0 1px; border-radius: 0; padding-inline: 0.25rem }
+
 /* Flashcards: both sides share one grid cell, so the card is as tall as its longer side */
 .card { perspective: 1400px }
 .card-face { display: flex; flex-direction: column; min-width: 0; grid-area: 1 / 1; border: 1px solid var(--color-muted); background: var(--color-paper); box-shadow: 0 2px 8px var(--color-fold); backface-visibility: hidden; transition: transform 450ms ease, visibility 0s 225ms }

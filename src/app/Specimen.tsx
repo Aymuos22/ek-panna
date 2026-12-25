@@ -17,7 +17,7 @@ export default function Specimen() {
           <fieldset className="mt-6"><legend>Days</legend><div className="mt-2 flex flex-wrap gap-2">{["3", "7", "14"].map(d => <label key={d} className="choice"><input type="radio" name="d" className="sr-only" checked={day === d} onChange={() => setDay(d)} />{d} days</label>)}</div></fieldset>
           <label id="fields" className="mt-6 block">Title<input className="field mt-1" defaultValue="Godaan" /></label>
           <label className="mt-4 block">Part<select className="field mt-1"><option>All parts</option></select></label>
-          <div className="mt-6 flex flex-wrap gap-4"><Stamp>Ready</Stamp><Stamp tone="muted">Queued</Stamp><Stamp tone="ribbon">Stopped</Stamp></div>
+          <div className="mt-6 flex flex-wrap gap-4"><Stamp at="2026-12-26T09:00:00Z">Ready</Stamp><Stamp tone="muted">Queued</Stamp><Stamp tone="ribbon">Stopped</Stamp></div>
           <div className="mt-6"><InkLine percent={40} label="Progress" /></div>
           <div className="mt-6"><RibbonBar value={at} max={596_000} marks={[62_000, 116_000, 203_000, 271_000]} label="Position" text={`${at / 1000} seconds`} onSeek={setAt} /></div>
         </Page>

@@ -59,10 +59,19 @@ export function InkLine({ percent, label }: { percent: number; label: string }) 
   );
 }
 
-/** A librarian's stamp. The word carries the meaning; the colour only helps. */
-export function Stamp({ tone = "cover", children }: { tone?: "cover" | "ribbon" | "muted"; children: ReactNode }) {
+/** A librarian's stamp for something that has happened, with its date when we know it. The word carries the meaning; the colour only helps. */
+export function Stamp({ tone = "cover", at, children }: { tone?: "cover" | "ribbon" | "muted"; at?: string; children: ReactNode }) {
   const ink = { cover: "border-cover text-cover", ribbon: "border-ribbon text-ribbon", muted: "border-muted text-muted" }[tone];
-  return <span className={`inline-block rounded-xs border-2 px-2 py-0.5 font-sans text-sm font-semibold ${ink}`}>{children}</span>;
+  return (
+    <span className={`inline-block rounded-xs border-2 px-3 py-1 text-center font-sans text-sm font-semibold ${ink}`}>
+      {children}{at && <time dateTime={at} className="block font-normal tabular-nums"> {new Date(at).toLocaleDateString([], { day: "numeric", month: "short", year: "numeric" })}</time>}
+    </span>
+  );
+}
+
+/** A library's request slip: a heading line, then what is written on it. */
+export function Slip({ end, children }: { end?: ReactNode; children: ReactNode }) {
+  return <div className="slip"><p className="flex justify-between gap-4 border-b-2 border-cover px-4 py-2 font-sans text-sm text-muted"><span>Request slip</span>{end && <span>{end}</span>}</p><div className="p-4 sm:p-6">{children}</div></div>;
 }
 
 /** Lines waiting for their words. label is read out. */
