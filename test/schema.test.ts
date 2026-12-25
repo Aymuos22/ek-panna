@@ -9,7 +9,7 @@ describe("schema", () => {
     ).all<{ name: string }>();
     expect(results.map(r => r.name)).toEqual([
       "authors", "books", "feedback", "flashcards", "genres", "jobs", "link_clicks",
-      "notifications", "requests", "scenes", "stories", "usage", "users",
+      "notifications", "provider_cache", "requests", "scenes", "stories", "usage", "users",
     ]);
   });
   it("can be seeded twice", async () => {

@@ -25,6 +25,30 @@ Verified
 Not done
 - The deployed-page check. It needs a Cloudflare login. There is no deploy script yet.
 
+## Phase 2: One story, end to end - PARTIAL, real generation deferred
+Done
+- Pipeline: ingest, chunk, extract, bible, script, fact-check, images, audio, manifest. Each unit has its own
+  job row and saved result. A thin Workflow runs it, and the functions do not depend on Workflows.
+- Grounding: citations must appear word for word in the source; quotation marks must hold source text; then an
+  LLM fact-check, with one rewrite allowed.
+- Guards: provider cache, 10,000 neurons/day, Rs 60 per story, 30 pictures, estimate before each run.
+- Player: scenes, pan and zoom, crossfade, subtitles, seek, scene list, teaser, narrator with audio-driven mouth.
+- Hand-written sample script from chapter 1 of Godaan, shown as a sample version.
+- `npm run generate -- godaan hi-IN [--yes] [--rerun]`. `npm run dev` makes the sample story by itself.
+
+Verified
+- 35 tests pass; types and build are clean.
+- Killed every server process during image 4 and restarted: it finished, repeating only the unit in progress.
+- A full rerun made no provider calls.
+- Played all 8 scenes at 375 px in desktop Chrome; tested pause, seek, replay, teaser and a failed audio load.
+- In a production build, generation endpoints return 404 without ADMIN_TOKEN.
+
+Not done
+- The real 8-12 minute story and 2-minute teaser. The sample is 1:29 and 0:09.
+- The author character from the portrait, and a voice chosen by listening. The narrator is a drawing in code.
+- Watching on a real phone, and the 10 ms CPU limit once deployed.
+- Live providers, including fetching all 36 chapters of Godaan.
+
 ## Decisions
 - 2026-12-25: No API keys until all phases are built (user). Everything runs on mocks.
 - KV instead of R2, because R2 needs a subscription checkout.
@@ -33,6 +57,10 @@ Not done
 - `@cloudflare/vitest-plugin` replaces vitest-pool-workers, which does not support Vitest 5.
 
 ## Open issues
+- A call in progress during a crash is repeated, so it could be charged twice.
+- Subtitle times are estimated from sentence length. Check them against the real voice.
+- Script length is asked for in the prompt; only the maximum is enforced.
+- Phase 0's chapter file had lost about a third of the text (fixed). Ingest now fails if text is lost.
 - The rights check itself is Phase 3; Phase 1 only stores the evidence.
 - Phases that need real output or a deployment cannot fully pass their checks until keys are added.
 - If the CPU test fails later, image and text steps move to the fallbacks in FINDINGS.md.

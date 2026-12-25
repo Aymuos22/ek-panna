@@ -11,3 +11,15 @@
 
 body { @apply bg-page text-ink antialiased; }
 :focus-visible { outline: 3px solid var(--color-leaf); outline-offset: 3px; }
+
+/* Player */
+@keyframes scene-in { from { opacity: 0 } }
+@keyframes pan-a { from { transform: scale(1.02) } to { transform: scale(1.14) translate(-2.5%, 1.5%) } }
+@keyframes pan-b { from { transform: scale(1.14) translate(2.5%, 1%) } to { transform: scale(1.02) } }
+@keyframes blink { 0%, 95%, 100% { transform: scaleY(1) } 97.5% { transform: scaleY(0.08) } }
+.scene-in { animation: scene-in 900ms ease-out }
+.pan { animation: pan-a linear both; animation-duration: var(--pan-time) }
+.pan-back { animation-name: pan-b }
+.blink { animation: blink 4.6s infinite; transform-box: fill-box; transform-origin: center }
+.is-paused .pan { animation-play-state: paused }
+@media (prefers-reduced-motion: reduce) { .scene-in, .pan, .blink { animation: none } }

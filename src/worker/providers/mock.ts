@@ -1,36 +1,59 @@
-import type { Providers } from "./types.ts";
+import godaanHtml from "../fixtures/godaan-1.html?raw";
+import * as godaan from "../fixtures/godaan.ts";
+import { Fatal } from "../pipeline/errors.ts";
+import { drawPlaceholder } from "./mock-image.ts";
+import type { LlmRequest, Providers } from "./types.ts";
 
-/** Silent WAV whose length roughly matches speech, so players and timings can be tested. */
-function silence(seconds: number): Uint8Array {
-  const rate = 8000, size = Math.round(seconds * rate);
-  const out = new Uint8Array(44 + size).fill(128); // 128 is silence in 8-bit PCM
-  const v = new DataView(out.buffer);
-  const text = (at: number, s: string) => { for (let i = 0; i < s.length; i++) out[at + i] = s.charCodeAt(i); };
-  text(0, "RIFF"); v.setUint32(4, 36 + size, true); text(8, "WAVEfmt ");
+const RATE = 8000, CHARS_PER_SECOND = 15;
+
+/** Soft tone that pulses on letters and rests on spaces, so lip movement and timing can be tested. */
+function hum(text: string): { data: Uint8Array; durationMs: number } {
+  const perChar = Math.round(RATE / CHARS_PER_SECOND), size = Math.max(RATE, text.length * perChar);
+  const data = new Uint8Array(44 + size).fill(128); // 128 is silence in 8-bit PCM
+  const v = new DataView(data.buffer);
+  const ascii = (at: number, s: string) => { for (let i = 0; i < s.length; i++) data[at + i] = s.charCodeAt(i); };
+  ascii(0, "RIFF"); v.setUint32(4, 36 + size, true); ascii(8, "WAVEfmt ");
   v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
-  v.setUint32(24, rate, true); v.setUint32(28, rate, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true);
-  text(36, "data"); v.setUint32(40, size, true);
-  return out;
+  v.setUint32(24, RATE, true); v.setUint32(28, RATE, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true);
+  ascii(36, "data"); v.setUint32(40, size, true);
+  const pulse = Uint8Array.from({ length: perChar }, (_, i) =>
+    128 + Math.round(22 * Math.sin((Math.PI * i) / perChar) * Math.sin((2 * Math.PI * 165 * i) / RATE)));
+  for (let c = 0; c < text.length; c++) if (!/[\s।,.!?-]/.test(text[c]!)) data.set(pulse, 44 + c * perChar);
+  return { data, durationMs: Math.round((size / RATE) * 1000) };
 }
 
-const escape = (s: string) => s.replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
+function answer({ task, prompt }: LlmRequest): unknown {
+  switch (task) {
+    case "extract": return { events: godaan.events.filter(e => prompt.replace(/\s+/g, " ").includes(e.quote.normalize("NFC"))), characters: godaan.characters };
+    case "bible": return godaan.bible;
+    case "script": return godaan.script;
+    case "factcheck": return { problems: [] };
+  }
+}
 
-/** Deterministic, offline and free. */
-export function mockProviders(): Providers {
+/** Deterministic, offline and free. delayMs makes progress and interruptions visible. */
+export function mockProviders(delayMs = 0): Providers {
+  const wait = () => (delayMs ? new Promise<void>(r => setTimeout(r, delayMs)) : undefined);
+  const known = (bookId: string) => { if (bookId !== "godaan") throw new Fatal(`No sample text for "${bookId}"`); };
   return {
     llm: {
-      async complete({ prompt, jsonSchema }) {
-        const text = jsonSchema ? "{}" : `[mock] ${prompt.slice(0, 80)}`;
-        return { text, inputTokens: Math.ceil(prompt.length / 3), outputTokens: Math.ceil(text.length / 3) };
+      async complete(request) {
+        await wait();
+        const text = JSON.stringify(answer(request));
+        return { text, inputTokens: Math.ceil(request.prompt.length / 3), outputTokens: Math.ceil(text.length / 3) };
       },
     },
     translator: { translate: async (text, from, to) => (from === to ? text : `[${to}] ${text}`) },
-    tts: { speak: async text => ({ data: silence(Math.max(1, text.length / 15)), contentType: "audio/wav" }) },
+    tts: { async speak(text) { await wait(); return { ...hum(text), contentType: "audio/wav" }; } },
     images: {
       async generate({ prompt, width, height }) {
-        const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"><rect width="100%" height="100%" fill="#d9c7a3"/><text x="24" y="48" font-size="24">${escape(prompt.slice(0, 60))}</text></svg>`;
-        return { data: new TextEncoder().encode(svg), contentType: "image/svg+xml" };
+        await wait();
+        return { data: new TextEncoder().encode(drawPlaceholder(prompt, width, height)), contentType: "image/svg+xml" };
       },
+    },
+    source: {
+      async pages(bookId) { known(bookId); return [{ id: "1", chars: 16_000 }]; },
+      async html(bookId) { known(bookId); return godaanHtml; },
     },
   };
 }

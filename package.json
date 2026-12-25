@@ -9,6 +9,7 @@
     "start": "npm install --no-audit --no-fund && npm run dev",
     "dev": "npm run db:setup && vite",
     "db:setup": "wrangler d1 migrations apply DB --local && wrangler d1 execute DB --local --file seed/dev.sql",
+    "generate": "node scripts/generate.mjs",
     "test": "vitest run",
     "types": "wrangler types",
     "typecheck": "npm run types && tsc -p tsconfig.worker.json && tsc -p tsconfig.app.json",

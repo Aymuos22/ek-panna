@@ -1,0 +1,41 @@
+import { WorkflowEntrypoint, type WorkflowEvent, type WorkflowStep } from "cloudflare:workers";
+import { NonRetryableError } from "cloudflare:workflows";
+import { Fatal, Paused } from "./pipeline/errors.ts";
+import { type RunUnit, unit } from "./pipeline/jobs.ts";
+import { makeStory } from "./pipeline/story.ts";
+import { pipelineDeps, storyContext } from "./stories.ts";
+
+const RETRY = { retries: { limit: 4, delay: "10 seconds", backoff: "exponential" }, timeout: "5 minutes" } as const;
+
+/** Thin wrapper: each unit is one step with its own 10 ms CPU allowance. All state that matters is in D1. */
+export class StoryWorkflow extends WorkflowEntrypoint<Env, { storyId: string }> {
+  override async run(event: WorkflowEvent<{ storyId: string }>, step: WorkflowStep) {
+    const { storyId } = event.payload;
+    const run: RunUnit = async <T>(stage: string, work: () => Promise<T>): Promise<T> => {
+      for (let pause = 0; ; pause++) {
+        const json = await step.do(pause ? `${stage} (after pause ${pause})` : stage, RETRY, async () => {
+          try {
+            return JSON.stringify({ value: await unit(this.env.DB, storyId, stage, work) });
+          } catch (e) {
+            if (e instanceof Paused) return JSON.stringify({ paused: e.message, resumeAt: e.resumeAt });
+            if (e instanceof Fatal) throw new NonRetryableError(e.message);
+            throw e;
+          }
+        });
+        const result = JSON.parse(json) as { value: T } | { paused: string; resumeAt: string | null };
+        if (!("paused" in result)) return result.value;
+        if (!result.resumeAt) throw new NonRetryableError(result.paused);
+        await step.sleepUntil(`${stage} pause ${pause + 1}`, new Date(result.resumeAt));
+      }
+    };
+    try {
+      const story = await step.do("load", () => storyContext(this.env, storyId));
+      await makeStory(story, { ...pipelineDeps(this.env, storyId), run });
+    } catch (e) {
+      await step.do("mark failed", async () => {
+        await this.env.DB.prepare("UPDATE stories SET status = 'failed' WHERE id = ?").bind(storyId).run();
+      });
+      throw e;
+    }
+  }
+}

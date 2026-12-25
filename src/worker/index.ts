@@ -2,6 +2,11 @@ import { Hono } from "hono";
 import type { ApiError, Health } from "../shared/api.ts";
 import { getBook, listBooks } from "./books.ts";
 import { createProviders } from "./providers/index.ts";
+import { Fatal } from "./pipeline/errors.ts";
+import { estimate, progress, readManifest, startStory } from "./stories.ts";
+import { KvFileStore } from "./storage.ts";
+
+export { StoryWorkflow } from "./workflow.ts";
 
 const app = new Hono<{ Bindings: Env }>().basePath("/api");
 const error = (code: string, message: string): ApiError => ({ error: { code, message } });
@@ -15,6 +20,48 @@ app.get("/books", async c => c.json({ books: await listBooks(c.env.DB) }));
 app.get("/books/:id", async c => {
   const book = await getBook(c.env.DB, c.req.param("id"));
   return book ? c.json({ book }) : c.json(error("not_found", "We don't have that book."), 404);
+});
+
+app.get("/stories/:book/:language", async c => {
+  const manifest = await readManifest(c.env, c.req.param("book"), c.req.param("language"));
+  return manifest ? c.json({ manifest }) : c.json(error("not_found", "This story isn't ready yet."), 404);
+});
+// Only generated media is public. Keys are content hashes, so files never change.
+app.get("/files/media/:key{[0-9a-f]{64}}", async c => {
+  const file = await new KvFileStore(c.env.FILES).get(`media/${c.req.param("key")}`);
+  if (!file) return c.json(error("not_found", "No such file."), 404);
+  return new Response(file.body, {
+    headers: {
+      "content-type": file.contentType,
+      "cache-control": "public, max-age=31536000, immutable",
+      "x-content-type-options": "nosniff",
+      "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'", // an SVG opened directly runs nothing
+    },
+  });
+});
+
+// Generation can cost money: local development, or the admin token.
+app.use("/admin/*", async (c, next) => {
+  const token = (c.env as { ADMIN_TOKEN?: string }).ADMIN_TOKEN;
+  const allowed = import.meta.env.DEV || (token && c.req.header("authorization") === `Bearer ${token}`);
+  if (!allowed) return c.notFound();
+  await next();
+});
+app.post("/admin/stories/:book/:language", async c => {
+  const { book, language } = c.req.param();
+  if (!(await getBook(c.env.DB, book))) return c.json(error("not_found", "We don't have that book."), 404);
+  try {
+    const cost = await estimate(c.env, book), providerMode = c.env.PROVIDER_MODE ?? "mock";
+    if (c.req.query("confirm") !== "yes") return c.json({ providerMode, estimate: cost });
+    return c.json({ providerMode, estimate: cost, ...(await startStory(c.env, book, language, { rerun: c.req.query("rerun") === "yes", takeover: c.req.query("takeover") === "yes" })) }, 202);
+  } catch (e) {
+    if (e instanceof Fatal) return c.json(error("cannot_generate", e.message), 422);
+    throw e;
+  }
+});
+app.get("/admin/stories/:id", async c => {
+  const p = await progress(c.env, c.req.param("id"));
+  return p ? c.json(p) : c.json(error("not_found", "No such story."), 404);
 });
 
 app.notFound(c => c.json(error("not_found", "No such endpoint."), 404));
