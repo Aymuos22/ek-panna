@@ -11,3 +11,4 @@ spikes/out/
 worker-configuration.d.ts
 .sources/
 /out/
+.vitest/

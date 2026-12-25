@@ -189,7 +189,8 @@ Not done
 Notes
 - An account gets its own ID, never the guest's, so an old guest cookie cannot open it.
 - Signing out stops phone notifications on that device. Deleting keeps book-link clicks in the totals, without the person.
-- Email and password (`src/worker/passwords.ts`, `src/shared/password.ts`, migration 0010): built and committed, not deployed. 244
+- Email and password (`src/worker/passwords.ts`, `src/shared/password.ts`, migration 0010): built and committed. Its code went live on 25 Dec 2026
+  at 23:22 with a publish from the story session, but migration 0010 has NOT been applied. Harmless while sign-in is off; apply it before setting the Turnstile keys. 244
   tests pass. Tried in a real browser at 375 px: sign up, wrong password, sign in, recovery, new code, delete.
   - The browser does the slow hashing, so the server's 10 ms limit is not touched. Never change its salt or rounds.
   - Ten tries per address and 40 per network in 15 minutes. Someone could use this to lock an address out for 15 minutes.
