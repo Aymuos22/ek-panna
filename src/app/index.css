@@ -8,12 +8,12 @@
   --color-shade: #ede5d4;
   --color-ink: #1f1b18;
   --color-muted: #5e554b;
-  --color-cover: #223a5e;
+  --color-cover: #6b3a1e;
   --color-on-cover: #f6f1e7;
   --color-gold: #b08d46; /* decorative lines only: too faint for text, borders of controls or anything that carries meaning */
   --color-ribbon: #9e2b35;
   --color-fold: rgb(31 27 24 / 0.1);
-  --color-board: #223a5e; /* the front cover, the same by day and night */
+  --color-board: #5a301a; /* the front cover, the same by day and night */
   --color-on-board: #f6f1e7;
   --font-serif: "Noto Serif", "Noto Serif Devanagari", "Noto Serif Bengali", "Noto Serif Gujarati", "Noto Serif Gurmukhi", "Noto Serif Kannada", "Noto Serif Malayalam", "Noto Serif Oriya", "Noto Serif Tamil", "Noto Serif Telugu", serif;
   --font-sans: "Noto Sans", "Noto Serif Devanagari", "Noto Serif Bengali", "Noto Serif Gujarati", "Noto Serif Gurmukhi", "Noto Serif Kannada", "Noto Serif Malayalam", "Noto Serif Oriya", "Noto Serif Tamil", "Noto Serif Telugu", sans-serif;
@@ -32,7 +32,7 @@
   --color-shade: #27231e;
   --color-ink: #e9e1d2;
   --color-muted: #b3a896;
-  --color-cover: #a9c0e4;
+  --color-cover: #e0b684;
   --color-on-cover: #1b1815;
   --color-gold: #8f7440;
   --color-ribbon: #e58a8c;

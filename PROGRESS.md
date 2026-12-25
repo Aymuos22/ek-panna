@@ -465,7 +465,7 @@ Step 1, shared parts, done:
 - Every screen has the new colours and type, but still its old layout.
 Decisions:
 - Gold is 2.8:1 on paper, so it is only for decorative lines. Borders of controls and scene marks are muted ink.
-- Night has its own lighter blue, red and muted ink, because the day ones fall to 1.5-2.4:1 on dark paper.
+- Night has its own lighter brown, red and muted ink, because the day ones fall to 1.5-2.4:1 on dark paper.
 - Contents will show listening time, because we have no reading time. Menus stay in English. Bankim and Tagore get a plate with name and dates.
 - Dropdowns and language names use the device's own fonts: a dropdown measures all its options, which downloaded all nine scripts.
 Fixed: a broken CSS rule kept pictures moving when reduced motion was on.
@@ -552,3 +552,7 @@ Its light spreads from the lamp or draws back into it in 0.35 s (`lampLight` in 
 
 Sign-in icon (26 Dec 2026, not deployed): a drawn person (`Person` in `book.tsx`) beside "Sign in", filled in beside "Account" once signed in. Below 640 px only the icon shows; the name stays for
 screen readers. The phone header is tighter, so it also fits 320 px.
+
+Brown instead of blue (26 Dec 2026, not deployed): the owner found the blue out of place. Links, buttons and icons are now bookcloth brown #6b3a1e (night #e0b684), the front cover and the tab icon #5a301a.
+Only the colours in `index.css` and the tab icon in `index.html` changed. Verified: 371 tests, build, 72 screen checks by day, 12 by day and night, all clean (contrast 7.5:1 or more).
+Open: the home-screen icons (`public/icon-*.png`) are still the old green.
