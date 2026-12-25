@@ -1,0 +1,10 @@
+node_modules/
+.dev.vars
+.dev.vars.*
+.env
+.env.*
+.wrangler/
+dist/
+.DS_Store
+
+spikes/out/mock/

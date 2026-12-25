@@ -1,0 +1,79 @@
+# Build phases
+
+## Phase 0: Prove the risky parts
+Small throwaway scripts, no app yet.
+- Sarvam: one LLM call, one translation, TTS in Hindi and one more language.
+- Workers AI: an author character from a public-domain portrait, then the same
+  character in 3 scenes.
+- Check current free limits, whether R2 needs payment details, and whether a
+  Workflow step survives the 10 ms CPU limit.
+Checks: audio and images saved for me to review; a short findings note with cost
+per book and per language. Fallbacks if needed: KV (1 GB, 1,000 writes/day) for
+files; a local worker on my laptop that pulls queued jobs.
+
+## Phase 1: Skeleton
+- Repo, Worker API, React app, D1 schema and migrations, storage interface, mock
+  providers, one-command local run, deploy to workers.dev.
+- Tables: authors, books, genres, stories, scenes, flashcards, users, requests,
+  jobs, notifications, feedback, link_clicks, usage.
+Checks: deployed page reads a book from D1 through the API.
+
+## Phase 2: One story, end to end (demo-able from here)
+- Pipeline for one public-domain book in one language: ingest -> chunk ->
+  extract events and characters -> story bible -> master script as scenes ->
+  fact-check against the bible -> images -> TTS -> manifest.json.
+- Story: first person as the author, 8-12 minutes, keeping the main arc, key
+  characters, turning points, emotion and the author's tone. Plus a
+  spoiler-free 2-minute teaser. At most 30 scene images.
+- Author: recognisable 2D animated character from a public-domain portrait
+  (store source and license), suitable stock voice.
+- Player: audio synced scenes, pan/zoom, crossfades, subtitles, play/pause/seek,
+  scene list, author with audio-driven mouth, blinking and head movement. No
+  server-side video rendering.
+Checks: I watch the full story on my phone; rerunning the pipeline costs nothing.
+
+## Phase 3: Library
+- Browse by genre, filter by original language, search, book page.
+- Seed candidates (verify rights and source): Godaan, Gora, Devdas, Anandamath,
+  Pride and Prejudice.
+Checks: rights check rejects an in-copyright book in a test.
+
+## Phase 4: All languages
+- Every language bulbul:v4-flash supports plus English, listed in config.
+- Translate narration, subtitles, titles and teaser; reuse images; new audio
+  timings per language. Generate on first request, cache, show progress.
+Checks: the same story plays in 3 languages; a repeat request makes no API call.
+
+## Phase 5: End screen
+In this order:
+- Flashcards: question about a popular reading on the front, answers with
+  reasoning on the back, flip to view, answering optional, translated.
+- Feedback (skippable): 1-5 stars, "Did this make you want to read the book?"
+  (yes/maybe/no), optional comment; one editable entry per user per story.
+  Admin view of ratings and intent by book and language.
+- Read the book: Amazon and Flipkart buttons, plus the free source. Use a
+  stored verified link, otherwise a search URL with encoded title, author and
+  language (https://www.amazon.in/s?k= , https://www.flipkart.com/search?q=).
+  New tab, count clicks, no scraping or prices.
+Checks: feedback and clicks appear in the admin view.
+
+## Phase 6: On-demand books
+- Empty search shows "Request this book" (title, author, language).
+- Match existing books and pending requests, then check rights and source text.
+  If it fails, say why.
+- If accepted: "We're creating your story. You can leave this page; we'll notify
+  you when it's done."
+- "My requests": queued, checking, writing, illustrating, narrating, delayed,
+  ready, failed.
+- Notify all requesters in-app (bell, unread count) and by Web Push; ask for
+  permission only after a request. The notification opens the story. No email.
+- Turnstile, per-user limits, retries.
+Checks: request a new book, close the tab, get notified; a simulated quota
+exhaustion resumes without redoing finished stages.
+
+## Phase 7: Demo polish
+- Pre-generate 3-5 books, the showcase one in 3 languages, spread over several
+  days for image quota.
+- Empty and error states, accessibility, README, architecture diagram, 3-minute
+  demo script with one live on-demand request.
+Checks: a fresh clone runs with one command; the demo works end to end.

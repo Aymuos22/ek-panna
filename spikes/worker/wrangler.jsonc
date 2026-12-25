@@ -1,0 +1,16 @@
+{
+  "name": "ek-panna-spike",
+  "main": "index.ts",
+  "compatibility_date": "2026-12-17",
+  "ai": { "binding": "AI" },
+  "kv_namespaces": [{ "binding": "FILES" }],
+  "workflows": [{ "name": "ek-panna-spike-probe", "binding": "PROBE", "class_name": "ProbeWorkflow" }],
+  "env": {
+    // Local only: no AI binding, so nothing can be spent.
+    "mock": {
+      "vars": { "SPIKE_TOKEN": "mock" },
+      "kv_namespaces": [{ "binding": "FILES", "id": "mock" }],
+      "workflows": [{ "name": "probe-mock", "binding": "PROBE", "class_name": "ProbeWorkflow" }]
+    }
+  }
+}
