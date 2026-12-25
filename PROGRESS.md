@@ -416,7 +416,7 @@ Open:
 - Nobody has listened to them yet, and the Bengali text needs a fluent reader.
 - The first sentences are the teaser's and not very gripping. A better teaser would make a better trailer.
 
-## Phase 9, step 4: Dictate and Voice Agents (26 Dec 2026, sample mode only, not deployed)
+## Phase 9, step 4: Dictate and Voice Agents (26 Dec 2026, deployed, not tried live; version 41c69d23-73c0-4072-90f9-f02c5db45789)
 Done:
 - **Spoken feedback**: "Speak instead" under the comment box records up to 28 seconds. Dictate turns it into text, which goes into the box to be checked
   before it is sent. Any of our languages. We store neither the recording nor the text it came back as; only a feedback form that is sent is kept.
@@ -438,3 +438,8 @@ Open:
 - Neither has been tried with Sarvam itself. The address of a call comes from Sarvam's web client, not from its written docs.
 - Needs the Turnstile keys. The agent has to be made by hand in Sarvam's dashboard.
 - Only the instructions keep the agent to the book: our code can't check what it says in a live call. Listen to a few calls before opening it to everyone.
+- Until the Turnstile keys are set, "Speak instead" shows on the live site but answers "This isn't available right now" after recording, like the
+  feedback form it belongs to. "Talk about this book" stays hidden.
+
+Live check (26 Dec 2026, free): migration 0013 applied; the story, trailer and plan still load; no conversation is offered; a recording without the bot check is
+refused; the ledger is unchanged at Rs 76.29. Godaan's knowledge file was written from the live site: 18,605 characters, all 36 chapters, no links.
