@@ -1,0 +1,13 @@
+@import "tailwindcss";
+
+@theme {
+  --color-page: #f6f3ec;
+  --color-ink: #1f2421;
+  --color-muted: #5b625d;
+  --color-leaf: #1d4b45;
+  --color-rule: #d8d3c6;
+  --font-serif: "Noto Serif Devanagari", "Kohinoor Devanagari", "Iowan Old Style", Georgia, serif;
+}
+
+body { @apply bg-page text-ink antialiased; }
+:focus-visible { outline: 3px solid var(--color-leaf); outline-offset: 3px; }

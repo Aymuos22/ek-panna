@@ -8,3 +8,4 @@ dist/
 .DS_Store
 
 spikes/out/mock/
+worker-configuration.d.ts

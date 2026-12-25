@@ -1,0 +1,35 @@
+{
+  "name": "ek-panna",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "start": "npm install --no-audit --no-fund && npm run dev",
+    "dev": "npm run db:setup && vite",
+    "db:setup": "wrangler d1 migrations apply DB --local && wrangler d1 execute DB --local --file seed/dev.sql",
+    "test": "vitest run",
+    "types": "wrangler types",
+    "typecheck": "npm run types && tsc -p tsconfig.worker.json && tsc -p tsconfig.app.json",
+    "build": "vite build"
+  },
+  "dependencies": {
+    "hono": "^5.0.5",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@cloudflare/vite-plugin": "^1.72.4",
+    "@cloudflare/vitest-plugin": "^1.13.2",
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.177.0"
+  }
+}

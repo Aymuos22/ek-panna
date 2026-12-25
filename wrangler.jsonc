@@ -1,0 +1,12 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "ek-panna",
+  "main": "src/worker/index.ts",
+  "compatibility_date": "2026-12-17",
+  "assets": { "not_found_handling": "single-page-application", "run_worker_first": ["/api/*"] },
+  // No ids: Wrangler creates both on the first deploy.
+  "d1_databases": [{ "binding": "DB", "database_name": "ek-panna", "migrations_dir": "migrations" }],
+  "kv_namespaces": [{ "binding": "FILES" }],
+  // "mock" spends nothing. "live" is rejected until the real providers exist.
+  "vars": { "PROVIDER_MODE": "mock" }
+}
