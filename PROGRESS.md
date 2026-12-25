@@ -185,7 +185,7 @@ Verified
 - In a real browser at phone width, with the pretend account: sign in, account page, sign out, delete. No errors or sideways scrolling.
 Not done
 - Google itself has never been contacted: its answers in the tests are made up from its docs. Try it once the keys are in.
-- Not deployed. Apply migration 0009 to the live database before the next `npm run deploy`.
+- Deployed on 25 Dec 2026 with migration 0009. Without the Google keys the live site offers no sign-in, as intended.
 Notes
 - An account gets its own ID, never the guest's, so an old guest cookie cannot open it.
 - Signing out stops phone notifications on that device. Deleting keeps book-link clicks in the totals, without the person.
