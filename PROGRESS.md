@@ -482,4 +482,14 @@ Step 2, Cover and Contents, done:
 Verified: 362 tests, types, build; 7 states at 360, 768, 1024 and 1440 px by day and night, with longer made-up books and Tamil titles: no overflow, clipping,
 control under 44 px or axe finding. By keyboard: opening, filtering, back. All other screens again on the production build.
 Lighthouse mobile, on this computer with compression like Cloudflare's: Cover 100 and 100, Contents 96 and 100 (performance, accessibility). Not measured on the live site.
-Next: Book page, then Player.
+
+Step 3, Book page, done:
+- `BookPage.tsx`: the author's portrait faces the title page with synopsis, languages, "Listen", trailers and facts about the original. On phones the main
+  button stays at the bottom of the screen. Loading, error, unknown book and "Not told yet" are designed.
+- `portraits.ts`: portraits of Premchand, Sarat Chandra and Jane Austen, each linked to its source. A test compares the sources with the catalogue, because the API
+  doesn't send them. Tagore and Bankim get a plate with their name. A new author's portrait has to be added there too.
+- The old thumbnail (`Cover.tsx`) is gone: nothing uses it any more.
+Verified: 363 tests, types, build; 11 states at 360, 768, 1024 and 1440 px by day and night: no overflow, clipping, control under 44 px or axe finding. "Listen" is on the
+first screen everywhere, except at 1024 px with a made-up two-line title and all 11 languages. By keyboard: choosing a language, listening, back.
+Lighthouse mobile, on this computer: 96 performance, 100 accessibility.
+Next: Player.

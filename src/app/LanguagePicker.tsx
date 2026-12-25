@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import type { BookDetails, StoryLanguage } from "../shared/api.ts";
 import { findLanguage, htmlLang, languageName, originalStoryLanguage } from "../shared/languages.ts";
 import { rememberAsked } from "./notifications.tsx";
@@ -21,40 +21,39 @@ export function LanguageChoice({ details: { book, languages, sample } }: { detai
   const original = originalStoryLanguage(book.originalLanguage);
   const [picked, setPicked] = useState(() => (usable.find(l => l.language === original) ?? usable[0])?.language);
   const current = usable.find(l => l.language === picked);
-  if (!current) return <p className="mt-6 rounded bg-shade px-3 py-2">The story isn't ready yet.</p>;
+  if (!current) return <div className="mt-8"><p className="text-xl font-semibold">Not told yet</p><p className="mt-2">The story of this book isn't ready. You can read the original below.</p></div>;
   return (
-    <section className="mt-6">
-      <fieldset>
+    <>
+      <fieldset className="mt-8">
         <legend className="font-serif text-lg font-semibold">Choose a language</legend>
         <div className="mt-2 flex flex-wrap gap-2">
           {usable.map(({ language }) => (
             <label key={language} className="choice">
               <input type="radio" name="language" value={language} checked={language === picked} onChange={() => setPicked(language)} className="sr-only" />
-              <span lang={htmlLang(language)} className="font-native text-lg">{native(language)}</span>
-              {native(language) !== languageName(language) && <span className="text-sm">{languageName(language)}</span>}
+              {native(language) === languageName(language) ? languageName(language) : <><span lang={htmlLang(language)} className="font-native text-lg">{native(language)}</span><span className="text-sm">{languageName(language)}</span></>}
             </label>
           ))}
         </div>
       </fieldset>
       <Action key={current.language} book={book.id} choice={current} isOriginal={current.language === original} />
-      {rest.length > 0 && (
-        <p className="mt-5 text-sm text-muted">{missingNote(sample)}: {rest.map(l => languageName(l.language)).join(", ")}.</p>
-      )}
-    </section>
+      {rest.length > 0 && <p className="mt-4 font-sans text-sm text-muted">{missingNote(sample)}: {rest.map(l => languageName(l.language)).join(", ")}.</p>}
+    </>
   );
 }
+
+/** The main button. On a phone it stays within reach of a thumb while its page is on the screen. */
+const Reach = ({ children }: { children: ReactNode }) => <div className="mt-4 max-sm:sticky max-sm:bottom-0 max-sm:z-1 max-sm:-mx-5 max-sm:grid max-sm:border-t max-sm:border-muted max-sm:bg-paper max-sm:px-5 max-sm:pt-3 max-sm:pb-[calc(0.75rem+env(safe-area-inset-bottom))]">{children}</div>;
 
 function Action({ book, choice: { language, state, durationMs }, isOriginal }: { book: string; choice: StoryLanguage; isOriginal: boolean }) {
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
   const to = `/listen/${book}/${language}`, name = languageName(language);
-  const button = "btn";
   if (state === "ready") {
     return (
-      <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2">
-        <Link to={to} className={button}>Listen in {name}{durationMs ? `, ${minutes(durationMs)}` : ""}</Link>
-        <Link to={`${to}/teaser`} className="link">Teaser, no spoilers</Link>
-      </div>
+      <>
+        <Reach><Link to={to} className="btn">Listen in {name}{durationMs ? `, ${minutes(durationMs)}` : ""}</Link></Reach>
+        <Link to={`${to}/teaser`} className="link mt-2 self-start">Teaser, no spoilers</Link>
+      </>
     );
   }
   const make = async () => {
@@ -64,13 +63,13 @@ function Action({ book, choice: { language, state, durationMs }, isOriginal }: {
     setProblem(r.message);
     setBusy(false);
   };
-  if (state === "making") return <div className="mt-4"><Link to={to} className={button}>See the progress in {name}</Link></div>;
+  if (state === "making") return <Reach><Link to={to} className="btn">See the progress in {name}</Link></Reach>;
   return (
-    <div className="mt-4">
-      <button disabled={busy} onClick={make} className={button}>Make it in {name}</button>
-      <p className="mt-2 text-muted">{isOriginal ? "This story hasn't been made yet." : "We'll translate the story and record it again. The pictures stay the same."}</p>
-      {problem && <p role="alert" className="mt-2">{problem}</p>}
-    </div>
+    <>
+      <Reach><button type="button" disabled={busy} onClick={make} className="btn">{busy ? "Starting…" : `Make it in ${name}`}</button></Reach>
+      {problem && <p role="alert" className="mt-4 text-ribbon">{problem}</p>}
+      <p className="mt-4 text-base text-muted">{isOriginal ? "This story hasn't been made yet." : "We'll translate the story and record it again. The pictures stay the same."}</p>
+    </>
   );
 }
 

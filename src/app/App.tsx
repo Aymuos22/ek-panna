@@ -29,7 +29,7 @@ export function App() {
   // The next screen is nearly always a book.
   useEffect(() => { const t = setTimeout(() => void bookPage().catch(() => {}), 3_000); return () => clearTimeout(t); }, []);
   if (closed) return <FrontCover onOpen={() => setClosed(false)} />;
-  return <>{path !== "/" && <TopBar path={path} />}<div ref={page} tabIndex={-1} className="outline-none"><Crash key={path}><Suspense fallback={<div className="mx-auto max-w-3xl px-5 pt-16"><Ruled label="Loading the page" /></div>}><Page path={path} /></Suspense></Crash></div></>;
+  return <>{path !== "/" && !path.startsWith("/book/") && <TopBar path={path} />}<div ref={page} tabIndex={-1} className="outline-none"><Crash key={path}><Suspense fallback={<div className="mx-auto max-w-3xl px-5 pt-16"><Ruled label="Loading the page" /></div>}><Page path={path} /></Suspense></Crash></div></>;
 }
 
 const TITLES: Record<string, string> = { "/request": "Request a book", "/requests": "My requests", "/account": "Your account", "/admin": "Feedback and clicks", "/review": "Texts to approve" };
