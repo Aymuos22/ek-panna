@@ -301,3 +301,12 @@ Open:
 - The user approved the text. Finished and live: 9.9 min and a 1.4 min teaser, 8 pictures (834 neurons), voice Shubh dramatic. Every file loads.
   Total for the story Rs 24.84 (writing 5.14, voice 19.70). With the trials, Rs 41.07 spent in all.
 - Seen in the pictures: Hori and Dhaniya look different from scene to scene (age, beard, clothes).
+
+### Devdas and Anandamath in Bengali, text ready to read (25 Dec 2026)
+- Both wait for approval at `/review`, no blockers. Devdas: 10 scenes, 8,952 characters, about 9.3 min, voices at most Rs 17.91.
+  Anandamath: 8 scenes, 8,136 characters, about 8.3 min, voices at most Rs 16.28. Teasers about 1 min each (the plan says 2).
+- **Claude rewrote every scene and teaser of both by hand.** The model's Bengali was not usable after two full runs and nine single rewrites: copied
+  passages, old literary forms, mixed-up speakers and wrong facts (it said the teacher caned Parvati; in the book Devdas did, and she covers for
+  him). The model's choice of scenes was kept. Facts were checked against passages of `.sources/*/text.txt`, not against every line.
+- Not yet read by a fluent Bengali reader. Neither has flashcards: the model's failed the checks.
+- Anandamath: the book is hostile to Muslims in places. The retelling leaves that out, says "enemy soldiers", and never uses the slurs.
