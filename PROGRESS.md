@@ -168,6 +168,8 @@ Verified
 - 188 tests pass; types and build are clean. A live build passes `wrangler deploy --dry-run`; nothing was uploaded.
 - axe-core found no problems on 13 screens at 375 px. Opened a story with the keyboard alone.
 - Watched a test narrator: its mouth followed the sound.
+- A fresh clone started with `npm start` alone and played the sample. A request for Nirmala there ended in a notification.
+- An older local database upgraded and kept its three stories. No sideways scrolling with double-size text at 375 px.
 
 Part B, in this order
 1. Keys, small trial (about Rs 5), narrator drawings.

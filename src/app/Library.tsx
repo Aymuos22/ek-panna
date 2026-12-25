@@ -90,9 +90,9 @@ function Loading() {
 function BookItem({ book }: { book: Book }) {
   return (
     <li>
-      <Link to={`/book/${book.id}`} className="flex gap-4 py-5">
+      <Link to={`/book/${book.id}`} className="flex flex-wrap gap-4 py-5">
         <Cover book={book} />
-        <span className="min-w-0">
+        <span className="min-w-0 grow basis-32">
           <span className="block font-serif text-xl font-semibold">{book.title}</span>
           <span className="block">{book.author.name}</span>
           <span className="mt-1 block text-sm text-muted">{[book.genre?.name, languageName(book.originalLanguage), book.publishedYear].filter(Boolean).join(", ")}</span>
