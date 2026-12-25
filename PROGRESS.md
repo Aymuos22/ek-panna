@@ -547,5 +547,5 @@ Live, viewed on a laptop and a phone size in Chrome: cover, Contents, book page,
 Conversations are not offered live: `SARVAM_TALK_AGENT` still has the placeholder words ORGANISATION/WORKSPACE.
 Open: Chrome only, not tried in Safari, Firefox or on a real phone. The Tamil and English stories in the checks are stand-ins. Split subtitles not watched with the real voice.
 
-Reading lamp (26 Dec 2026, not deployed): a drawn lamp replaces the "Night"/"Day" link in every running header (`Lamp` in `book.tsx`). On is the day colours, off the night ones.
+Reading lamp (26 Dec 2026, deployed and tried live, version fb6d4d88-38e7-45e2-803d-b0d521f92829): a drawn lamp replaces the "Night"/"Day" link in every running header (`Lamp` in `book.tsx`). On is the day colours, off the night ones.
 Its light spreads from the lamp or draws back into it in 0.35 s (`lampLight` in `turn.ts`); with reduced motion, or without view transitions, the colours simply change. It is a switch for screen readers.
