@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
+import { flushSync } from "react-dom";
 import { useTheme } from "./theme.ts";
+import { lampLight } from "./turn.ts";
 import { Link } from "./ui.tsx";
 
 /** One page on a phone, two facing pages from 1024px. Give it two Pages. */
@@ -82,9 +84,21 @@ export function Ruled({ lines = 4, label }: { lines?: number; label: string }) {
   return <div role="status"><span className="sr-only">{label}</span>{Array.from({ length: lines }, (_, i) => <div key={i} aria-hidden className="h-8 border-b border-gold"><div className={`h-5 bg-shade ${i === lines - 1 ? "w-1/2" : i % 2 ? "w-5/6" : "w-full"}`} /></div>)}</div>;
 }
 
-export function ThemeToggle() {
-  const [theme, flip] = useTheme();
-  return <button type="button" onClick={flip} aria-label={theme === "night" ? "Switch to day colours" : "Switch to night colours"} className="link">{theme === "night" ? "Day" : "Night"}</button>;
+/** A reading lamp: on for the day colours, off for the night ones. */
+export function Lamp() {
+  const [theme, flip] = useTheme(), on = theme === "day";
+  return (
+    <button type="button" role="switch" aria-checked={on} aria-label="Reading lamp" title={on ? "Turn the lamp off" : "Turn the lamp on"}
+      onClick={e => lampLight(e.currentTarget, !on, () => flushSync(flip))} className="-ml-2 grid h-12 w-11 shrink-0 cursor-pointer items-center justify-items-end text-cover">
+      <svg viewBox="0 0 32 32" className="size-8" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+        {on && <path d="M8 16H24L29 28H3Z" className="fill-gold stroke-none opacity-30" />}
+        <path d="M12 5H20L24 16H8Z" className={on ? "fill-gold" : ""} />
+        <path d="M16 16V27M11 28H21" />
+        <path d={on ? "M21 16V22" : "M21 16V20"} strokeWidth="1.2" />
+        {on && <path d="M5 11L2 10M7 5L5 3M25 5L27 3M27 11L30 10" />}
+      </svg>
+    </button>
+  );
 }
 
 /** The main places, within reach of a thumb. Hidden in a spread, where the running header has them. */

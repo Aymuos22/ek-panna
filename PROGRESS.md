@@ -546,3 +546,6 @@ Lighthouse mobile, on this computer, performance/accessibility: Contents 100/100
 Live, viewed on a laptop and a phone size in Chrome: cover, Contents, book page, Godaan playing with its real voice, trailer, requests, account. Nothing was started that costs credits.
 Conversations are not offered live: `SARVAM_TALK_AGENT` still has the placeholder words ORGANISATION/WORKSPACE.
 Open: Chrome only, not tried in Safari, Firefox or on a real phone. The Tamil and English stories in the checks are stand-ins. Split subtitles not watched with the real voice.
+
+Reading lamp (26 Dec 2026, not deployed): a drawn lamp replaces the "Night"/"Day" link in every running header (`Lamp` in `book.tsx`). On is the day colours, off the night ones.
+Its light spreads from the lamp or draws back into it in 0.35 s (`lampLight` in `turn.ts`); with reduced motion, or without view transitions, the colours simply change. It is a switch for screen readers.

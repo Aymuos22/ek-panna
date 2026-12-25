@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { LANGUAGES, htmlLang } from "../shared/languages.ts";
-import { Book, Entry, InkLine, Page, PartHeading, Plate, RibbonBar, Ruled, Stamp, Tabs, ThemeToggle } from "./book.tsx";
+import { Book, Entry, InkLine, Page, PartHeading, Plate, RibbonBar, Ruled, Stamp, Tabs, Lamp } from "./book.tsx";
 import { Link, LoadError, Note } from "./ui.tsx";
 
 /** Development only: every shared part, to look at and to test. The words are filler, not from any book. */
@@ -10,7 +10,7 @@ export default function Specimen() {
   return (
     <main className="pb-16 lg:pb-0">
       <Book>
-        <Page folio="ii" head={<><Link to="/" className="link">All books</Link><ThemeToggle /></>}>
+        <Page folio="ii" head={<><Link to="/" className="link">All books</Link><Lamp /></>}>
           <h1 className="text-3xl font-semibold">Specimen</h1>
           <p className="mt-2 text-muted">Reading text is Noto Serif at 18 pixels. A line holds sixty to seventy letters, which is easy on the eye.</p>
           <div className="mt-6 flex flex-wrap gap-4"><button className="btn">Main</button><button className="btn-quiet">Quiet</button><button className="btn-danger">Delete</button><button className="btn" disabled>Not now</button><a href="#fields" className="link">A link</a></div>

@@ -1,6 +1,6 @@
 import type { Turn } from "./pages.ts";
 
-const FOLD = 320, SETTLE = 80, FADE = 150; // together well under half a second
+const FOLD = 320, SETTLE = 80, FADE = 150, LAMP = 350; // a turn is well under half a second
 const pseudo = (name: string, frames: Keyframe[], options: KeyframeAnimationOptions) =>
   document.documentElement.animate(frames, { fill: "both", ...options, pseudoElement: `::view-transition-${name}` });
 
@@ -44,17 +44,35 @@ export function turnPage(turn: Turn | null, change: () => void) {
       }
     };
   });
+  play(view, () => {
+    if (still) pseudo("old(root)", [{ opacity: 1 }, { opacity: 0 }], { duration: FADE });
+    else run();
+  }, () => sheet.remove());
+}
+
+/** The reading lamp: switched on, its light spreads over the page; switched off, it draws back into the lamp. */
+export function lampLight(lamp: Element, on: boolean, change: () => void) {
+  if (!document.startViewTransition || document.hidden || matchMedia("(prefers-reduced-motion: reduce)").matches) return change();
+  const box = lamp.getBoundingClientRect(), x = box.left + box.width / 2, y = box.top + box.height / 2;
+  const circle = (r: number) => ({ clipPath: `circle(${r}px at ${x}px ${y}px)` });
+  const far = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+  const view = document.startViewTransition(() => {
+    change();
+    document.documentElement.dataset.returning = String(on); // the lit page is always the one on top
+  });
+  play(view, () => { pseudo(on ? "new(root)" : "old(root)", on ? [circle(0), circle(far)] : [circle(far), circle(0)], { duration: LAMP, easing: on ? "ease-out" : "ease-in" }); });
+}
+
+/** Runs the movement. A tap or a key ends it. */
+function play(view: ViewTransition, run: () => void, after = () => {}) {
   const skip = new AbortController();
   const stop = (e: Event) => {
     if (e.type === "pointerdown") passOn();
     view.skipTransition();
   };
   for (const event of ["pointerdown", "keydown", "wheel", "touchstart"]) addEventListener(event, stop, { signal: skip.signal, passive: true, capture: true });
-  view.ready.then(() => {
-    if (still) pseudo("old(root)", [{ opacity: 1 }, { opacity: 0 }], { duration: FADE });
-    else run();
-  }).catch(() => {}); // skipped, or a newer turn took over: the new screen is simply there
-  void view.finished.catch(() => {}).finally(() => { sheet.remove(); skip.abort(); });
+  view.ready.then(run).catch(() => {}); // skipped, or a newer one took over: the new screen is simply there
+  void view.finished.catch(() => {}).finally(() => { after(); skip.abort(); });
 }
 
 /** A press that begins during the turn is reported on the whole document. This hands its click to what lies there. */

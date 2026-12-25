@@ -2,7 +2,7 @@ import { type ReactNode, useEffect, useState } from "react";
 import type { Notification } from "../shared/api.ts";
 import { useAccount } from "./account.ts";
 import { getConfig, send } from "./send.ts";
-import { Sheet, ThemeToggle } from "./book.tsx";
+import { Sheet, Lamp } from "./book.tsx";
 import { Link } from "./ui.tsx";
 
 type News = { unread: number; items: Notification[] };
@@ -54,7 +54,7 @@ export function useReaderNav(path: string) {
       <>
         {all && <Link to="/requests" current={path === "/requests"} className={`link ${/^\/(requests?)?$/.test(path) ? "max-lg:hidden" : ""}`}>My requests{unread > 0 && <span className="ml-1 font-semibold text-ribbon">({unread}<span className="sr-only"> new</span>)</span>}</Link>}
         {account && <Link to="/account" className="link">{signedIn ? "Account" : "Sign in"}</Link>}
-        <ThemeToggle />
+        <Lamp />
       </>
     ),
   };
