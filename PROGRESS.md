@@ -452,7 +452,7 @@ Live trial of Dictate (26 Dec 2026, approved: one recording on the live site, in
   replace the first two, which were shown in a work session.
 - Voice Agents has its own kind of key, so the app now takes `SARVAM_TALK_KEY` for calls. Not deployed yet. The agent is not connected to the live site yet.
 
-## Redesign: the app as a printed book (approved 26 Dec 2026, in progress, not deployed)
+## Redesign: the app as a printed book (approved and deployed 26 Dec 2026, version ff5f97f5-23be-4ed9-bb3f-74587cc88ac4)
 Plan: audit, plan and mock (done, approved; the mock is in `out/design`, not in git), shared parts (done), then one screen at a time, the page turn last.
 Presentation only: no change to the backend, the API or features.
 
@@ -533,7 +533,7 @@ In mock mode: a wrong and a right admin token, correcting, saving, comparing and
 Player (75), requests (72) and other screens (48) checked again. Lighthouse mobile, on this computer, performance/accessibility: trailer 93/100, account 93/100, review 98/100.
 Open: the sample version has no trailer, so the trailer was checked with stand-in data; Google's own sign-in was not tried.
 
-Step 8, page turn and final check, done. The redesign is complete; it is not deployed.
+Step 8, page turn and final check, done. The redesign is complete and deployed (the version before it: 1a50a781).
 - `turn.ts` uses the browser's own view transitions, `pages.ts` decides the direction. Half the book turns over the gutter; on a phone the whole page leaves to the left.
   Only between Cover, Contents, book page, player, Request and My requests. About 0.45 s in all; a short fade when reduced motion is on; a plain change where the browser has no view transitions.
 - A tap or key ends the turn and still does its job (`passOn`: the browser reports such a press on the whole document, so its click is handed on).
@@ -543,4 +543,6 @@ Step 8, page turn and final check, done. The redesign is complete; it is not dep
 Verified: 371 tests, types, build. Turn: forward, back, browser buttons, click and tap during the turn, keyboard focus, scroll place, reload, reduced motion, no support, no sheet left behind.
 8 screens in English, Hindi and Tamil at 360, 768 and 1440 (72 checks): clean. All earlier screen checks repeated; the accepted points are those listed under each step.
 Lighthouse mobile, on this computer, performance/accessibility: Contents 100/100, book 95/100, player 99/100, Request 100/100, My requests 98/100, account 93/100, trailer 93/100, review 98/100.
+Live, viewed on a laptop and a phone size in Chrome: cover, Contents, book page, Godaan playing with its real voice, trailer, requests, account. Nothing was started that costs credits.
+Conversations are not offered live: `SARVAM_TALK_AGENT` still has the placeholder words ORGANISATION/WORKSPACE.
 Open: Chrome only, not tried in Safari, Firefox or on a real phone. The Tamil and English stories in the checks are stand-ins. Split subtitles not watched with the real voice.
