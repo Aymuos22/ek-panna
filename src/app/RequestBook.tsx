@@ -107,7 +107,7 @@ export function RequestPage() {
   return (
     <main className="pb-16 lg:pb-0">
       <Book>
-        <Page folio="Requests" head={<><Link to="/" className="link">Contents</Link><div className="flex shrink-0 gap-6 lg:hidden">{links}</div></>}>
+        <Page folio="Requests" head={<><Link to="/" className="link">Contents</Link><div className="flex shrink-0 gap-2 sm:gap-6 lg:hidden">{links}</div></>}>
           <p role="status">{news}</p>
           <h1 className="mt-2 text-3xl font-semibold lg:mt-10">Request a book</h1>
           <p className="mt-4 max-w-prose text-muted">{RULES}</p>

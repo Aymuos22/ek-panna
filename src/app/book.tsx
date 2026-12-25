@@ -101,6 +101,11 @@ export function Lamp() {
   );
 }
 
+/** The account: an outline before signing in, filled in after. */
+export function Person({ filled }: { filled: boolean }) {
+  return <svg viewBox="0 0 32 32" className="size-7 shrink-0" fill={filled ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden><circle cx="16" cy="11" r="5" /><path d="M6 27C6 21 10 19 16 19S26 21 26 27Z" /></svg>;
+}
+
 /** The main places, within reach of a thumb. Hidden in a spread, where the running header has them. */
 export function Tabs({ items }: { items: { label: ReactNode; to?: string; onSelect?: () => void; current?: boolean }[] }) {
   const look = (current?: boolean) => `relative grid min-h-16 cursor-pointer place-items-center text-center text-sm ${current ? "font-semibold text-ink" : "text-muted"}`;

@@ -2,7 +2,7 @@ import { type ReactNode, useEffect, useState } from "react";
 import type { Notification } from "../shared/api.ts";
 import { useAccount } from "./account.ts";
 import { getConfig, send } from "./send.ts";
-import { Sheet, Lamp } from "./book.tsx";
+import { Lamp, Person, Sheet } from "./book.tsx";
 import { Link } from "./ui.tsx";
 
 type News = { unread: number; items: Notification[] };
@@ -53,7 +53,7 @@ export function useReaderNav(path: string) {
     links: (
       <>
         {all && <Link to="/requests" current={path === "/requests"} className={`link ${/^\/(requests?)?$/.test(path) ? "max-lg:hidden" : ""}`}>My requests{unread > 0 && <span className="ml-1 font-semibold text-ribbon">({unread}<span className="sr-only"> new</span>)</span>}</Link>}
-        {account && <Link to="/account" className="link">{signedIn ? "Account" : "Sign in"}</Link>}
+        {account && <Link to="/account" current={path === "/account"} className="link min-w-11 justify-center gap-1.5 sm:min-w-0"><Person filled={signedIn} /><span className="max-sm:sr-only">{signedIn ? "Account" : "Sign in"}</span></Link>}
         <Lamp />
       </>
     ),
@@ -63,7 +63,7 @@ export function useReaderNav(path: string) {
 /** One wide page with the usual running header and news. */
 export function ReaderSheet({ children }: { children: ReactNode }) {
   const { news, links } = useReaderNav(location.pathname);
-  return <main><Sheet head={<><Link to="/" className="link">Contents</Link><div className="flex shrink-0 gap-4 sm:gap-6">{links}</div></>}><p role="status">{news}</p>{children}</Sheet></main>;
+  return <main><Sheet head={<><Link to="/" className="link">Contents</Link><div className="flex shrink-0 gap-2 sm:gap-6">{links}</div></>}><p role="status">{news}</p>{children}</Sheet></main>;
 }
 
 const bytes = (text: string) => Uint8Array.from(atob(text.replaceAll("-", "+").replaceAll("_", "/")), c => c.charCodeAt(0));

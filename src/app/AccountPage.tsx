@@ -22,7 +22,7 @@ export function AccountPage() {
   return (
     <main>
       <Book>
-        <Page folio="Account" head={<><Link to="/" className="link">Contents</Link><div className="flex shrink-0 gap-4 sm:gap-6 lg:hidden">{links}</div></>}>
+        <Page folio="Account" head={<><Link to="/" className="link">Contents</Link><div className="flex shrink-0 gap-2 sm:gap-6 lg:hidden">{links}</div></>}>
           <p role="status">{news}</p>
           <h1 className="mt-4 text-3xl font-semibold lg:mt-10">Your account</h1>
           {problem && <p role="alert" className="mt-4 border-l-4 border-ribbon pl-4">{problem}</p>}

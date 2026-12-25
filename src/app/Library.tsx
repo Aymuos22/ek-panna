@@ -36,7 +36,7 @@ export function Library() {
   return (
     <main className="pb-16 lg:pb-0">
       <Book>
-        <Page folio="ii" head={<><span role="status" className="min-w-0">{news}</span><div className="flex shrink-0 gap-6 lg:hidden">{links}</div></>}>
+        <Page folio="ii" head={<><span role="status" className="min-w-0">{news}</span><div className="flex shrink-0 gap-2 sm:gap-6 lg:hidden">{links}</div></>}>
           <div className="lg:sticky lg:top-6">
             <h1 className="text-3xl font-semibold">KITABE</h1>
             <p className="mt-2 text-muted">Great novels, told in your language.</p>

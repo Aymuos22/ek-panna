@@ -17,7 +17,7 @@ export function BookPage({ id }: { id: string }) {
   return (
     <main>
       <Book>
-        <Page folio="iv" head={<><Link to="/" className="link">Contents</Link><div className="flex shrink-0 gap-6 lg:hidden">{links}</div></>}>
+        <Page folio="iv" head={<><Link to="/" className="link">Contents</Link><div className="flex shrink-0 gap-2 sm:gap-6 lg:hidden">{links}</div></>}>
           <p role="status">{news}</p>
           {details && <Frontispiece author={details.book.author} />}
           {state.kind === "loading" && <div aria-hidden className="mt-2 w-32 lg:mx-auto lg:mt-10 lg:w-72"><Plate><div className="aspect-6/7 bg-shade" /></Plate></div>}
