@@ -5,7 +5,7 @@ import { join } from "node:path";
 
 export const LIVE = process.env.MODE === "live";
 export type Unit = "inr" | "neurons";
-export const CAPS: Record<Unit, number> = { inr: 10, neurons: 2000 };
+export const CAPS: Record<Unit, number> = { inr: 20, neurons: 2000 };
 
 export class CapError extends Error {}
 

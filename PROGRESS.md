@@ -213,3 +213,22 @@ Part B, in this order
 - Phases that need real output or a deployment cannot fully pass their checks until keys are added.
 - If the CPU test fails later, image and text steps move to the fallbacks in FINDINGS.md.
 - The Sarvam credit balance is unknown. sarvam-105b introductory pricing ends on 31 Dec 2026.
+
+## Phase 7 Part B: live trials (25 Dec 2026, ₹16.23 of the approved ₹20, nothing deployed)
+Works live: the key, sarvam-105b, mayura, bulbul (5 samples in `spikes/out/live/`, not in git), and every writing step of the app
+on chapter 1 of Godaan (`spikes/chapter.ts`, about ₹0.25 of model calls).
+Fixed in the app:
+- `reasoning_effort: null` leaves thinking ON on /v2, against the docs. `"none"` turns it off. With JSON required, a model that
+  wanted to think answered with blank templates. After the fix: 8 of 8 good answers, 35 of 37 quotes found in the book.
+- Blank lines until `max_tokens`: one-line JSON asked for, stop sequences on blank lines.
+- Broken or unusable answers were cached, so every retry got the same one. Now saved only after passing their check.
+- The reading prompt copied paragraphs. Now one short sentence and a 5 to 12 word quote.
+Open, must be solved before any book is made:
+- The script is poor. Written from one-line event notes, it speaks as the hero instead of the author, repeats looks and clothes, puts
+  picture notes in the narration, and reversed the chapter's outcome. The fact-check passed it, because it compares with the notes, not the book.
+- Tried in `spikes/scenes.ts`: scenes written straight from the passage are far better, in the author's voice. But every variant still
+  mixed up who said or did something somewhere, more so when squeezed short. Thinking "low" needs 7,000 to 9,000 tokens (about ₹0.20) and still slipped.
+  Do not pass earlier narration: the model copies it. sarvam-105b without thinking is no use as a fact-checker of prose (it invents faults).
+- Scene titles came out in English.
+- mayura `classic-colloquial` to Bengali mixes in English words and changes names (Hori to Hari). `formal` was clean but for one
+  letter-mixed name and one mistranslation. sarvam-105b as translator renamed the hero.

@@ -34,11 +34,12 @@ const schema = {
 };
 const passage = readFileSync(join(import.meta.dirname, "input/godaan-1.txt"), "utf8");
 const chat = {
-  model: "sarvam-105b", reasoning_effort: "low", max_tokens: MAX_OUT, temperature: 0.3,
+  model: "sarvam-105b", reasoning_effort: (process.env.EFFORT ?? "low") === "none" ? null : process.env.EFFORT ?? "low", max_tokens: MAX_OUT, temperature: 0.3,
   messages: [
-    { role: "system", content: "Use only the supplied passage. Add no fact, quote or biography that is not in it. Write in simple Hindi, in Devanagari." },
-    { role: "user", content: `From this passage list the main events in order and the characters with their role. Then write 'narration': 400 to 500 characters of spoken Hindi in which the author, in the first person, tells a listener how this story opens.\n\n<passage>\n${passage}\n</passage>` },
+    { role: "system", content: "Use only the supplied passage. Add no fact, quote or biography that is not in it. Write in simple Hindi, in Devanagari. Answer with one JSON object on a single line, with no line breaks or spaces between its parts." },
+    { role: "user", content: `From this passage list the main events in order and the characters with their role. Then write 'narration': 400 to 500 characters of spoken Hindi in which the author, in the first person, tells a listener how this story opens.\n\n<passage>\n${passage}\n</passage>\n\nThe JSON object has exactly these keys, in this order: "events" (list of strings), "characters" (list of {"name","role"}), "narration" (string).` },
   ],
+  stop: ["\n\n", "\n \n", "\n  \n"], // sarvam-105b can write blank lines inside JSON until max_tokens
   response_format: { type: "json_schema", json_schema: { name: "story", strict: true, schema } },
 };
 
@@ -48,6 +49,7 @@ async function llm(): Promise<{ bible: Bible; usage: any }> {
     if (!LIVE) return Buffer.from(JSON.stringify({ usage: { prompt_tokens: 4000, completion_tokens: 900 }, choices: [{ message: { content: JSON.stringify({ events: ["mock"], characters: [{ name: "होरी", role: "किसान" }], narration: "मैं आपको होरी की कहानी सुनाता हूँ। ".repeat(12) }) } }] }));
     const j: any = await (await post("/v2/chat/completions", chat)).json();
     hold.settle(j.usage.prompt_tokens * RATE.in + j.usage.completion_tokens * RATE.out);
+    writeFileSync(join(OUT, `llm-raw-${Date.now()}.json`), JSON.stringify(j, null, 1)); // kept even when cut off: it was paid for
     if (j.choices[0].finish_reason !== "stop") throw new Error("LLM stopped early: " + j.choices[0].finish_reason);
     return Buffer.from(JSON.stringify(j));
   });
@@ -57,7 +59,7 @@ async function llm(): Promise<{ bible: Bible; usage: any }> {
 
 async function translate(text: string, target: string): Promise<string> {
   const parts = await Promise.all(chunk(text, 1000).map(input => {
-    const body = { input, source_language_code: "hi-IN", target_language_code: target, model: "mayura:v1", mode: "modern-colloquial", speaker_gender: "Male" };
+    const body = { input, source_language_code: "hi-IN", target_language_code: target, model: "mayura:v1", mode: "classic-colloquial", speaker_gender: "Male" };
     return cache.get("translate", body, async () => {
       ledger.reserve("translate " + target, "inr", input.length * RATE.translate);
       if (!LIVE) return Buffer.from("আমি আপনাদের হোরির গল্প শোনাচ্ছি। ".repeat(12));

@@ -100,28 +100,31 @@ export async function makeStory(story: StoryContext, deps: Deps): Promise<Manife
     extracts.push(await run(`extract:${i + 1}`, async () => {
       const passage = await deps.db.prepare("SELECT text FROM passages WHERE story_id = ? AND page = ? AND n = ?").bind(story.storyId, page, n).first<string>("text");
       if (!passage) throw new Fatal(`Passage ${i + 1} is missing`);
-      const found = parse<Extract>(await studio.llm({
+      const matched = (json: string) => {
+        const found = parse<Extract>(json), events = found.events.filter(e => e.text.trim() && appearsIn(passage, e.quote));
+        if (found.events.length && !events.length) throw new Error("No extracted event could be found in the passage");
+        return { events, characters: found.characters.filter(c => c.name.trim()) };
+      };
+      return matched(await studio.llm({
         task: "extract", system: RULES, jsonSchema: SCHEMA.extract, maxTokens: 4_000,
-        prompt: `List the events that matter most to the story, in order, at most 5, each with a short quote copied exactly from the passage, and the characters with their role.\n\n<passage>\n${passage}\n</passage>`,
-      }));
-      const events = found.events.filter(e => appearsIn(passage, e.quote));
-      if (found.events.length && !events.length) throw new Error("No extracted event could be found in the passage");
-      return { events, characters: found.characters };
+        prompt: `List the events that matter most to the story, in order, at most 5, and the characters with their role. For each event, 'text' says what happens in one short sentence of your own, at most 25 words, and 'quote' is 5 to 12 words in a row copied exactly from the passage, letter for letter.\n\n<passage>\n${passage}\n</passage>`,
+      }, matched));
     }));
   }
   const events: Event[] = extracts.flatMap(e => e.events).map((e, i) => ({ id: `e${i + 1}`, ...e }));
   if (!events.length) throw new Fatal("Nothing could be extracted from the source");
 
   const bible = await run("bible", async (): Promise<Bible> => {
-    const b = parse<Omit<Bible, "events"> & { eventIds: string[] }>(await studio.llm({
+    const known = (json: string) => {
+      const b = parse<Omit<Bible, "events"> & { eventIds: string[] }>(json), keep = new Set(b.eventIds), kept = events.filter(e => keep.has(e.id));
+      if (!kept.length) throw new Error("The story bible names no known event");
+      return { summary: b.summary, tone: b.tone, setting: b.setting, characters: b.characters, events: kept };
+    };
+    return known(await studio.llm({
       variant: story.variant,
       task: "bible", system: RULES, jsonSchema: SCHEMA.bible, maxTokens: 8_000,
       prompt: `Build a story bible: summary, the author's tone, the place and period in a few English words (as 'setting', only what the text shows), the key characters, and the ids of the events that carry the main arc and turning points.\n\n${JSON.stringify({ events: events.map(({ id, text }) => ({ id, text })), characters: extracts.flatMap(e => e.characters) })}`,
-    }));
-    const keep = new Set(b.eventIds);
-    const { summary, tone, setting, characters } = b, kept = events.filter(e => keep.has(e.id));
-    if (!kept.length) throw new Error("The story bible names no known event");
-    return { summary, tone, setting, characters, events: kept };
+    }, known));
   });
 
   // Write, check, and allow two corrections.

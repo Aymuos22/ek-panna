@@ -5,9 +5,21 @@ import type { LlmRequest, Providers } from "./types.ts";
 const API = "https://api.sarvam.ai";
 type Fetch = (url: string, init: RequestInit) => Promise<Response>;
 
-/** Looking things up needs no long thinking, and thinking is billed as output. null turns it off. */
-const EFFORT: Record<LlmRequest["task"], "low" | "medium" | null> = { extract: null, bible: "low", script: "medium", factcheck: "low", cards: "low", cardcheck: "low" };
+/**
+ * "none" turns thinking off. The docs say null does, but on /v2 null leaves it on (tried on 25 Dec 2026), and a model
+ * that wants to think while held to JSON answers with blank templates.
+ */
+const EFFORT = "none";
 const TEMPERATURE: Record<LlmRequest["task"], number> = { extract: 0.2, bible: 0.3, script: 0.7, factcheck: 0.2, cards: 0.6, cardcheck: 0.2 };
+
+/**
+ * Seen in the first live trial: inside JSON the model can write blank lines until maxTokens, all of it billed.
+ * Asking for one line with the keys spelled out makes that rare, and the stop sequences make it cheap.
+ */
+const oneLine = (schema: LlmRequest["jsonSchema"]) =>
+  `Answer with one JSON object on a single line, with no line breaks or spaces between its parts. Its keys, in this order: ${Object.keys((schema as { properties?: object }).properties ?? {}).join(", ")}.`;
+const BLANK_LINES = ["\n\n", "\n \n", "\n  \n"];
+const isJson = (text: string) => { try { JSON.parse(text); return true; } catch { return false; } };
 
 /** Written from https://docs.sarvam.ai (read 25 Dec 2026). Nothing here retries: each unit of work is retried as a whole. */
 export function sarvam(key: string, fetcher: Fetch = (u, i) => fetch(u, i)): Pick<Providers, "llm" | "translator" | "tts"> {
@@ -27,13 +39,13 @@ export function sarvam(key: string, fetcher: Fetch = (u, i) => fetch(u, i)): Pic
     llm: {
       async complete({ task, system, prompt, jsonSchema, maxTokens }) {
         const r = await post("/v2/chat/completions", {
-          model: "sarvam-105b", reasoning_effort: EFFORT[task], temperature: TEMPERATURE[task], max_tokens: maxTokens,
-          messages: [{ role: "system", content: system }, { role: "user", content: prompt }],
+          model: "sarvam-105b", reasoning_effort: EFFORT, temperature: TEMPERATURE[task], max_tokens: maxTokens, stop: BLANK_LINES,
+          messages: [{ role: "system", content: `${system} ${oneLine(jsonSchema)}` }, { role: "user", content: prompt }],
           response_format: { type: "json_schema", json_schema: { name: task, strict: true, schema: jsonSchema } },
         });
         const j = await r.json<{ choices: { finish_reason: string; message: { content: string | null } }[]; usage: { prompt_tokens: number; completion_tokens: number } }>();
         const { finish_reason, message } = j.choices[0]!;
-        return { text: message.content ?? "", inputTokens: j.usage.prompt_tokens, outputTokens: j.usage.completion_tokens, finished: finish_reason === "stop" && !!message.content };
+        return { text: message.content ?? "", inputTokens: j.usage.prompt_tokens, outputTokens: j.usage.completion_tokens, finished: finish_reason === "stop" && isJson(message.content ?? "") }; // a broken answer must not be cached
       },
     },
     translator: {

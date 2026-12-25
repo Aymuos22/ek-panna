@@ -47,6 +47,22 @@ describe("Sarvam", () => {
     const { url, headers, body } = sent(f);
     expect([url, headers["api-subscription-key"], body.model, body.max_tokens]).toEqual(["https://api.sarvam.ai/v2/chat/completions", "key", "sarvam-105b", 1_000]);
     expect(body.response_format).toEqual({ type: "json_schema", json_schema: { name: "script", strict: true, schema: ask.jsonSchema } });
+    expect(body.reasoning_effort).toBe("none"); // null would leave thinking on
+    expect(body.stop).toContain("\n  \n");
+    expect(body.messages[0].content).toContain("on a single line");
+  });
+  it("pays for JSON that broke off but never saves it, so the next try asks again", async () => {
+    const f = answering(() => reply('{"a":[1]'), () => reply('{"a":[1]}'));
+    const studio = live(sarvam("key", f));
+    await expect(studio.llm(ask)).rejects.toThrow("cut off");
+    expect(await studio.llm(ask)).toBe('{"a":[1]}');
+    expect(f).toHaveBeenCalledTimes(2);
+  });
+  it("never saves an answer that fails its check", async () => {
+    const f = answering(() => reply('{"a":""}'), () => reply('{"a":"x"}'));
+    const studio = live(sarvam("key", f)), check = (t: string) => { if (!JSON.parse(t).a) throw new Error("empty"); };
+    await expect(studio.llm(ask, check)).rejects.toThrow("empty");
+    expect(await studio.llm(ask, check)).toBe('{"a":"x"}');
   });
   it("translates with mayura and speaks with bulbul", async () => {
     const f = answering(() => Response.json({ request_id: "1", translated_text: "অনুবাদ", source_language_code: "hi-IN" }), () => new Response(mp3(50)));

@@ -57,7 +57,8 @@ export function createStudio({ db, files, providers, mode, storyId, limits }: De
   };
 
   return {
-    llm: (request: LlmRequest) => cached("llm", request, async () => {
+    /** check throws on an answer that can't be used. It is paid for but not saved, so trying again asks afresh. */
+    llm: (request: LlmRequest, check?: (text: string) => void) => cached("llm", request, async () => {
       if (mode === "live" && new Date().toISOString().slice(0, 10) > LLM_PRICE_UNTIL) throw new Paused("Check sarvam-105b's new price in config.ts first", null);
       const held = await reserve(`llm ${request.task}`, "inr",
         (request.system.length + request.prompt.length) * PRICES.llmInput + request.maxTokens * PRICES.llmOutput);
@@ -65,6 +66,7 @@ export function createStudio({ db, files, providers, mode, storyId, limits }: De
       const r = await held.during(providers.llm.complete(sent));
       await held.settle(r.inputTokens * PRICES.llmInput + r.outputTokens * PRICES.llmOutput);
       if (r.finished === false) throw new Error("The model's answer was cut off");
+      check?.(r.text);
       return r.text;
     }),
     /** An answer that fails its check is paid for but not saved, so trying again asks afresh. */

@@ -7,7 +7,7 @@ node_modules/
 dist/
 .DS_Store
 
-spikes/out/mock/
+spikes/out/
 worker-configuration.d.ts
 .sources/
 /out/
