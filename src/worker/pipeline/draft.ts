@@ -27,6 +27,8 @@ export function checkNarration(narration: string, passage: string | null, langua
   if (passage !== null) {
     const book = bare(passage);
     for (const q of quotedIn(narration)) if (!book.includes(bare(q))) problems.push(`Quoted, but not in the passage: “${q.slice(0, 80)}”`);
+    const own = sentences(narration.replace(/["“‘][^"”’]+["”’]/g, " ")).filter(s => bare(s).length > 60 && book.includes(bare(s))).length;
+    if (own >= 3) problems.push(`${own} sentences are copied from the book`);
   }
   return problems;
 }
@@ -58,7 +60,7 @@ export function around(passage: string, quote: string, next: { earlier?: string;
   const end = high - start <= AROUND ? high : ends(quoteEnd - 1, start + AROUND).at(-1) ?? start + AROUND;
   // A page can stop in the middle of a sentence, and then so would the scene.
   const whole = /[।.!?…"”'’]\s*$/.test(passage.slice(start, end)) ? end : ends(quoteEnd - 1, end).at(-1) ?? end;
-  return { text: passage.slice(start, whole).trim(), before: passage.slice(Math.max(0, start - 300), start).trim() };
+  return { text: passage.slice(start, whole).trim(), before: passage.slice(Math.max(0, start - 300), start).replace(start > 300 ? /^\S*\s/ : /^/, "").trim() };
 }
 
 const teller = (author: string, bookTitle: string, language: string) => {
@@ -86,7 +88,7 @@ export function sceneRequest(story: Teller, m: Moment, change?: { narration: str
     `People in the book: ${m.people.join(", ")}`,
     `Scene title: ${m.title}`,
     `Tell what happens in this passage in 8 to 11 sentences, ${LIMITS.sceneChars[0]} to ${LIMITS.sceneChars[1]} characters. ${
-      m.first ? "This is the opening: greet the listener in a few words and begin." : `Carry on in the middle of the story, with no greeting.${m.notes.length ? " Begin with one sentence that links it to what came before." : ""}`} Keep how the passage ends.${m.last ? " This is the last scene, so let the story come to rest there." : ""}`,
+      m.first ? "This is the opening: greet the listener in a few words and begin." : `Carry on in the middle of the story, with no greeting.${m.notes.length ? " Begin with two or three short sentences that tell what has happened since the last scene, from the list above, so that nothing in this scene comes as a surprise." : ""}`} Keep how the passage ends.${m.last ? " This is the last scene, so let the story come to rest there." : ""}`,
     change && `Your last version:\n${change.narration}\n\nWrite it again with this change: ${change.note}`,
   ];
   return { task: "scene", variant: story.variant, system: teller(story.author, story.bookTitle, story.language), prompt: parts.filter(Boolean).join("\n\n"), maxTokens: 1_500 };
@@ -99,7 +101,10 @@ export async function writeScene(studio: Studio, story: Teller, m: Moment): Prom
   const ask = async (change?: { narration: string; note: string }) => { const narration = (await studio.llm(sceneRequest(story, m, change), notEmpty)).trim(); return { narration, problems: check(narration) }; };
   const one = await ask();
   if (!one.problems.length) return one;
-  const two = await ask({ narration: one.narration, note: one.problems.join(". ") });
+  const long = one.narration.length > LIMITS.sceneCharsMax, copied = one.problems.some(p => p.includes("copied"));
+  const two = await ask({ narration: one.narration, note: [...one.problems,
+    long && `Make it much shorter: 8 sentences, at most ${LIMITS.sceneChars[1]! - 100} characters in all. Keep only what a listener needs`,
+    copied && "Retell it in your own words and in the third person, without copying the book's sentences"].filter(Boolean).join(". ") });
   if (two.problems.length !== one.problems.length) return two.problems.length < one.problems.length ? two : one;
   return two.narration.length < one.narration.length ? two : one; // nearly always the problem is length
 }

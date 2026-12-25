@@ -18,6 +18,7 @@ export function checkCard(card: DraftCard & { attributedTo?: string; sourceUrl?:
   const problems: string[] = [], text = [card.question, card.answer, card.reasoning].join("\n");
   if (![card.question, card.answer, card.reasoning].every(x => x?.trim())) problems.push("a side is empty");
   if (size(card) > LIMITS.cardChars) problems.push(`longer than ${LIMITS.cardChars} characters`);
+  if (/\be\d+\b/.test(text)) problems.push("names a scene by its id, which the listener never sees");
   if (!card.eventIds.length || !card.eventIds.every(id => events.some(e => e.id === id))) problems.push("cites no known event");
   if (!inBook(card.quote)) problems.push("its quote is not in the book");
   for (const quote of quotedIn(text)) if (!inBook(quote)) problems.push("quotes words that are not in the book");
@@ -37,7 +38,7 @@ export async function makeCards(story: StoryContext, { told, events }: { told: E
     const drafts = await run(`cards:${round}`, async () => parse<{ cards: DraftCard[] }>(await studio.llm({
       variant: story.variant,
       task: "cards", system: RULES, jsonSchema: SCHEMA.cards, maxTokens: 3_000,
-      prompt: `Write ${LIMITS.cardsPerStory} flashcards in language ${story.language} for someone who has just heard this story. Each question asks about a reading many readers would reach from these scenes. The answer gives that reading as one possible view, the reasoning explains it from the cited scenes, whose ids go in 'eventIds', and 'quote' copies one supporting quote exactly. Name no critic, scholar or source. At most ${LIMITS.cardChars} characters per card.${problems.length ? `\nCorrect these problems: ${JSON.stringify(problems)}` : ""}\n\n${JSON.stringify(told)}`,
+      prompt: `Write ${LIMITS.cardsPerStory} flashcards in language ${story.language} for someone who has just heard this story. Each question asks why someone acts as they do, or what something in the story stands for: never just what happens. The answer gives that reading as one possible view, the reasoning explains it from the cited scenes, whose ids go in 'eventIds' and nowhere else, and 'quote' copies one supporting quote exactly. Name no critic, scholar or source. At most ${LIMITS.cardChars} characters per card.${problems.length ? `\nCorrect these problems: ${JSON.stringify(problems)}` : ""}\n\n${JSON.stringify(told)}`,
     })).cards.slice(0, LIMITS.cardsPerStory));
     const failed = await run(`cardcheck:${round}`, async () => {
       const quotes = await findQuotes(db, story.storyId, drafts.flatMap(c => [c.quote, ...quotedIn([c.question, c.answer, c.reasoning].join("\n"))]));

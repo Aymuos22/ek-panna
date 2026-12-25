@@ -8,7 +8,7 @@ import { type RunUnit, unit } from "../src/worker/pipeline/jobs.ts";
 import { beginning, around, checkNarration, sceneRequest } from "../src/worker/pipeline/draft.ts";
 import { checkPlan, makeStory, stretches } from "../src/worker/pipeline/story.ts";
 import { createStudio } from "../src/worker/pipeline/studio.ts";
-import { appearsIn, assertComplete, chunk, extractText, subtitles } from "../src/worker/pipeline/text.ts";
+import { sentences, appearsIn, assertComplete, chunk, extractText, subtitles } from "../src/worker/pipeline/text.ts";
 import { mockProviders } from "../src/worker/providers/mock.ts";
 import type { Providers } from "../src/worker/providers/types.ts";
 import { MemoryFileStore } from "../src/worker/storage.ts";
@@ -129,6 +129,12 @@ describe("scene checks", () => {
     expect(check(`${fine} होरी said कुछ`)).toContain("Not in Hindi: said");
     expect(check(fine, 50)).toContain("The limit is 50");
     expect(check("होरी।")).toContain("Almost empty");
+  });
+  it("points out sentences copied from the book", () => {
+    const book = sentences(text).map(x => x.trim()).filter(x => x.length > 100 && !/["“‘'’”]/.test(x)).slice(0, 3);
+    expect(book).toHaveLength(3);
+    expect(checkNarration(book.join(" "), text, "hi-IN", 5_000).join()).toContain("3 sentences are copied");
+    expect(checkNarration(book[0]!, text, "hi-IN", 5_000)).toEqual([]);
   });
 });
 
