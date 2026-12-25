@@ -8,14 +8,14 @@ import { Fatal } from "./pipeline/errors.ts";
 import type { StoryContext } from "./pipeline/story.ts";
 import { createStudio } from "./pipeline/studio.ts";
 import { createProviders } from "./providers/index.ts";
-import { KvFileStore } from "./storage.ts";
+import { R2FileStore } from "./storage.ts";
 import { type Gender, VOICES } from "./voices.ts";
 
 export const isSample = (env: Env) => (env.PROVIDER_MODE ?? "mock") === "mock";
 export const storyId = (bookId: string, language: string) => `${bookId}-${language}`;
 
 export function pipelineDeps(env: Env, storyId: string) {
-  const providers = createProviders(env), files = new KvFileStore(env.FILES);
+  const providers = createProviders(env), files = new R2FileStore(env.FILES);
   return { db: env.DB, files, source: providers.source, studio: createStudio({ db: env.DB, files, providers, mode: env.PROVIDER_MODE ?? "mock", storyId }) };
 }
 
@@ -253,6 +253,6 @@ export async function readManifest(env: Env, bookId: string, language: string): 
   if (!found || "rejected" in found) return null;
   const key = await env.DB.prepare("SELECT manifest_key FROM stories WHERE book_id = ? AND language = ? AND status = 'ready'")
     .bind(bookId, language).first<string>("manifest_key");
-  const file = key && (await new KvFileStore(env.FILES).get(key));
+  const file = key && (await new R2FileStore(env.FILES).get(key));
   return file ? await new Response(file.body).json<Manifest>() : null;
 }

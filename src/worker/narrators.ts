@@ -4,7 +4,7 @@ import { Fatal } from "./pipeline/errors.ts";
 import { createStudio } from "./pipeline/studio.ts";
 import { createProviders } from "./providers/index.ts";
 import type { Media } from "./providers/types.ts";
-import { KvFileStore } from "./storage.ts";
+import { R2FileStore } from "./storage.ts";
 
 /** Portraits in public/portraits, each under 512 by 512. Their sources are in catalog/books.ts. */
 const PORTRAITS: Record<string, { files: number; looks: string }> = {
@@ -22,7 +22,7 @@ const SIZE = 480; // so the first frame can itself be a reference
 export async function drawFrame(env: Env, author: string, frame: Frame, seed: number, closed?: string) {
   const portrait = PORTRAITS[author];
   if (!portrait) throw new Fatal(`No public-domain portrait is stored for "${author}"`);
-  const files = new KvFileStore(env.FILES);
+  const files = new R2FileStore(env.FILES);
   const references: (Media & { id: string })[] = [];
   if (frame === "closed") {
     for (let i = 0; i < portrait.files; i++) {

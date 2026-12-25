@@ -13,7 +13,7 @@ import { listNotifications, markRead, parseSubscription, pushKeys, saveSubscript
 import { type Outcome, findCandidates, listRequests, requestBook, requestStory } from "./requests.ts";
 import { FRAMES, type Frame, drawFrame, frameCost, useNarrator } from "./narrators.ts";
 import { approve, changeDraft, listReviews, readReview, rewrite } from "./reviews.ts";
-import { KvFileStore } from "./storage.ts";
+import { R2FileStore } from "./storage.ts";
 
 export { StoryWorkflow } from "./workflow.ts";
 
@@ -147,7 +147,7 @@ app.post("/books/:book/clicks", small, async c => {
 });
 // Only generated media is public. Keys are content hashes, so files never change.
 app.get("/files/media/:key{[0-9a-f]{64}}", async c => {
-  const file = await new KvFileStore(c.env.FILES).get(`media/${c.req.param("key")}`);
+  const file = await new R2FileStore(c.env.FILES).get(`media/${c.req.param("key")}`);
   if (!file) return c.json(error("not_found", "No such file."), 404);
   return new Response(file.body, {
     headers: {

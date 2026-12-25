@@ -1,9 +1,9 @@
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
-import { type FileStore, KvFileStore, MemoryFileStore } from "../src/worker/storage.ts";
+import { type FileStore, R2FileStore, MemoryFileStore } from "../src/worker/storage.ts";
 
 describe.each<[string, () => FileStore]>([
-  ["KV", () => new KvFileStore(env.FILES)],
+  ["R2", () => new R2FileStore(env.FILES)],
   ["memory", () => new MemoryFileStore()],
 ])("%s storage", (_name, make) => {
   it("round-trips bytes, text and streams with their content type", async () => {

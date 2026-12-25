@@ -14,7 +14,7 @@ Not done
 Done
 - One Worker serves the Hono API (`/api/health`, `/api/books`, `/api/books/:id`) and the React app.
 - D1 migration with all 13 tables, including rights evidence on books. Sample book: Godaan.
-- `FileStore` (KV and in-memory) and provider interfaces with offline mocks. `live` mode is refused.
+- `FileStore` (KV, now R2, and in-memory) and provider interfaces with offline mocks. `live` mode is refused.
 - `npm start` installs, migrates, seeds and runs. `npm test`, `npm run typecheck`, `npm run build`.
 
 Verified
@@ -179,7 +179,8 @@ Part B, in this order
 
 ## Decisions
 - 2026-12-25: No API keys until all phases are built (user). Everything runs on mocks.
-- KV instead of R2, because R2 needs a subscription checkout.
+- Files are in R2 since 25 Dec 2026: the user has the R2 subscription. Free: 10 GB, 1M writes and 10M reads a month, shared by every
+  bucket in the account. Above that Cloudflare bills. (KV was used before.)
 - First book: Godaan, in Hindi.
 - `@cloudflare/vite-plugin` stays on 1.x. Version 2 ignores wrangler.jsonc and needs the new `cf` CLI config.
 - `@cloudflare/vitest-plugin` replaces vitest-pool-workers, which does not support Vitest 5.
@@ -247,7 +248,7 @@ Open:
 - `spikes/chapter.ts` stops after writing; it predates approval but still runs the app's own steps.
 
 ### Online (25 Dec 2026, free plan, no Sarvam credits spent)
-- https://ek-panna.ek-panna.workers.dev is up: D1 (APAC) with all 8 migrations and the 5 books, KV, Workflow, Workers AI.
+- https://ek-panna.ek-panna.workers.dev is up: D1 (APAC) with all 8 migrations and the 5 books, R2 (bucket `ek-panna`), Workflow, Workers AI.
   Checked at 375 px in a real browser: no errors. No secrets are online yet, so nobody can start a story, `/api/admin/*` answers
   404 and `/api/health` answers 500 (the app refuses live mode without a Sarvam key).
 - To update: `npm run deploy`. New migrations first: `npx wrangler d1 migrations apply ek-panna --remote`.
@@ -256,6 +257,8 @@ Open:
   stand-ins; the bible kept 118 of 590 events.
   - CPU for a run of 35 steps: 206 to 302 ms, so 6 to 9 ms a step on average.
   - Control: runs were stopped for "exceeded CPU" at about 2,050 ms, not at 10. The docs still say 10 ms, so do not count on more.
+  - The CPU test saved its files in KV. The switch to R2 came after; a picture was stored and read back through the live site.
   - Ordinary site requests used 0 to 10 ms and none was stopped. Searching the library is the heaviest.
 - Pictures: the first real one is a good 1024x576 JPEG in the storybook style (104 neurons).
-- To delete once agreed: the temporary Worker `ek-panna-cpu-test`, its two Workflows, its D1 database and its KV namespace.
+- To delete once agreed: the temporary Worker `ek-panna-cpu-test`, its two Workflows, its D1 database and its KV
+  namespace; and the unused KV namespace `ek-panna-files`.

@@ -52,10 +52,10 @@ flowchart TD
 flowchart LR
   App[React app<br/>player, library, requests] <--> W[Worker API<br/>Hono]
   W <--> D[(D1<br/>books, jobs, spending)]
-  W <--> KV[(KV<br/>pictures, audio)]
+  W <--> R2[(R2<br/>pictures, audio)]
   W --> WF[Workflow<br/>one step per unit of work]
   WF <--> D
-  WF --> KV
+  WF --> R2
   WF --> SV[Sarvam<br/>language model, translation, voice]
   WF --> AI[Workers AI<br/>pictures]
   WF --> WS[Wikisource]

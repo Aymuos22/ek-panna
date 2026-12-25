@@ -189,7 +189,7 @@ export async function publish(story: StoryContext, { db, files, studio, run }: D
     parts, original: story.original, cards: script.cards,
   };
   await run("manifest", async () => {
-    const key = `manifests/${story.storyId}-${crypto.randomUUID()}.json`; // new key each time: KV may cache an old value
+    const key = `manifests/${story.storyId}-${crypto.randomUUID()}.json`; // new key each time, so a player that has the old file is not disturbed
     await files.put(key, JSON.stringify(manifest), "application/json");
     const rows = (["story", "teaser"] as const).flatMap(part => parts[part].map((x, i) =>
       db.prepare("INSERT INTO scenes (id, story_id, part, position, title, narration, image_key, audio_key, duration_ms) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")

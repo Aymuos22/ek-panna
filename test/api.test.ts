@@ -37,7 +37,7 @@ describe("API", () => {
     for (const path of ["/api/files/secret", "/api/files/media/..%2Fsecret", `/api/files/media/${"0".repeat(64)}`, "/api/stories/godaan/hi-IN"])
       expect((await get(path)).status, path).toBe(404);
     const key = "a".repeat(64);
-    await env.FILES.put(`media/${key}`, "<svg/>", { metadata: { contentType: "image/svg+xml" } });
+    await env.FILES.put(`media/${key}`, "<svg/>", { httpMetadata: { contentType: "image/svg+xml" } });
     const r = await app.request(`/api/files/media/${key}`, {}, env);
     expect([r.status, r.headers.get("content-type"), await r.text()]).toEqual([200, "image/svg+xml", "<svg/>"]);
     expect(r.headers.get("content-security-policy")).toContain("default-src 'none'");
