@@ -340,5 +340,11 @@ Live trials (26 Dec 2026, approved, Rs 6.52 in the ledger and about Rs 0.50 for 
 - **Prism and Token Factory** on the 18 scenes of Devdas and Anandamath, Rs 0.83: not useful there. Prism said yes to the first three questions in 53
   of 54 cases. DeepSeek gave 66 findings; the 11 looked up in the full books were all false alarms. Cause: those scenes were rewritten by hand
   to cover the whole book, but are compared with one passage only. They have not been tried on scenes written from their passage.
-- The findings are now stored in both live drafts, so `/review` shows them.
-Next: compare with the book around a scene, not only its passage, and drop Prism questions that cannot tell scenes apart.
+
+Second version of the comparison (26 Dec 2026, deployed, Rs 2.97 with its trials: Rs 2.10 in the ledger, Rs 0.88 outside it):
+- DeepSeek now sees up to 14,000 characters of the book from the scene before to the scene after, picked by the words they share with the
+  scene, and may report only contradictions, not things it can't find. Prism then judges each finding beside its place in the book.
+- Trial on 3 scenes with 2 planted mistakes each: DeepSeek found 5 of 6. Of its 15 findings Prism kept the 5 true ones and dropped 5 of the 10
+  false ones (cut-off 60%, chosen on these same findings, so expect somewhat worse).
+- Devdas and Anandamath again: 3 findings instead of 66, all in Anandamath (scenes 2, 7, 8). Looked up in the book: all 3 are false alarms.
+- So it is a hint, not proof: no finding does not mean no mistake. A person still has to read the text.
