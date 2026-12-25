@@ -17,7 +17,7 @@ This installs everything, sets up a local database and opens the app at http://l
 accounts and costs nothing: it runs in **sample mode**, with hand-written samples from the first chapters of *Godaan*
 (Hindi, English, Bengali) and *Nirmala* (Hindi), placeholder pictures and a tone in place of the voice.
 
-To see a request from start to finish, search for "Nirmala", request it in Hindi and watch the bell. Requests need an
+To see a request from start to finish, search for "Nirmala", request it in Hindi and open "My requests". Requests need an
 internet connection, because the book is really looked up on Wikidata and Wikisource.
 
 ```sh
@@ -25,6 +25,31 @@ npm test            # all tests, offline
 npm run typecheck
 npm run build
 ```
+
+## Sarvam products used
+
+| Product | Model or API | What it does here | On the live site |
+|---|---|---|---|
+| Chat completions | `sarvam-105b` | Finds the events in the book's text, then writes the scenes, the teaser and the flashcards | On |
+| Mayura | `mayura:v1` | Translates a finished story and its flashcards into another language | On |
+| Bulbul | `bulbul:v4-flash` | Narrates the story in a stock voice | On |
+| Saaras | `saaras:v4` | Listens to each recording, so that subtitles appear when their words are spoken | On |
+| Document AI (Sarvam Vision) | Parse jobs | Reads the scanned pages of a chapter whose typed text nobody has proofread | On |
+| Token Factory | `deepseekv4.1-flash-1214` | Lists places where a scene may contradict the book, as hints for the reviewer | On |
+| Prism | `sarvam-prism` | Drops findings that don't hold up, and checks the tone of each scene | On |
+| Content Studio | Dubbing API | Dubs the 30-second trailer in a preset voice, never a clone | On: *Godaan* in English and Bengali |
+| Dictate | `/v2/dictate` | Lets readers speak their feedback instead of typing it | On |
+| Managed Agents, the API behind Cowork | Agent on `deepseekv4.1-flash-1017` | Splits a book's chapters over the reader's days, with a question for each day | One plan (*Godaan*, Hindi, 7 days). New ones are off until the price of a run is known |
+| Voice Agents (Samvaad) | Web call | Talks with a reader about the book for up to 3 minutes, as a companion and not as the author | Built, not connected yet |
+
+The two DeepSeek models are not Sarvam's own, but run on its platform and are paid for with the same credits. Pictures
+come from FLUX.2 klein on Cloudflare Workers AI. The author's moving face is drawn by our own code.
+
+## How it looks
+
+The app is designed as a printed book: facing pages on a laptop, one page on a phone, Noto type for every script, and
+paper, ink and bookcloth brown for colours. Pages turn between the main screens, and a reading lamp at the top switches between day and night.
+All colours and sizes are set at the top of `src/app/index.css`. With reduced motion switched on, nothing turns or slides.
 
 ## How a story is made
 
@@ -43,7 +68,7 @@ flowchart TD
   I --> Q[Flashcards<br/>sarvam-105b]
   Q --> A[Narration<br/>bulbul:v4-flash]
   A --> H[Subtitle times, heard in the recording<br/>saaras:v4]
-  A --> P[Story ready: bell and phone notification]
+  A --> P[Story ready: My requests and phone notification]
   P -. another language .-> T[Translate script and cards<br/>mayura:v1]
   T -- same pictures --> A
 ```
@@ -91,15 +116,19 @@ Commons. `catalog/books.ts` lists the source and the rights evidence for each.
 Sample mode is the default. Live mode needs a Sarvam key and a free Cloudflare account, and only the `live` environment
 in `wrangler.jsonc` turns it on. Without its keys the app refuses to start a story.
 
+The prices of the language models in `src/worker/config.ts` are introductory and hold until 31 December 2026. After that
+the app writes no new stories until someone enters the new prices and moves `LLM_PRICE_UNTIL`. Finished stories keep playing.
+
 | Secret | For |
 |---|---|
 | `SARVAM_API_KEY` | Script, checks, translation, voice, subtitle times and scanned pages |
 | `ADMIN_TOKEN` | Starting stories, approving texts and reading the report. Any long random text |
 | `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET` | The bot check. Without them visitors can only play finished stories |
-| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | Phone notifications. `npm run db:setup` makes a pair in `.dev.vars` |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | Phone notifications. `npm run db:setup` makes a pair in `.dev.vars` for this computer; the live site has its own |
+| `VAPID_SUBJECT` | The site's address, which push services ask for |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Signing in with Google. Without both, the live site offers no sign-in |
 | `ADMIN_EMAILS` | Google addresses, separated by commas, that may open `/admin` and `/review` without the token |
-| `SARVAM_PLANNER_ID` | The agent that writes reading plans, made once with `scripts/planner-agent.ts`. Without it the live site shows only plans already made |
+| `SARVAM_PLANNER_ID` | The agent that writes reading plans, made once with `scripts/planner-agent.ts`. It also needs the highest cost of a run in `PRICES.agentRun` (`src/worker/config.ts`). Without both, the live site shows only plans already made |
 | `SARVAM_TALK_AGENT` | The voice agent people can talk to about a book: `organisation/workspace/agent/version` from Sarvam's dashboard. `node scripts/talk-agent.ts` prints the settings to make it with |
 | `SARVAM_TALK_KEY` | The key of Sarvam's Voice Agents, from Settings, API Key in its dashboard. Without it the app tries `SARVAM_API_KEY` |
 | `SARVAM_TALK_BOOKS` | The books in that agent's knowledge base, by id, separated by commas. Other books don't offer a conversation |

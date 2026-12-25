@@ -18,11 +18,11 @@
 | 1:05 | Skip to the end: turn one card, show the book links | "Each card quotes the book word for word. The point is this button: read the book." |
 | 1:25 | Search "Midnight's Children", request it | "You can ask for any novel. This one is refused, because it is probably still in copyright." |
 | 1:45 | Search "Nirmala", request it in Hindi | "This one passes: the author died in 1936, and the full text is on Wikisource. It is now being made." Show the progress. |
-| 2:10 | Tap the bell | "A full novel takes longer than this demo, so here is one I asked for earlier." Open *Godaan* in Bengali and play a few seconds. |
+| 2:10 | Open "My requests" | "A full novel takes longer than this demo, so here is one I asked for earlier." Open *Godaan* in Bengali and play a few seconds. |
 | 2:35 | The diagram in the README | "Sarvam reads, writes, translates and speaks. Everything else runs on Cloudflare's free tier. Every paid call has a limit, and nothing is paid for twice." |
 | 2:50 | The library | "One story is enough to make you want the whole book. That's KITABE." |
 
 ## If something goes wrong
-- **A lookup fails:** Wikidata is busy. Go straight to the bell.
+- **A lookup fails:** Wikidata is busy. Go straight to "My requests".
 - **No sound:** the subtitles carry the story. Keep going.
 - **No connection:** run `npm start` on the laptop and show the samples, and say that they are samples.
