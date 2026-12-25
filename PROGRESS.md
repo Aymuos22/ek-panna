@@ -522,4 +522,14 @@ Step 6, Request and My requests, done:
 Verified: 368 tests, types, build; 13 states at 4 sizes, all by day and 5 by night too (72 checks, long Tamil title): the only finding is a heading of the Contents meant for screen readers.
 In the sample version a Bengali request went from asked to a dated Ready stamp. Other screens checked again (48). Lighthouse mobile, on this computer: Request 100/100, My requests 98/100.
 Open: search answers were stand-ins, so no real Wikidata lookup was made with this design.
-Next: trailer, account, review and admin screens, then the page turn.
+
+Step 7, trailer, account, review and admin, done:
+- Trailer: the same spread as a story (picture facing the author and their words, controls below). It still can't be wound by hand, as before. Long subtitles are split as in the player.
+- Account: what it is for on the left page, the forms and buttons on the right.
+- Review and admin: one wide page (`Sheet` in `book.tsx`), because tables and texts side by side need the width. "That page doesn't exist" uses it too.
+- `TopBar` is gone: every screen now has its own running header.
+Verified: 368 tests, types, build; 28 states at 4 sizes, 9 of them by night too (148 checks): the only finding is a link inside a sentence that is under 44 px high, which is allowed.
+In mock mode: a wrong and a right admin token, correcting, saving, comparing and approving a sample text, signing in and out, creating an account, its recovery code, deleting it, playing a trailer.
+Player (75), requests (72) and other screens (48) checked again. Lighthouse mobile, on this computer, performance/accessibility: trailer 93/100, account 93/100, review 98/100.
+Open: the sample version has no trailer, so the trailer was checked with stand-in data; Google's own sign-in was not tried.
+Next: the page turn, then the final before and after pictures.

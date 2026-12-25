@@ -1,8 +1,8 @@
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import type { Notification } from "../shared/api.ts";
 import { useAccount } from "./account.ts";
 import { getConfig, send } from "./send.ts";
-import { ThemeToggle } from "./book.tsx";
+import { Sheet, ThemeToggle } from "./book.tsx";
 import { Link } from "./ui.tsx";
 
 type News = { unread: number; items: Notification[] };
@@ -60,17 +60,10 @@ export function useReaderNav(path: string) {
   };
 }
 
-/** Top of the pages that have no running header of their own yet. */
-export function TopBar({ path }: { path: string }) {
-  const { news, links } = useReaderNav(path);
-  return (
-    <nav aria-label="My requests, account and colours" className="border-b border-gold">
-      <div className="mx-auto flex min-h-12 max-w-3xl items-center justify-between gap-4 px-5">
-        <p role="status" className="min-w-0">{news}</p>
-        <div className="flex shrink-0 items-center gap-5">{links}</div>
-      </div>
-    </nav>
-  );
+/** One wide page with the usual running header and news. */
+export function ReaderSheet({ children }: { children: ReactNode }) {
+  const { news, links } = useReaderNav(location.pathname);
+  return <main><Sheet head={<><Link to="/" className="link">Contents</Link><div className="flex shrink-0 gap-4 sm:gap-6">{links}</div></>}><p role="status">{news}</p>{children}</Sheet></main>;
 }
 
 const bytes = (text: string) => Uint8Array.from(atob(text.replaceAll("-", "+").replaceAll("_", "/")), c => c.charCodeAt(0));

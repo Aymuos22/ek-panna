@@ -3,7 +3,7 @@ import type { DraftChange, DraftScene, Flashcard, Part, Review, ReviewItem } fro
 import { htmlLang, languageName } from "../shared/languages.ts";
 import { AdminPage, adminSend } from "./AdminPage.tsx";
 import type { Answer } from "./send.ts";
-import { Link } from "./ui.tsx";
+import { Link, Note } from "./ui.tsx";
 
 const main = "btn";
 const quiet = "btn-quiet";
@@ -14,15 +14,15 @@ export function Reviews() {
   return (
     <AdminPage<{ reviews: ReviewItem[] }> title="Texts to approve" url="/api/admin/reviews" what="the texts">
       {({ reviews }) => reviews.length === 0
-        ? <p className="mt-6">Nothing is waiting. A story shows up here once its text is written.</p>
+        ? <div className="mt-8 max-w-prose"><Note title="Nothing is waiting"><p>A story shows up here once its text is written.</p></Note></div>
         : (
-          <ul className="mt-6 divide-y divide-gold border-y border-gold">
+          <ul className="mt-8 max-w-3xl divide-y divide-gold border-y border-gold">
             {reviews.map(r => (
               <li key={r.id} className="flex flex-wrap items-center justify-between gap-x-6 py-3">
-                <p><span className="font-serif text-xl font-semibold">{r.book}</span> in {languageName(r.language)}</p>
+                <p><span className="text-xl font-semibold">{r.book}</span> in {languageName(r.language)}</p>
                 {r.state === "waiting"
                   ? <Link to={`/review/${r.id}`} className="link">Check the text</Link>
-                  : <Link to={`/review/${r.id}`} className="inline-flex min-h-11 items-center text-muted underline underline-offset-2">Approved</Link>}
+                  : <Link to={`/review/${r.id}`} className="link text-muted">Approved</Link>}
               </li>
             ))}
           </ul>
@@ -75,11 +75,11 @@ function Editor({ first }: { first: Review }) {
     <>
       <p className="mt-2 text-lg">{review.book} by {review.author}, in {languageName(language)}</p>
       {locked
-        ? <p role="status" className="mt-4 rounded bg-cover px-4 py-3 text-on-cover">Approved. The pictures and the voice are being made from this text. <Link to={`/listen/${review.bookId}/${language}`} className="underline underline-offset-2">Open the story</Link></p>
-        : <p className="mt-3 max-w-prose">{review.canRewrite
+        ? <p role="status" className="mt-6 max-w-prose border-l-4 border-cover pl-4">Approved. The pictures and the voice are being made from this text. <Link to={`/listen/${review.bookId}/${language}`} className="link">Open the story</Link></p>
+        : <p className="mt-4 max-w-prose">{review.canRewrite
           ? "The computer often mixes up who said or did something. Compare each scene with the book's own words beside it, and correct what's wrong."
           : `Compare each scene with the ${languageName(review.original)} text beside it, and correct what's wrong.`} Nothing is drawn or recorded until you approve.</p>}
-      <dl className="mt-4 flex flex-wrap gap-x-8 gap-y-2">
+      <dl className="mt-6 flex flex-wrap gap-x-8 gap-y-2">
         <Fact name="Length" value={`about ${Math.max(1, Math.round(review.chars / CHARS_PER_MINUTE))} min`} />
         <Fact name="Characters" value={`${review.chars.toLocaleString("en-IN")} of ${review.maxChars.toLocaleString("en-IN")}`} />
         <Fact name={review.sample ? "A real voice would cost" : "Voice will cost"} value={cost} />
@@ -89,7 +89,7 @@ function Editor({ first }: { first: Review }) {
       <TitleBox title={draft.title} original={draft.originalTitle} language={language} originalLanguage={review.original} locked={locked} save={save} mark={mark("title")} />
       {(["story", "teaser"] as const).map(part => (
         <section key={part} aria-labelledby={`part-${part}`}>
-          <h2 id={`part-${part}`} className="mt-10 font-serif text-2xl font-semibold">{part === "story" ? "The story" : "The teaser"}</h2>
+          <h2 id={`part-${part}`} className="mt-12 text-2xl font-semibold">{part === "story" ? "The story" : "The teaser"}</h2>
           <ol>
             {draft.parts[part].map((x, i) => (
               <li key={i} className="border-b border-gold py-6">
@@ -99,7 +99,7 @@ function Editor({ first }: { first: Review }) {
           </ol>
         </section>
       ))}
-      <h2 className="mt-10 font-serif text-2xl font-semibold">Flashcards</h2>
+      <h2 className="mt-12 text-2xl font-semibold">Flashcards</h2>
       {!draft.cards.length && <p className="mt-2">This story has no flashcards.</p>}
       <ul>
         {draft.cards.map((c, i) => ({ c, i, key: `card:${c.quote}:${draft.cards.slice(0, i).filter(o => o.quote === c.quote).length}` })).map(({ c, i, key }) => (
@@ -110,8 +110,8 @@ function Editor({ first }: { first: Review }) {
       </ul>
 
       {!locked && (
-        <div className="mt-8 rounded border border-cover bg-paper p-5">
-          <h2 className="font-serif text-2xl font-semibold">Approve this text</h2>
+        <div className="mt-12 max-w-3xl border border-cover p-6">
+          <h2 className="text-2xl font-semibold">Approve this text</h2>
           <p className="mt-1">{review.sample ? "This is a sample story, so it costs nothing." : `Recording the voice uses up to ${cost} of your Sarvam credits.`} You can't change the text afterwards.</p>
           {review.blockers.map(b => <p key={b} className="mt-2 text-ribbon">{b}</p>)}
           {dirty && <p className="mt-2">Save or undo your changes first.</p>}
@@ -125,7 +125,7 @@ function Editor({ first }: { first: Review }) {
   );
 }
 
-const Fact = ({ name, value }: { name: string; value: string }) => <div><dt className="text-sm text-muted">{name}</dt><dd className="text-lg tabular-nums">{value}</dd></div>;
+const Fact = ({ name, value }: { name: string; value: string }) => <div><dt className="font-sans text-sm text-muted">{name}</dt><dd className="font-sans text-lg tabular-nums">{value}</dd></div>;
 
 /** Save and undo, with what went wrong. */
 function Buttons({ changed, busy, problem, onSave, onUndo, children }: { changed: boolean; busy: boolean; problem: string | null; onSave: () => void; onUndo: () => void; children?: ReactNode }) {
@@ -189,18 +189,18 @@ function Scene({ part, position, scene, review, locked, version, url, save, comp
     setComparing(r.ok ? {} : { problem: r.message });
   };
   return (
-    <div className="grid gap-6 md:grid-cols-2">
+    <div className="grid gap-6 md:grid-cols-2 lg:gap-12">
       <div className="min-w-0">
-        <h3 className="text-sm font-semibold text-muted">{name}</h3>
+        <h3 className="font-sans text-sm font-semibold text-muted">{name}</h3>
         <label className="mt-1 block">Title<input lang={htmlLang(language)} value={f.values.title} maxLength={120} readOnly={locked} onChange={e => f.set("title")(e.target.value)} className={field} /></label>
         <label className="mt-3 block">What the author says
           <textarea lang={htmlLang(language)} value={f.values.narration} maxLength={2_500} readOnly={locked} onChange={e => f.set("narration")(e.target.value)} className={`${field} field-sizing-content min-h-48 text-lg`} />
         </label>
-        <p className="mt-1 text-sm tabular-nums text-muted">{f.values.narration!.length} characters</p>
+        <p className="mt-1 font-sans text-sm tabular-nums text-muted">{f.values.narration!.length} characters</p>
         {problems.length > 0 && !locked && <ul aria-label={`Look at this in ${name}`} className="mt-2 list-disc pl-5 text-ribbon">{problems.map(p => <li key={p}>{p}</li>)}</ul>}
         {part === "story" && !locked && (
           <div className="mt-3" aria-live="polite">
-            {flags && flags.length > 0 && <><p className="text-sm font-semibold text-muted">Two other models compared this scene with {fromBook ? "this part of the book" : "the original"}. They are often wrong, so look it up before you change anything.</p>
+            {flags && flags.length > 0 && <><p className="font-sans text-sm font-semibold text-muted">Two other models compared this scene with {fromBook ? "this part of the book" : "the original"}. They are often wrong, so look it up before you change anything.</p>
               <ul aria-label={`Found in ${name}`} className="mt-1 list-disc pl-5 text-ribbon">{flags.map(x => <li key={x}>{x}</li>)}</ul></>}
             {flags && !flags.length && <p className="text-sm text-muted">Two other models compared this scene with {fromBook ? "this part of the book" : "the original"} and found nothing wrong. They can miss things.</p>}
             {!flags && <button disabled={f.changed || comparing.busy} onClick={runCompare} className={quiet}>{comparing.busy ? "Comparing…" : f.changed ? "Save first to compare it" : `Compare it with the ${fromBook ? "book" : "original"}${review.sample ? "" : " (up to ₹0.35)"}`}</button>}
@@ -215,7 +215,7 @@ function Scene({ part, position, scene, review, locked, version, url, save, comp
           </Buttons>
         )}
         {asking.open && !locked && (
-          <form className="mt-4 rounded border border-muted p-4" onSubmit={e => { e.preventDefault(); void rewrite(); }}>
+          <form className="mt-4 border border-muted p-4" onSubmit={e => { e.preventDefault(); void rewrite(); }}>
             <label>What should change?<textarea autoFocus value={asking.note} maxLength={500} rows={2} onChange={e => setAsking(a => ({ ...a, note: e.target.value }))} className={field} /></label>
             <p className="mt-1 text-sm text-muted">For example: Hori returns the cow, he doesn't keep it.{!review.sample && " Costs up to ₹0.10."}</p>
             <div className="mt-3 flex flex-wrap gap-3">
@@ -228,12 +228,12 @@ function Scene({ part, position, scene, review, locked, version, url, save, comp
         {asking.found && f.changed && <p role="status" className="mt-2">This is the new version. Save it, or undo to get the old one back.</p>}
       </div>
       <div className="min-w-0">
-        <h4 id={sourceId} className="text-sm font-semibold text-muted">{fromBook ? "The book's own words" : part === "teaser" && canRewrite ? "The opening scenes it was written from" : `The ${languageName(original)} version`}</h4>
+        <h4 id={sourceId} className="font-sans text-sm font-semibold text-muted">{fromBook ? "The book's own words" : part === "teaser" && canRewrite ? "The opening scenes it was written from" : `The ${languageName(original)} version`}</h4>
         <div lang={htmlLang(original)} tabIndex={0} role="group" aria-labelledby={sourceId} className="mt-1 max-h-[34rem] overflow-y-auto border-l-2 border-gold pl-4 whitespace-pre-line">{scene.source}</div>
         {scene.scanned && <p className="mt-2 text-sm">A computer read this passage from a picture of the page, so some words may be wrong.</p>}
         {scene.notes.length > 0 && (
           <div className="mt-4">
-            <p className="text-sm font-semibold text-muted">What happens in between, in the computer's words. Check these in the book if the scene uses them.</p>
+            <p className="font-sans text-sm font-semibold text-muted">What happens in between, in the computer's words. Check these in the book if the scene uses them.</p>
             <ul className="mt-1 list-disc pl-5">{scene.notes.map(n => <li key={n}>{n}</li>)}</ul>
           </div>
         )}
@@ -249,9 +249,9 @@ function Card({ card, position, language, original, locked, save, mark }: { card
     <label className="mt-3 block">{label}<textarea lang={htmlLang(language)} value={f.values[key]} maxLength={max} readOnly={locked} onChange={e => f.set(key)(e.target.value)} className={`${field} field-sizing-content`} /></label>
   );
   return (
-    <div className="grid gap-6 md:grid-cols-2">
+    <div className="grid gap-6 md:grid-cols-2 lg:gap-12">
       <div className="min-w-0">
-        <h3 className="text-sm font-semibold text-muted">Card {position}</h3>
+        <h3 className="font-sans text-sm font-semibold text-muted">Card {position}</h3>
         {box("question", "Question", 300)}{box("answer", "Answer", 400)}{box("reasoning", "Reasoning", 500)}
         {card.quoteTranslated !== null && box("quoteTranslated", "The book's line, translated", 500)}
         {!locked && (
@@ -263,7 +263,7 @@ function Card({ card, position, language, original, locked, save, mark }: { card
         )}
       </div>
       <div className="min-w-0">
-        <h4 className="text-sm font-semibold text-muted">The line from the book</h4>
+        <h4 className="font-sans text-sm font-semibold text-muted">The line from the book</h4>
         <p lang={htmlLang(original)} className="mt-1 border-l-2 border-gold pl-4">{card.quote}</p>
       </div>
     </div>

@@ -1,6 +1,8 @@
 import { type FormEvent, type ReactNode, useCallback, useEffect, useState } from "react";
 import type { Answer } from "./send.ts";
-import { Link, LoadError } from "./ui.tsx";
+import { Ruled } from "./book.tsx";
+import { ReaderSheet } from "./notifications.tsx";
+import { Link, LoadError, Note } from "./ui.tsx";
 
 /** The token stays in memory only, so closing or reloading the tab forgets it. */
 let token = "";
@@ -28,21 +30,20 @@ export function AdminPage<T extends object>({ title, url, what, children }: { ti
   }, [url]);
   useEffect(() => { void load(); }, [load]);
   return (
-    <main className="mx-auto max-w-5xl px-5 pb-16">
-      <Link to="/" className="link py-3">All books</Link>
-      <h1 className="font-serif text-3xl font-semibold">{title}</h1>
-      {state === "loading" && <p role="status" className="mt-6">Loading {what}…</p>}
-      {state === "error" && <div className="mt-6"><LoadError what={what} retry={load} /></div>}
-      {state === "missing" && <p className="mt-6">There's nothing here to check. <Link to="/review" className="text-cover underline underline-offset-2">See all texts</Link></p>}
+    <ReaderSheet>
+      <h1 className="mt-4 text-3xl font-semibold">{title}</h1>
+      {state === "loading" && <div className="mt-8 max-w-prose"><Ruled lines={6} label={`Loading ${what}`} /></div>}
+      {state === "error" && <div className="mt-8 max-w-prose"><LoadError what={what} retry={load} /></div>}
+      {state === "missing" && <div className="mt-8 max-w-prose"><Note title="There's nothing here to check" action={<Link to="/review" className="btn">See all texts</Link>}><p>The address may be wrong, or the text was written again.</p></Note></div>}
       {(state === "locked" || state === "wrong") && (
         <form className="mt-6 max-w-sm" onSubmit={(e: FormEvent) => { e.preventDefault(); token = typed; void load(); }}>
-          <p className="mb-4">Type the admin token, or <Link to="/account" className="text-cover underline underline-offset-2">sign in</Link> with an admin account.</p>
+          <p className="mb-4">Type the admin token, or <Link to="/account" className="text-cover underline decoration-1 underline-offset-4">sign in</Link> with an admin account.</p>
           <label>Admin token<input type="password" autoComplete="off" value={typed} onChange={e => setTyped(e.target.value)} className="field mt-1" /></label>
-          {state === "wrong" && <p role="alert" className="mt-2">That token isn't right.</p>}
+          {state === "wrong" && <p role="alert" className="mt-4 border-l-4 border-ribbon pl-4 text-base">That token isn't right.</p>}
           <button disabled={!typed} className="btn mt-4">Open</button>
         </form>
       )}
       {typeof state === "object" && children(state)}
-    </main>
+    </ReaderSheet>
   );
 }

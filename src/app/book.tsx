@@ -5,6 +5,9 @@ import { Link } from "./ui.tsx";
 /** One page on a phone, two facing pages from 1024px. Give it two Pages. */
 export const Book = ({ children }: { children: ReactNode }) => <div className="desk"><div className="book">{children}</div></div>;
 
+/** One wide page, for tables and for texts side by side. */
+export const Sheet = ({ head, children }: { head: ReactNode; children: ReactNode }) => <div className="desk"><div className="sheet"><div className="running-head">{head}</div>{children}</div></div>;
+
 /** head: the running header. folio: the page number, shown only in a spread. quietHead: the header is empty on a phone. */
 export function Page({ head, folio, quietHead = false, children }: { head?: ReactNode; folio?: string; quietHead?: boolean; children: ReactNode }) {
   return <div className="page">{head && <div className={`running-head ${quietHead ? "max-lg:hidden" : ""}`}>{head}</div>}{children}{folio && <p className="folio">{folio}</p>}</div>;

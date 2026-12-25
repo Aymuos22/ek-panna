@@ -3,7 +3,7 @@ import type { Part } from "../shared/api.ts";
 import { Ruled } from "./book.tsx";
 import { FrontCover, coverIsClosed } from "./FrontCover.tsx";
 import { Library } from "./Library.tsx";
-import { TopBar } from "./notifications.tsx";
+import { ReaderSheet } from "./notifications.tsx";
 import { Crash, Link, usePath, useTitle } from "./ui.tsx";
 
 // Each screen is its own file, so the contents page doesn't wait for the player. If one can't be fetched, Crash offers to reload.
@@ -29,7 +29,7 @@ export function App() {
   // The next screen is nearly always a book.
   useEffect(() => { const t = setTimeout(() => void bookPage().catch(() => {}), 3_000); return () => clearTimeout(t); }, []);
   if (closed) return <FrontCover onOpen={() => setClosed(false)} />;
-  return <>{!/^\/($|requests?$|(book|listen)\/)/.test(path) && <TopBar path={path} />}<div ref={page} tabIndex={-1} className="outline-none"><Crash key={path}><Suspense fallback={<div className="mx-auto max-w-3xl px-5 pt-16"><Ruled label="Loading the page" /></div>}><Page path={path} /></Suspense></Crash></div></>;
+  return <div ref={page} tabIndex={-1} className="outline-none"><Crash key={path}><Suspense fallback={<div className="mx-auto max-w-3xl px-5 pt-16"><Ruled label="Loading the page" /></div>}><Page path={path} /></Suspense></Crash></div>;
 }
 
 const TITLES: Record<string, string> = { "/request": "Request a book", "/requests": "My requests", "/account": "Your account", "/admin": "Feedback and clicks", "/review": "Texts to approve" };
@@ -49,7 +49,7 @@ function Page({ path }: { path: string }) {
   if (path === "/admin") return <Admin />;
   if (Specimen && page === "specimen") return <Specimen />;
   if (path !== "/") {
-    return <main className="mx-auto max-w-3xl px-5 pt-16"><h1 className="font-serif text-2xl font-semibold">That page doesn't exist</h1><Link to="/" className="link mt-4">Back to the books</Link></main>;
+    return <ReaderSheet><h1 className="mt-4 text-3xl font-semibold lg:mt-10">That page doesn't exist</h1><p className="mt-4">The address may be wrong, or the page was taken out.</p><Link to="/" className="btn mt-6">See the contents</Link></ReaderSheet>;
   }
   return <Library />;
 }

@@ -35,8 +35,8 @@ export function PasswordForm() {
   };
   const isNew = mode !== "sign-in";
   return (
-    <section className="mt-8 max-w-sm border-t border-gold pt-6">
-      <h2 ref={title} tabIndex={-1} className="font-serif text-2xl font-semibold outline-none">{TITLE[mode]}</h2>
+    <section className="max-w-sm">
+      <h2 ref={title} tabIndex={-1} className="text-2xl font-semibold outline-none">{TITLE[mode]}</h2>
       {mode === "recover" && <p className="mt-2">Use the recovery code you saved when you made the account. All your devices will be signed out.</p>}
       <form noValidate onSubmit={e => void submit(e)} className="mt-4 space-y-4">
         <label className="block">Email address<input name="email" type="email" autoComplete="username" autoCapitalize="none" spellCheck={false} maxLength={254} className={input} /></label>
@@ -44,11 +44,11 @@ export function PasswordForm() {
         <div>
           <label className="block">{mode === "recover" ? "New password" : "Password"}
             <input key={isNew ? "new" : "old"} name="password" type={shown ? "text" : "password"} autoComplete={isNew ? "new-password" : "current-password"} autoCapitalize="none" spellCheck={false} maxLength={PASSWORD_MAX} aria-describedby={isNew ? "password-help" : undefined} className={input} /></label>
-          {isNew && <p id="password-help" className="mt-1 text-sm text-muted">At least {PASSWORD_MIN} characters. A few unrelated words work well.</p>}
-          <label className="mt-1 inline-flex min-h-11 cursor-pointer items-center gap-2"><input type="checkbox" checked={shown} onChange={e => setShown(e.target.checked)} className="size-5 accent-cover" />Show password</label>
+          {isNew && <p id="password-help" className="mt-1 font-sans text-sm text-muted">At least {PASSWORD_MIN} characters. A few unrelated words work well.</p>}
+          <label className="mt-1 inline-flex min-h-12 cursor-pointer items-center gap-2"><input type="checkbox" checked={shown} onChange={e => setShown(e.target.checked)} className="size-5 accent-cover" />Show password</label>
         </div>
-        {mode === "sign-up" && <p className="text-sm text-muted">We never send email. You'll get a recovery code to save, in case you forget the password.</p>}
-        {problem && <p role="alert" className="text-ribbon">{problem}</p>}
+        {mode === "sign-up" && <p className="font-sans text-sm text-muted">We never send email. You'll get a recovery code to save, in case you forget the password.</p>}
+        {problem && <p role="alert" className="border-l-4 border-ribbon pl-4 text-base">{problem}</p>}
         <button disabled={busy} className={main}>{busy ? "One moment…" : BUTTON[mode]}</button>
       </form>
       <div className="mt-4 flex flex-wrap gap-x-6">
@@ -73,10 +73,10 @@ function RecoveryCode({ code, done }: { code: string; done: () => void }) {
   useEffect(() => { if (leaving) done(); }, [leaving]);
   if (leaving) return null; // the warning above is gone before the page changes
   return (
-    <section className="mt-8 max-w-md rounded border border-cover p-5">
-      <h2 ref={title} tabIndex={-1} className="font-serif text-2xl font-semibold outline-none">Save your recovery code</h2>
+    <section className="mt-6 max-w-md border border-cover p-6">
+      <h2 ref={title} tabIndex={-1} className="text-2xl font-semibold outline-none">Save your recovery code</h2>
       <p className="mt-2">This is the only way back in if you forget your password. We can't show it again. Any older code has stopped working.</p>
-      <p className="mt-4 rounded bg-paper px-3 py-3 font-mono text-lg break-words select-all">{code}</p>
+      <p className="mt-4 bg-shade px-4 py-4 font-mono text-lg break-words select-all">{code}</p>
       <p role="status" className="mt-1 min-h-6 text-sm text-muted">{copied}</p>
       <div className="mt-2 flex flex-wrap gap-3">
         <button onClick={() => navigator.clipboard.writeText(code).then(() => setCopied("Copied."), () => setCopied("Copying didn't work. Please write it down."))} className="btn-quiet">Copy</button>
@@ -104,7 +104,7 @@ export function NewRecoveryCode({ email }: { email: string }) {
     <form onSubmit={e => void submit(e)} className="mt-6 max-w-sm space-y-4">
       <input type="email" name="email" autoComplete="username" value={email} readOnly hidden />
       <label className="block">Type your password to get a new recovery code<input autoFocus name="password" type="password" autoComplete="current-password" maxLength={PASSWORD_MAX} className={input} /></label>
-      {problem && <p role="alert" className="text-ribbon">{problem}</p>}
+      {problem && <p role="alert" className="border-l-4 border-ribbon pl-4 text-base">{problem}</p>}
       <button disabled={busy} className={main}>{busy ? "One moment…" : "Get a new code"}</button>
     </form>
   );
