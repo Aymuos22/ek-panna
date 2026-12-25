@@ -6,7 +6,7 @@ import { LoadError } from "./ui.tsx";
 
 const STEPS: Record<Step, string> = {
   waiting: "Getting started", reading: "Reading the book", writing: "Writing the script", drawing: "Drawing the pictures",
-  translating: "Translating the story", recording: "Recording the narration", finishing: "Putting it together",
+  translating: "Translating the story", cards: "Writing the flashcards", recording: "Recording the narration", finishing: "Putting it together",
 };
 const EVERY_MS = 2_000, WHILE_PAUSED_MS = 60_000;
 

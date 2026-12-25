@@ -12,7 +12,7 @@ import { type Gender, VOICES } from "./voices.ts";
 
 const providersFor = (env: Env) => createProviders(env.PROVIDER_MODE, Number((env as { MOCK_DELAY_MS?: string }).MOCK_DELAY_MS ?? 0));
 export const isSample = (env: Env) => (env.PROVIDER_MODE ?? "mock") === "mock";
-const storyId = (bookId: string, language: string) => `${bookId}-${language}`;
+export const storyId = (bookId: string, language: string) => `${bookId}-${language}`;
 
 export function pipelineDeps(env: Env, storyId: string) {
   const providers = providersFor(env), files = new KvFileStore(env.FILES);
@@ -149,7 +149,7 @@ export async function storyLanguages(env: Env, bookId: string): Promise<StoryLan
 
 const STEPS: [string, Step][] = [
   ["source", "reading"], ["ingest", "reading"], ["extract", "reading"], ["bible", "writing"], ["script", "writing"], ["factcheck", "writing"],
-  ["image", "drawing"], ["master", "translating"], ["translate", "translating"], ["audio", "recording"], ["manifest", "finishing"],
+  ["image", "drawing"], ["cards", "cards"], ["cardcheck", "cards"], ["master", "translating"], ["translate", "translating"], ["audio", "recording"], ["manifest", "finishing"],
 ];
 type Job = { stage: string; status: string; resume_after: string | null; n: number | null; fresh: number };
 
@@ -163,8 +163,8 @@ function measure(jobs: Job[], translation: boolean): { step: Step; percent: numb
   if (translation) total = 3 + 2 * (scenes ?? 32);
   else {
     const pages = last("source") ?? 1, chunks = jobs.reduce((n, j) => n + (kind(j) === "ingest" ? j.n ?? 0 : 0), 0);
-    const writing = Math.max(2, jobs.filter(j => ["script", "factcheck"].includes(kind(j))).length);
-    total = 1 + pages + Math.max(chunks, pages) + 1 + writing + 2 * (scenes ?? 32) + 1; // pictures plus narration
+    const pairs = (...kinds: string[]) => Math.max(2, jobs.filter(j => kinds.includes(kind(j))).length); // write and check
+    total = 1 + pages + Math.max(chunks, pages) + 1 + pairs("script", "factcheck") + pairs("cards", "cardcheck") + 2 * (scenes ?? 32) + 1; // pictures plus narration
   }
   const current = jobs.at(-1);
   return { step: STEPS.find(([k]) => current && kind(current) === k)?.[1] ?? "waiting", percent: Math.min(99, Math.round((100 * done) / total)) };
@@ -188,12 +188,12 @@ export async function progress(env: Env, bookId: string, language: string): Prom
       WHEN output IS NULL THEN NULL
       WHEN stage = 'source' OR stage LIKE 'ingest:%' THEN json_array_length(output)
       WHEN stage LIKE 'script:%' THEN json_array_length(output, '$.scenes') + json_array_length(output, '$.teaser') / 2.0
-      WHEN stage = 'master' THEN json_array_length(output, '$.parts.story') + json_array_length(output, '$.parts.teaser')
+      WHEN stage = 'master' THEN json_array_length(output, '$.parts.story') + json_array_length(output, '$.parts.teaser') + json_array_length(output, '$.cards') * 0.5
     END AS n, updated_at > strftime('%Y-%m-%dT%H:%M:%SZ', 'now', '-30 seconds') AS fresh FROM jobs WHERE story_id = ? ORDER BY rowid`).bind(id).all<Job>();
   const shown = { ...base, original: waiting ? original : null, ...measure(jobs, !waiting && language !== original) };
 
   if (state === "failed") {
-    const stopped = jobs.find(j => j.status === "failed" || j.status === "paused");
+    const stopped = jobs.findLast(j => j.status === "failed" || j.status === "paused");
     const reason = stopped?.stage.startsWith("translate") ? "The translation didn't pass our checks."
       : stopped?.status === "paused" ? "It reached its spending limit." : "Something went wrong while making it.";
     return { ...shown, state, reason };

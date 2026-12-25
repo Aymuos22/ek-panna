@@ -15,6 +15,8 @@ import { progress, releaseWaiting, startStory, storyContext } from "../src/worke
 import { MemoryFileStore } from "../src/worker/storage.ts";
 import { runSeed } from "./setup.ts";
 
+/** The title, 9 scenes with a heading each, and 5 cards with 4 texts each. */
+const TEXTS = 1 + 9 * 2 + 5 * 4;
 const files = new MemoryFileStore();
 
 async function make(language: string, change: (p: Providers) => void = () => {}, limits = {}, wrap: (run: RunUnit) => RunUnit = r => r) {
@@ -62,7 +64,7 @@ describe("translating a story", () => {
       const t = await make(language);
       expect(t.error).toBeNull();
       expect([t.calls.image.mock.calls.length, t.calls.llm.mock.calls.length]).toEqual([0, 0]);
-      expect(t.calls.translate).toHaveBeenCalledTimes(1 + 9 * 2);
+      expect(t.calls.translate).toHaveBeenCalledTimes(TEXTS);
       for (const part of ["story", "teaser"] as const) {
         const a = hi.manifest!.parts[part], b = t.manifest!.parts[part];
         expect(b.map(x => x.image)).toEqual(a.map(x => x.image));
@@ -78,7 +80,7 @@ describe("translating a story", () => {
   it("makes no provider call the second time", async () => {
     await make("hi-IN");
     const first = await make("bn-IN");
-    expect(first.count()).toBe(19 + 9);
+    expect(first.count()).toBe(TEXTS + 9);
     expect((await make("bn-IN")).count()).toBe(0);
     await env.DB.prepare("DELETE FROM jobs").run(); // only the provider cache is left
     const again = await make("bn-IN");
@@ -89,7 +91,7 @@ describe("translating a story", () => {
     const cut = await make("en-IN", undefined, {}, run => (stage, work) => { if (stage === "translate:story:4") throw new Error("killed"); return run(stage, work); });
     expect(cut.error!.message).toBe("killed");
     const rest = await make("en-IN");
-    expect(cut.count() + rest.count()).toBe(28);
+    expect(cut.count() + rest.count()).toBe(TEXTS + 9);
     expect(rest.manifest!.parts.story).toHaveLength(8);
   });
   it("retries a bad translation once in a plainer style, and saves only the good one", async () => {
@@ -99,7 +101,7 @@ describe("translating a story", () => {
       p.translator.translate = async r => (r.mode === "formal" ? real(r) : "Sorry, I cannot do that.");
     });
     expect(t.error).toBeNull();
-    expect(t.calls.translate).toHaveBeenCalledTimes(19 * 2);
+    expect(t.calls.translate).toHaveBeenCalledTimes(TEXTS * 2);
     expect(JSON.stringify(t.manifest)).not.toContain("Sorry");
   });
   it("stops with a reason after two bad translations, and a later try asks again", async () => {
@@ -109,7 +111,7 @@ describe("translating a story", () => {
     expect(bad.error!.message).toMatch(/Bengali translation of scene 7 failed twice: not written in Bengali/);
     const ok = await make("bn-IN");
     expect(ok.error).toBeNull();
-    expect(ok.calls.translate).toHaveBeenCalledTimes(2 * 3); // scenes 7 and 8, and the teaser
+    expect(ok.calls.translate).toHaveBeenCalledTimes(2 * 3 + 5 * 4); // scenes 7 and 8, the teaser, and the cards
   });
   it("will not translate an unfinished original", async () => expect((await make("bn-IN")).error!.message).toContain("Hindi original isn't finished"));
   it("uses a woman's voice and grammar for Jane Austen, and tells her book in English", async () => {
@@ -226,7 +228,7 @@ describe("progress", () => {
     const percents = seen.map(s => s.percent);
     expect(percents).toEqual([...percents].sort((a, b) => a - b));
     expect(percents.at(-1)).toBeGreaterThan(90);
-    expect([...new Set(seen.map(s => s.step))]).toEqual(language === "hi-IN" ? ["reading", "writing", "drawing", "recording"] : ["translating", "recording"]);
+    expect([...new Set(seen.map(s => s.step))]).toEqual(language === "hi-IN" ? ["reading", "writing", "drawing", "cards", "recording"] : ["translating", "recording"]);
     expect(await progress(running, "godaan", language)).toMatchObject({ state: "ready", percent: 100 });
   });
   it("explains a pause, a bad translation and a dead run without internal details", async () => {

@@ -1,6 +1,6 @@
 export type Media = { data: Uint8Array; contentType: string };
 export type LlmRequest = {
-  task: "extract" | "bible" | "script" | "factcheck";
+  task: "extract" | "bible" | "script" | "factcheck" | "cards" | "cardcheck";
   system: string; prompt: string; jsonSchema: object; maxTokens: number;
 };
 export type LlmResult = { text: string; inputTokens: number; outputTokens: number };

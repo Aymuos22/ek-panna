@@ -7,6 +7,9 @@ export const LIMITS = {
   chunkChars: 8_000,
   narrationCharsPerScene: 2_500, // bulbul REST limit
   narrationCharsPerStory: 12_000,
+  cardsPerStory: 5,
+  minCards: 3, // fewer good ones than this and the story goes without
+  cardChars: 500, // keeps a full-length translation within inrPerStory
 };
 
 /** List prices read on 25 Dec 2026, INR excluding GST. sarvam-105b is introductory until the end of 2026. */
@@ -26,11 +29,13 @@ export function estimateRun(sourceChars: number) {
   const chunks = Math.ceil(sourceChars / LIMITS.chunkChars);
   // At most one token per character in; one bible call, then up to two script and fact-check rounds.
   const llm = sourceChars * PRICES.llmInput + chunks * 4_000 * PRICES.llmOutput + 5 * (30_000 * PRICES.llmInput + 8_000 * PRICES.llmOutput);
+  const cards = 4 * (30_000 * PRICES.llmInput + 3_000 * PRICES.llmOutput); // written and checked, twice at most
   const tts = LIMITS.narrationCharsPerStory * PRICES.ttsChar;
-  return { inr: Math.ceil((llm + tts) * 100) / 100, neurons: Math.ceil(LIMITS.imagesPerStory * PRICES.neuronsPerImage) };
+  return { inr: Math.ceil((llm + cards + tts) * 100) / 100, neurons: Math.ceil(LIMITS.imagesPerStory * PRICES.neuronsPerImage) };
 }
 
 /** Cost of one more language. Translations can run longer than the original, so narration allows for 25% more. */
 export function estimateTranslation(chars: number = LIMITS.narrationCharsPerStory) {
-  return { inr: Math.ceil((chars * PRICES.translateChar + chars * 1.25 * PRICES.ttsChar) * 100) / 100, neurons: 0 };
+  const cards = LIMITS.cardsPerStory * LIMITS.cardChars * PRICES.translateChar;
+  return { inr: Math.ceil((cards + chars * PRICES.translateChar + chars * 1.25 * PRICES.ttsChar) * 100) / 100, neurons: 0 };
 }

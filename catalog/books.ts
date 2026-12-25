@@ -1,3 +1,5 @@
+import type { BuyLinks } from "../src/shared/links.ts";
+
 // Every book in the library. scripts/seed.ts runs the rights check on each before it reaches the database.
 export const GENRES = {
   "social-novel": "Social novels",
@@ -19,6 +21,8 @@ export type CatalogBook = {
   originalLanguage: string; publishedYear: number;
   textLanguage: string; textSourceUrl: string; textLicense: string;
   translator?: string; translatorDeathYear?: number;
+  /** Only links a person has opened and checked. Others become a shop search. */
+  buyLinks?: BuyLinks;
 };
 
 export const AUTHORS: CatalogAuthor[] = [

@@ -1,3 +1,4 @@
+import { isShopLink } from "../src/shared/links.ts";
 import { type Rights, checkRights } from "../src/worker/rights.ts";
 import { AUTHORS, BOOKS, type CatalogAuthor, type CatalogBook, GENRES } from "./books.ts";
 import sources from "./sources.json" with { type: "json" };
@@ -21,6 +22,8 @@ export function seedStatements(books = BOOKS, authors = AUTHORS, now?: Date): st
     if (!author) throw new Error(`${b.title}: unknown author`);
     const rights = rightsOf(b, author, now);
     if (!rights.allowed) throw new Error(`${b.title} cannot be added. ${rights.reasons.join(" ")}`);
+    for (const shops of Object.values(b.buyLinks ?? {}))
+      for (const [shop, url] of Object.entries(shops)) if (!isShopLink(shop as "amazon", url)) throw new Error(`${b.title}: ${url} is not an allowed ${shop} link`);
   }
   return [
     ...Object.entries(GENRES).map(([id, name]) => upsert("genres", { id, name })),
@@ -35,6 +38,7 @@ export function seedStatements(books = BOOKS, authors = AUTHORS, now?: Date): st
         description: b.description, original_language: b.originalLanguage, published_year: b.publishedYear,
         text_language: b.textLanguage, text_source_url: b.textSourceUrl, text_license: b.textLicense,
         translator: b.translator, translator_death_year: b.translatorDeathYear, text_chapters: size?.chapters, text_chars: size?.chars,
+        buy_links: b.buyLinks && JSON.stringify(b.buyLinks),
       });
     }),
   ];

@@ -29,7 +29,8 @@ function answer({ task, prompt }: LlmRequest): unknown {
     case "extract": return { events: godaan.events.filter(e => prompt.replace(/\s+/g, " ").includes(e.quote.normalize("NFC"))), characters: godaan.characters };
     case "bible": return godaan.bible;
     case "script": return godaan.script;
-    case "factcheck": return { problems: [] };
+    case "cards": return { cards: godaan.cards };
+    case "factcheck": case "cardcheck": return { problems: [] };
   }
 }
 

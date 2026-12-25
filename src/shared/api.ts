@@ -1,4 +1,6 @@
 /** Shapes the API returns and the app reads. */
+import type { BuyLinks } from "./links.ts";
+
 export type Genre = { id: string; name: string };
 export type Book = {
   id: string;
@@ -11,6 +13,7 @@ export type Book = {
   author: { id: string; name: string; nameNative: string | null; birthYear: number | null; deathYear: number | null };
   source: { url: string; license: string; freeSince: number };
   stories: { language: string; durationMs: number }[];
+  buyLinks: BuyLinks;
 };
 /** genres and languages cover the whole library, not just the matches. */
 export type Library = { books: Book[]; genres: Genre[]; languages: string[] };
@@ -25,6 +28,8 @@ export type ManifestScene = {
   durationMs: number;
   subtitles: { text: string; startMs: number; endMs: number }[];
 };
+/** quote is copied from the book, in the book's language. */
+export type Flashcard = { question: string; answer: string; reasoning: string; quote: string; quoteTranslated: string | null };
 /** Everything the player needs. image and audio are keys under /api/files/. */
 export type Manifest = {
   version: 1;
@@ -36,6 +41,10 @@ export type Manifest = {
   author: { name: string; nameNative: string | null };
   narratorLabel: string;
   parts: Record<Part, ManifestScene[]>;
+  /** The language quotes are in. */
+  original: string;
+  /** Empty when no card passed its checks. */
+  cards: Flashcard[];
 };
 
 /** What a visitor can do with one language of a book. */
@@ -44,7 +53,7 @@ export type StoryLanguage = { language: string; state: StoryState; durationMs: n
 /** sample: made-up providers, so only the hand-written languages exist. */
 export type BookDetails = { book: Book; languages: StoryLanguage[]; sample: boolean };
 
-export type Step = "waiting" | "reading" | "writing" | "drawing" | "translating" | "recording" | "finishing";
+export type Step = "waiting" | "reading" | "writing" | "drawing" | "translating" | "cards" | "recording" | "finishing";
 export type Progress = {
   state: StoryState;
   /** Set while the original is being made first. */
@@ -56,4 +65,14 @@ export type Progress = {
   reason: string | null;
   /** Whether this visitor may start it, or start it again. */
   canStart: boolean;
+};
+
+/** Every answer is optional, but at least one is given. */
+export type Feedback = { stars: number | null; wantsToRead: "yes" | "maybe" | "no" | null; comment: string | null };
+export type AdminReport = {
+  rows: {
+    book: string; language: string; answers: number; rated: number; stars: number | null;
+    yes: number; maybe: number; no: number; amazon: number; flipkart: number; free: number;
+  }[];
+  comments: { book: string; language: string; stars: number | null; comment: string; at: string }[];
 };

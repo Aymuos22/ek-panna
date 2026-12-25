@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import type { BookDetails, Manifest, ManifestScene, Part, StoryLanguage } from "../shared/api.ts";
+import type { Book, BookDetails, Manifest, ManifestScene, Part, StoryLanguage } from "../shared/api.ts";
 import { htmlLang } from "../shared/languages.ts";
 import { Author } from "./Author.tsx";
+import { Arrive, BookLinks, EndScreen } from "./EndScreen.tsx";
 import { LanguageSelect, requestStory } from "./LanguagePicker.tsx";
 import { Making } from "./Making.tsx";
 import { Link, LoadError, go, replaceQuery, useApi } from "./ui.tsx";
@@ -31,16 +32,18 @@ export function Listen({ book, language, part }: { book: string; language: strin
       )}
       {state.kind === "missing" && <Making book={book} language={language} onReady={retry} />}
       {state.kind === "error" && <LoadError what="this story" retry={retry} />}
-      {state.kind === "ready" && <StoryPlayer manifest={state.data.manifest} part={part} first={first} onScene={i => { scene.current = i; }} />}
+      {state.kind === "ready" && <StoryPlayer manifest={state.data.manifest} part={part} book={details.kind === "ready" ? details.data.book : null} first={first} onScene={i => { scene.current = i; }} />}
     </div>
   );
 }
 
-function StoryPlayer({ manifest, part, first, onScene }: { manifest: Manifest; part: Part; first: number; onScene: (index: number) => void }) {
+function StoryPlayer({ manifest, part, book, first, onScene }: { manifest: Manifest; part: Part; book: Book | null; first: number; onScene: (index: number) => void }) {
   const scenes = manifest.parts[part];
   const p = usePlayer(scenes, Math.min(first, scenes.length - 1));
   useEffect(() => replaceQuery({}), []); // the scene in the address has done its job
   useEffect(() => { if (part === "story") onScene(p.index); }, [part, p.index]);
+  const [atEnd, setAtEnd] = useState(false); // stays open if the listener goes back to a scene
+  useEffect(() => { if (p.ended) setAtEnd(true); }, [p.ended]);
   const scene = scenes[p.index]!;
   const line = scene.subtitles.findLast(x => x.startMs <= p.sceneMs) ?? scene.subtitles[0];
   const base = `/listen/${manifest.bookId}/${manifest.language}`;
@@ -74,6 +77,17 @@ function StoryPlayer({ manifest, part, first, onScene }: { manifest: Manifest; p
         </div>
       </div>
 
+      {atEnd && (
+        <Arrive>
+          {part === "story" ? <EndScreen manifest={manifest} book={book} /> : (
+            <div className="mt-8 space-y-12">
+              <Link to={base} className="inline-flex min-h-12 items-center rounded bg-leaf px-6 text-white">Play the full story</Link>
+              {book && <BookLinks book={book} language={manifest.language} />}
+            </div>
+          )}
+        </Arrive>
+      )}
+
       {scenes.length > 1 && (
         <nav aria-label="Scenes" className="mt-6">
           <h2 className="font-serif text-lg font-semibold">Scenes</h2>
@@ -88,6 +102,7 @@ function StoryPlayer({ manifest, part, first, onScene }: { manifest: Manifest; p
               </li>
             ))}
           </ol>
+          {!atEnd && <button onClick={() => setAtEnd(true)} className="mt-4 min-h-11 cursor-pointer text-left text-leaf underline underline-offset-2">Skip to {manifest.cards.length > 0 ? "the flashcards, feedback" : "feedback"} and book links</button>}
         </nav>
       )}
     </main>

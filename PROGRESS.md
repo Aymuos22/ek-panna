@@ -96,6 +96,31 @@ Not done
 - Real translation quality, and voices chosen by listening. Both need keys.
 - A fluent Bengali reader should review the sample text.
 
+## Phase 5: End screen - PARTIAL, real cards deferred
+Done
+- When a story ends: flashcards, then feedback, then "Read the book". A "Skip to" link opens it early. The teaser
+  ends with "Play the full story" and the book links.
+- Five flashcards per story. Each must cite known events, copy its quote word for word from the book and credit
+  nobody, then pass a fact-check. Bad cards are dropped; fewer than 3 good ones means one more try, then no cards.
+- Cards are translated with the Phase 4 checks. The book's own line stays, with "Our translation" under it.
+- Feedback without an account: one editable entry per person per story, tied to a random ID in a cookie. The
+  cookie is set only when someone sends feedback or opens a book link.
+- Amazon, Flipkart and free-text links, built in code or stored after a person checks them. Clicks are counted.
+- `/admin`: ratings, reading intent, clicks and recent comments by book and language.
+
+Verified
+- 127 tests pass; types and build are clean.
+- At 375 px in Hindi, English and Bengali: let the story end, flipped a card, sent feedback, reloaded, edited it,
+  and tapped every link. The admin page showed the same numbers. A failed save says so.
+- In a production build the admin report returns 404 without the right token.
+- On Flipkart, the Hindi search leads with Godaan. The free text opens in a new tab.
+- An existing local database upgraded, and its three sample stories were remade with cards.
+
+Not done
+- Real card quality, which needs a key. A fluent Bengali reader should review the sample cards too.
+- Nobody has looked at the Amazon results: the test browser could not open Amazon.
+- No checked shop links are stored yet, so both shops open a search.
+
 ## Decisions
 - 2026-12-25: No API keys until all phases are built (user). Everything runs on mocks.
 - KV instead of R2, because R2 needs a subscription checkout.
@@ -108,7 +133,12 @@ Not done
 - mayura:v1 runs in classic-colloquial mode, then formal. Modern-colloquial leaves English words in Latin letters.
 - Pride and Prejudice is told in Sarvam's Indian English (en-IN).
 
+- Flashcards run before narration and can never stop a story. Five cards of at most 500 characters keep a
+  full-length translation under Rs 60.
+
 ## Open issues
+- Feedback and clicks have no per-visitor limit until Phase 6, so counts could be inflated.
+- Flipkart's Bengali search for Godaan shows other Premchand books. It may not sell a Bengali edition.
 - Rs 100 a day covers about one new full-length novel plus one extra language. Raise `inrPerDay` if that is too slow.
 - Number checks cover digits, not numbers written as words.
 - If an original is remade, its translations keep the old words until they are rerun.

@@ -1,7 +1,8 @@
-import type { Part } from "../../shared/api.ts";
+import type { Flashcard, Part } from "../../shared/api.ts";
 import { findLanguage, languageName } from "../../shared/languages.ts";
 import { LIMITS } from "../config.ts";
 import type { Gender } from "../voices.ts";
+import { optional } from "./cards.ts";
 import { Fatal, Rejected } from "./errors.ts";
 import { type Deps, type Line, type StoryContext, publish } from "./story.ts";
 import { chunk, letters } from "./text.ts";
@@ -41,7 +42,7 @@ async function translateText(studio: Studio, text: string, story: { from: string
   return pieces.join(" ");
 }
 
-type Master = { title: string; parts: Record<Part, Line[]> };
+type Master = { title: string; parts: Record<Part, Line[]>; cards: Flashcard[] };
 
 /** Retells a finished story in another language. The script and the pictures are never made again. */
 export async function translateStory(story: StoryContext, deps: Deps) {
@@ -52,7 +53,8 @@ export async function translateStory(story: StoryContext, deps: Deps) {
     const { results } = await db.prepare("SELECT part, title, narration, image_key AS image FROM scenes WHERE story_id = ? ORDER BY part, position").bind(id).all<Line & { part: Part }>();
     const of = (part: Part) => results.filter(r => r.part === part).map(({ title, narration, image }) => ({ title, narration, image }));
     if (!title || !of("story").length || !of("teaser").length) throw new Fatal(`The ${languageName(from)} original isn't finished`);
-    return { title, parts: { story: of("story"), teaser: of("teaser") } };
+    const cards = await db.prepare("SELECT question, answer, reasoning, quote, quote_translated AS quoteTranslated FROM flashcards WHERE story_id = ? ORDER BY position").bind(id).all<Flashcard>();
+    return { title, parts: { story: of("story"), teaser: of("teaser") }, cards: cards.results };
   });
 
   const options = { from, to: story.language, speakerGender: story.gender };
@@ -77,5 +79,13 @@ export async function translateStory(story: StoryContext, deps: Deps) {
       parts[part].push({ title: heading!, narration: narration!, image: line.image });
     }
   }
-  return publish(story, { title: title!, parts }, deps);
+  const cards: Flashcard[] = [];
+  for (const [i, c] of master.cards.entries()) {
+    const card = await optional(() => run(`translate:card:${i + 1}`, async (): Promise<Flashcard> => {
+      const [question, answer, reasoning, quoteTranslated] = await translate(`card ${i + 1}`, [c.question, c.answer, c.reasoning, c.quote]);
+      return { question: question!, answer: answer!, reasoning: reasoning!, quote: c.quote, quoteTranslated: quoteTranslated! };
+    }), null);
+    if (card) cards.push(card);
+  }
+  return publish(story, { title: title!, parts, cards }, deps);
 }
