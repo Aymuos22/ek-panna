@@ -380,3 +380,10 @@ Live trial (26 Dec 2026, approved: the agent created, one 7-day Hindi plan for G
   been refused. The instructions now forbid both, with an example, and the checks catch the second too. The agent on the account still has the old ones.
 - Found: `--rerun` of an approved story deleted what was read from the book, and the text is not written again, so it never came back. Fixed. Godaan lost
   its events this way on the live site (the subtitle re-run). They are still in the provider cache; the trial matched 102 of 118 passages from there.
+
+Second live trial (26 Dec 2026, approved: new instructions, the same plan again):
+- 21 s, 38,668 tokens in (21,824 cached), 9,006 out: at most Rs 0.61 at list price. The days were good again (5, 3, 7, 6, 6, 6 and 3 chapters).
+- The questions passed the checks then in place but were **not usable**: every one asked the reader why they hadn't acted in a character's place
+  ("तुमने होरी की जगह हीरा पर शक क्यों नहीं किया?"). Cause: the words "what you would have done in their place" in the instructions.
+- The instructions now ask only why a named person acts as they do, with a Hindi example, and the checks refuse this pattern. Not yet on the account or tried.
+- Lesson: the checks can't tell whether a question makes sense. A person has to read the plans before they go live.

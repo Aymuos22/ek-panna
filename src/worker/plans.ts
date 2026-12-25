@@ -44,6 +44,7 @@ export function questionProblem(question: string, language: string): string | nu
   if (CREDITS.test(question)) return "credits a view to someone";
   if (/\b\d+\.\d+\b/.test(question)) return "names an event by its id";
   if (/पाठक|পাঠক|\bthe reader\b/i.test(question)) return "talks about the reader, not to them";
+  if (/(^|\s)(तुमने|आपने|তুমি|আপনি)(\s|$)|\bdid(n't)? you\b/i.test(question)) return "asks the reader what they did in the story";
   return foreignWords(question, language).length ? "in the wrong language" : null;
 }
 
