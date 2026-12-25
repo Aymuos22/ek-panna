@@ -4,7 +4,7 @@ import { canRecord, closeMic, openMic } from "./mic.ts";
 import { send } from "./send.ts";
 
 const TYPES = ["audio/webm;codecs=opus", "audio/mp4", "audio/ogg;codecs=opus"];
-const quiet = "min-h-11 cursor-pointer rounded px-1 text-leaf underline underline-offset-2";
+const quiet = "link";
 
 /** Speaking instead of typing. The text goes to onText, for the person to check before they send it. */
 export function Speak({ url, onText }: { url: string; onText: (text: string) => boolean }) {
@@ -59,7 +59,7 @@ export function Speak({ url, onText }: { url: string; onText: (text: string) => 
     <div className="mt-2">
       {state === "recording" ? (
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-          <button type="button" onClick={() => finish(true)} className="min-h-12 cursor-pointer rounded bg-brick px-5 text-white">Stop and use it</button>
+          <button type="button" onClick={() => finish(true)} className="btn-danger">Stop and use it</button>
           <button type="button" onClick={() => finish(false)} className={quiet}>Cancel</button>
           <span role="timer" className="tabular-nums text-muted">Listening, {left} seconds left</span>
         </div>

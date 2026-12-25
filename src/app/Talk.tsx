@@ -70,20 +70,20 @@ function Conversation({ url, minutes, book, manifest }: Props & { url: string; m
       <p className="mt-2 text-sm text-muted">{sample ? "This is a sample, made of the cards above. Nobody is listening." : "The call goes to Sarvam, which records it. Please don't share personal details."}</p>
       {busy && (
         <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2">
-          <button onClick={end} className="min-h-12 cursor-pointer rounded bg-brick px-6 text-white">End</button>
-          {live && !sample && <button aria-pressed={muted} onClick={() => { call.current?.mute(!muted); setMuted(!muted); }} className="min-h-11 cursor-pointer rounded px-1 text-leaf underline underline-offset-2">{muted ? "Unmute me" : "Mute me"}</button>}
+          <button onClick={end} className="btn-danger">End</button>
+          {live && !sample && <button aria-pressed={muted} onClick={() => { call.current?.mute(!muted); setMuted(!muted); }} className="link">{muted ? "Unmute me" : "Mute me"}</button>}
           {live && <span role="timer" className="tabular-nums text-muted">{clock(left)} left</span>}
         </div>
       )}
       <p role="status" className={state ? "mt-4" : "sr-only"}>{state && (muted && state === "listening" ? "You are muted" : SAYS[state])}</p>
       {lines.length > 0 && (
-        <ul ref={scroller} tabIndex={0} aria-label="What was said" className="mt-3 max-h-96 space-y-3 overflow-y-auto border-y border-rule py-4">
+        <ul ref={scroller} tabIndex={0} aria-label="What was said" className="mt-3 max-h-96 space-y-3 overflow-y-auto border-y border-gold py-4">
           {lines.map((l, i) => (
-            <li key={i}><span className="block text-sm text-muted">{l.who === "ai" ? "AI" : "You"}</span><span lang={htmlLang(language)} className="font-serif text-lg leading-relaxed">{l.text}</span></li>
+            <li key={i}><span className="block text-sm text-muted">{l.who === "ai" ? "AI" : "You"}</span><span lang={htmlLang(language)} className="font-serif text-lg">{l.text}</span></li>
           ))}
         </ul>
       )}
-      {!busy && <button onClick={() => void start()} className="mt-4 min-h-12 cursor-pointer rounded bg-leaf px-6 text-white">{state ? "Talk again" : "Start talking"}</button>}
+      {!busy && <button onClick={() => void start()} className="btn mt-4">{state ? "Talk again" : "Start talking"}</button>}
       {problem && <p role="alert" className="mt-3">{problem}</p>}
     </>
   );

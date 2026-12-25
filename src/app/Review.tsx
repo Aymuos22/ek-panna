@@ -5,9 +5,9 @@ import { AdminPage, adminSend } from "./AdminPage.tsx";
 import type { Answer } from "./send.ts";
 import { Link } from "./ui.tsx";
 
-const main = "min-h-11 cursor-pointer rounded bg-leaf px-5 text-white disabled:cursor-default disabled:opacity-50";
-const quiet = "min-h-11 cursor-pointer rounded border border-leaf px-4 text-leaf disabled:cursor-default disabled:opacity-50";
-const field = "mt-1 block w-full rounded border border-rule bg-white px-3 py-2";
+const main = "btn";
+const quiet = "btn-quiet";
+const field = "field mt-1";
 const CHARS_PER_MINUTE = 900; // measured on the trial recordings
 
 export function Reviews() {
@@ -16,12 +16,12 @@ export function Reviews() {
       {({ reviews }) => reviews.length === 0
         ? <p className="mt-6">Nothing is waiting. A story shows up here once its text is written.</p>
         : (
-          <ul className="mt-6 divide-y divide-rule border-y border-rule">
+          <ul className="mt-6 divide-y divide-gold border-y border-gold">
             {reviews.map(r => (
               <li key={r.id} className="flex flex-wrap items-center justify-between gap-x-6 py-3">
                 <p><span className="font-serif text-xl font-semibold">{r.book}</span> in {languageName(r.language)}</p>
                 {r.state === "waiting"
-                  ? <Link to={`/review/${r.id}`} className="inline-flex min-h-11 items-center text-leaf underline underline-offset-2">Check the text</Link>
+                  ? <Link to={`/review/${r.id}`} className="link">Check the text</Link>
                   : <Link to={`/review/${r.id}`} className="inline-flex min-h-11 items-center text-muted underline underline-offset-2">Approved</Link>}
               </li>
             ))}
@@ -75,7 +75,7 @@ function Editor({ first }: { first: Review }) {
     <>
       <p className="mt-2 text-lg">{review.book} by {review.author}, in {languageName(language)}</p>
       {locked
-        ? <p role="status" className="mt-4 rounded bg-leaf px-4 py-3 text-white">Approved. The pictures and the voice are being made from this text. <Link to={`/listen/${review.bookId}/${language}`} className="underline underline-offset-2">Open the story</Link></p>
+        ? <p role="status" className="mt-4 rounded bg-cover px-4 py-3 text-on-cover">Approved. The pictures and the voice are being made from this text. <Link to={`/listen/${review.bookId}/${language}`} className="underline underline-offset-2">Open the story</Link></p>
         : <p className="mt-3 max-w-prose">{review.canRewrite
           ? "The computer often mixes up who said or did something. Compare each scene with the book's own words beside it, and correct what's wrong."
           : `Compare each scene with the ${languageName(review.original)} text beside it, and correct what's wrong.`} Nothing is drawn or recorded until you approve.</p>}
@@ -92,7 +92,7 @@ function Editor({ first }: { first: Review }) {
           <h2 id={`part-${part}`} className="mt-10 font-serif text-2xl font-semibold">{part === "story" ? "The story" : "The teaser"}</h2>
           <ol>
             {draft.parts[part].map((x, i) => (
-              <li key={i} className="border-b border-rule py-6">
+              <li key={i} className="border-b border-gold py-6">
                 <Scene part={part} position={i + 1} scene={x} review={review} locked={locked} version={version} url={url} save={save} compare={compare} mark={mark(`${part}${i}`)} />
               </li>
             ))}
@@ -103,19 +103,19 @@ function Editor({ first }: { first: Review }) {
       {!draft.cards.length && <p className="mt-2">This story has no flashcards.</p>}
       <ul>
         {draft.cards.map((c, i) => ({ c, i, key: `card:${c.quote}:${draft.cards.slice(0, i).filter(o => o.quote === c.quote).length}` })).map(({ c, i, key }) => (
-          <li key={key} className="border-b border-rule py-6">
+          <li key={key} className="border-b border-gold py-6">
             <Card card={c} position={i + 1} language={language} original={review.original} locked={locked} save={save} mark={mark(key)} />
           </li>
         ))}
       </ul>
 
       {!locked && (
-        <div className="mt-8 rounded border border-leaf bg-white p-5">
+        <div className="mt-8 rounded border border-cover bg-paper p-5">
           <h2 className="font-serif text-2xl font-semibold">Approve this text</h2>
           <p className="mt-1">{review.sample ? "This is a sample story, so it costs nothing." : `Recording the voice uses up to ${cost} of your Sarvam credits.`} You can't change the text afterwards.</p>
-          {review.blockers.map(b => <p key={b} className="mt-2 text-brick">{b}</p>)}
+          {review.blockers.map(b => <p key={b} className="mt-2 text-ribbon">{b}</p>)}
           {dirty && <p className="mt-2">Save or undo your changes first.</p>}
-          {approving.problem && <p role="alert" className="mt-2 text-brick">{approving.problem}</p>}
+          {approving.problem && <p role="alert" className="mt-2 text-ribbon">{approving.problem}</p>}
           {approving.sure
             ? <div className="mt-4 flex flex-wrap gap-3"><button autoFocus disabled={approving.busy || dirty} onClick={approve} className={main}>{approving.busy ? "Approving…" : review.sample ? "Yes, approve" : `Yes, spend up to ${cost}`}</button><button disabled={approving.busy} onClick={() => setApproving({})} className={quiet}>Not yet</button></div>
             : <button disabled={dirty || review.blockers.length > 0} onClick={() => setApproving({ sure: true })} className={`mt-4 ${main}`}>Approve the text</button>}
@@ -136,7 +136,7 @@ function Buttons({ changed, busy, problem, onSave, onUndo, children }: { changed
         {changed && <button disabled={busy} onClick={onUndo} className={quiet}>Undo changes</button>}
         {children}
       </div>
-      {problem && <p role="alert" className="mt-2 text-brick">{problem}</p>}
+      {problem && <p role="alert" className="mt-2 text-ribbon">{problem}</p>}
     </>
   );
 }
@@ -194,17 +194,17 @@ function Scene({ part, position, scene, review, locked, version, url, save, comp
         <h3 className="text-sm font-semibold text-muted">{name}</h3>
         <label className="mt-1 block">Title<input lang={htmlLang(language)} value={f.values.title} maxLength={120} readOnly={locked} onChange={e => f.set("title")(e.target.value)} className={field} /></label>
         <label className="mt-3 block">What the author says
-          <textarea lang={htmlLang(language)} value={f.values.narration} maxLength={2_500} readOnly={locked} onChange={e => f.set("narration")(e.target.value)} className={`${field} field-sizing-content min-h-48 text-lg leading-relaxed`} />
+          <textarea lang={htmlLang(language)} value={f.values.narration} maxLength={2_500} readOnly={locked} onChange={e => f.set("narration")(e.target.value)} className={`${field} field-sizing-content min-h-48 text-lg`} />
         </label>
         <p className="mt-1 text-sm tabular-nums text-muted">{f.values.narration!.length} characters</p>
-        {problems.length > 0 && !locked && <ul aria-label={`Look at this in ${name}`} className="mt-2 list-disc pl-5 text-brick">{problems.map(p => <li key={p}>{p}</li>)}</ul>}
+        {problems.length > 0 && !locked && <ul aria-label={`Look at this in ${name}`} className="mt-2 list-disc pl-5 text-ribbon">{problems.map(p => <li key={p}>{p}</li>)}</ul>}
         {part === "story" && !locked && (
           <div className="mt-3" aria-live="polite">
             {flags && flags.length > 0 && <><p className="text-sm font-semibold text-muted">Two other models compared this scene with {fromBook ? "this part of the book" : "the original"}. They are often wrong, so look it up before you change anything.</p>
-              <ul aria-label={`Found in ${name}`} className="mt-1 list-disc pl-5 text-brick">{flags.map(x => <li key={x}>{x}</li>)}</ul></>}
+              <ul aria-label={`Found in ${name}`} className="mt-1 list-disc pl-5 text-ribbon">{flags.map(x => <li key={x}>{x}</li>)}</ul></>}
             {flags && !flags.length && <p className="text-sm text-muted">Two other models compared this scene with {fromBook ? "this part of the book" : "the original"} and found nothing wrong. They can miss things.</p>}
             {!flags && <button disabled={f.changed || comparing.busy} onClick={runCompare} className={quiet}>{comparing.busy ? "Comparing…" : f.changed ? "Save first to compare it" : `Compare it with the ${fromBook ? "book" : "original"}${review.sample ? "" : " (up to ₹0.35)"}`}</button>}
-            {comparing.problem && <p role="alert" className="mt-2 text-brick">{comparing.problem}</p>}
+            {comparing.problem && <p role="alert" className="mt-2 text-ribbon">{comparing.problem}</p>}
           </div>
         )}
         {scene.visual !== null && <label className="mt-3 block">Picture, in English<textarea lang="en" value={f.values.visual} maxLength={600} readOnly={locked} onChange={e => f.set("visual")(e.target.value)} className={`${field} field-sizing-content`} /></label>}
@@ -215,21 +215,21 @@ function Scene({ part, position, scene, review, locked, version, url, save, comp
           </Buttons>
         )}
         {asking.open && !locked && (
-          <form className="mt-4 rounded border border-rule p-4" onSubmit={e => { e.preventDefault(); void rewrite(); }}>
+          <form className="mt-4 rounded border border-muted p-4" onSubmit={e => { e.preventDefault(); void rewrite(); }}>
             <label>What should change?<textarea autoFocus value={asking.note} maxLength={500} rows={2} onChange={e => setAsking(a => ({ ...a, note: e.target.value }))} className={field} /></label>
             <p className="mt-1 text-sm text-muted">For example: Hori returns the cow, he doesn't keep it.{!review.sample && " Costs up to ₹0.10."}</p>
             <div className="mt-3 flex flex-wrap gap-3">
               <button disabled={asking.busy || !asking.note.trim()} className={main}>{asking.busy ? "Writing…" : "Rewrite this scene"}</button>
               <button type="button" disabled={asking.busy} onClick={() => setAsking(a => ({ ...a, open: false, problem: null }))} className={quiet}>Cancel</button>
             </div>
-            {asking.problem && <p role="alert" className="mt-2 text-brick">{asking.problem}</p>}
+            {asking.problem && <p role="alert" className="mt-2 text-ribbon">{asking.problem}</p>}
           </form>
         )}
         {asking.found && f.changed && <p role="status" className="mt-2">This is the new version. Save it, or undo to get the old one back.</p>}
       </div>
       <div className="min-w-0">
         <h4 id={sourceId} className="text-sm font-semibold text-muted">{fromBook ? "The book's own words" : part === "teaser" && canRewrite ? "The opening scenes it was written from" : `The ${languageName(original)} version`}</h4>
-        <div lang={htmlLang(original)} tabIndex={0} role="group" aria-labelledby={sourceId} className="mt-1 max-h-[34rem] overflow-y-auto border-l-2 border-rule pl-4 leading-relaxed whitespace-pre-line">{scene.source}</div>
+        <div lang={htmlLang(original)} tabIndex={0} role="group" aria-labelledby={sourceId} className="mt-1 max-h-[34rem] overflow-y-auto border-l-2 border-gold pl-4 whitespace-pre-line">{scene.source}</div>
         {scene.scanned && <p className="mt-2 text-sm">A computer read this passage from a picture of the page, so some words may be wrong.</p>}
         {scene.notes.length > 0 && (
           <div className="mt-4">
@@ -257,14 +257,14 @@ function Card({ card, position, language, original, locked, save, mark }: { card
         {!locked && (
           <Buttons {...f} onUndo={f.undo} onSave={() => f.submit(() => save({ card: position, question: f.values.question!, answer: f.values.answer!, reasoning: f.values.reasoning!, ...(card.quoteTranslated !== null && { quoteTranslated: f.values.quoteTranslated }) }))}>
             {removing
-              ? <><button autoFocus disabled={f.busy} onClick={() => f.submit(() => save({ card: position, remove: true }))} className="min-h-11 cursor-pointer rounded bg-brick px-4 text-white">Yes, remove it</button><button onClick={() => setRemoving(false)} className={quiet}>Keep it</button></>
+              ? <><button autoFocus disabled={f.busy} onClick={() => f.submit(() => save({ card: position, remove: true }))} className="btn-danger">Yes, remove it</button><button onClick={() => setRemoving(false)} className={quiet}>Keep it</button></>
               : <button onClick={() => setRemoving(true)} className={quiet}>Remove this card</button>}
           </Buttons>
         )}
       </div>
       <div className="min-w-0">
         <h4 className="text-sm font-semibold text-muted">The line from the book</h4>
-        <p lang={htmlLang(original)} className="mt-1 border-l-2 border-rule pl-4 leading-relaxed">{card.quote}</p>
+        <p lang={htmlLang(original)} className="mt-1 border-l-2 border-gold pl-4">{card.quote}</p>
       </div>
     </div>
   );

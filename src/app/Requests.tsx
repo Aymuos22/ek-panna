@@ -36,30 +36,30 @@ export function Requests() {
 
   return (
     <main className="mx-auto max-w-3xl px-5 pb-16">
-      <Link to="/" className="inline-flex min-h-11 items-center py-3 text-leaf underline underline-offset-2">All books</Link>
+      <Link to="/" className="link py-3">All books</Link>
       <h1 className="font-serif text-3xl font-semibold">My requests</h1>
       {news.length > 0 && (
         <ul aria-label="New" className="mt-4 space-y-2">
           {news.map(n => (
-            <li key={n.id} className="flex flex-wrap items-center justify-between gap-x-4 rounded bg-leaf px-4 py-2 text-white">
+            <li key={n.id} className="flex flex-wrap items-center justify-between gap-x-4 rounded bg-cover px-4 py-2 text-on-cover">
               <span>{n.message}</span>
               {n.ready && <Link to={`/listen/${n.bookId}/${n.language}`} className="inline-flex min-h-11 items-center underline underline-offset-2">Play it</Link>}
             </li>
           ))}
         </ul>
       )}
-      {state.kind === "loading" && <div role="status" className="mt-6 space-y-4 motion-safe:animate-pulse"><span className="sr-only">Loading your requests</span><div className="h-16 rounded bg-rule" /><div className="h-16 rounded bg-rule" /></div>}
+      {state.kind === "loading" && <div role="status" className="mt-6 space-y-4"><span className="sr-only">Loading your requests</span><div className="h-16 rounded bg-shade" /><div className="h-16 rounded bg-shade" /></div>}
       {(state.kind === "error" || state.kind === "missing") && <div className="mt-6"><LoadError what="your requests" retry={retry} /></div>}
       {state.kind === "ready" && requests.length === 0 && <p className="mt-4">You haven't asked for a story yet.</p>}
-      <ul className="mt-4 divide-y divide-rule">{requests.map(r => <Item key={r.id} request={r} />)}</ul>
+      <ul className="mt-4 divide-y divide-gold">{requests.map(r => <Item key={r.id} request={r} />)}</ul>
       {working && <NotifyMe />}
-      <Link to="/request" className="mt-6 inline-flex min-h-12 items-center rounded border border-leaf px-5 text-leaf">Request a book</Link>
+      <Link to="/request" className="btn-quiet mt-6">Request a book</Link>
     </main>
   );
 }
 
 function Item({ request: { title, author, bookId, language, status, percent, resumesAt, reason } }: { request: BookRequest }) {
-  const to = `/listen/${bookId}/${language}`, link = "inline-flex min-h-11 shrink-0 items-center text-leaf underline underline-offset-2";
+  const to = `/listen/${bookId}/${language}`, link = "link shrink-0";
   return (
     <li className="py-4">
       <div className="flex items-start justify-between gap-4">
@@ -74,7 +74,7 @@ function Item({ request: { title, author, bookId, language, status, percent, res
         {status === "delayed" && resumesAt && `: today's limit is used up. Work continues ${time(resumesAt)}.`}
         {status === "failed" && reason && `: ${reason}`}
       </p>
-      {percent !== null && <div aria-hidden className="mt-2 h-2 overflow-hidden rounded-full bg-rule"><div className="h-full origin-left bg-leaf" style={{ transform: `scaleX(${percent / 100})` }} /></div>}
+      {percent !== null && <div aria-hidden className="mt-2 h-2 overflow-hidden rounded-full bg-shade"><div className="h-full origin-left bg-cover" style={{ transform: `scaleX(${percent / 100})` }} /></div>}
     </li>
   );
 }

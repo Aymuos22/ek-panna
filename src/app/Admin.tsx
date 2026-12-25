@@ -6,7 +6,7 @@ import { Link } from "./ui.tsx";
 export function Admin() {
   return (
     <AdminPage<AdminReport> title="Feedback and clicks" url="/api/admin/report" what="the report">
-      {report => <><Link to="/review" className="mt-4 inline-flex min-h-11 items-center text-leaf underline underline-offset-2">Texts to approve</Link><Report {...report} /></>}
+      {report => <><Link to="/review" className="link mt-4">Texts to approve</Link><Report {...report} /></>}
     </AdminPage>
   );
 }
@@ -21,7 +21,7 @@ function Report({ rows, comments }: AdminReport) {
           <thead><tr className="border-b border-ink text-sm">{columns.map((c, i) => <th key={c} scope="col" className={`py-2 pr-5 align-bottom font-semibold ${i > 1 ? "text-right" : ""}`}>{c}</th>)}</tr></thead>
           <tbody>
             {rows.map(r => (
-              <tr key={r.book + r.language} className="border-b border-rule">
+              <tr key={r.book + r.language} className="border-b border-gold">
                 <th scope="row" className="py-3 pr-5 font-semibold whitespace-nowrap">{r.book}</th><td className="pr-5">{languageName(r.language)}</td>
                 {[r.answers, r.stars === null ? "none" : `${r.stars.toFixed(1)} (${r.rated})`, r.yes, r.maybe, r.no, r.amazon, r.flipkart, r.free].map((v, i) => <td key={i} className="pr-5 text-right tabular-nums whitespace-nowrap">{v}</td>)}
               </tr>
@@ -31,7 +31,7 @@ function Report({ rows, comments }: AdminReport) {
       </div>
       <h2 className="mt-10 font-serif text-2xl font-semibold">Recent comments</h2>
       {!comments.length && <p className="mt-2">No comments yet.</p>}
-      <ul className="divide-y divide-rule">
+      <ul className="divide-y divide-gold">
         {comments.map((c, i) => (
           <li key={i} className="py-4">
             <p className="max-w-prose break-words whitespace-pre-wrap">{c.comment}</p>

@@ -50,7 +50,7 @@ export function Making({ book, language, onReady }: { book: string; language: st
   };
   const button = (label: string) => (
     <>
-      <button onClick={begin} disabled={start.busy} className="mt-5 min-h-12 cursor-pointer rounded bg-leaf px-6 text-white disabled:opacity-70">{label}</button>
+      <button onClick={begin} disabled={start.busy} className="btn mt-5">{label}</button>
       {start.problem && <p role="alert" className="mt-3">{start.problem}</p>}
     </>
   );
@@ -73,8 +73,8 @@ export function Making({ book, language, onReady }: { book: string; language: st
       {heading(`Making the ${name} version`)}
       {original && <p className="mt-2">The {languageName(original)} original comes first. Then we'll translate it.</p>}
       <p role="status" className="mt-6">{state === "ready" ? STEPS.finishing : STEPS[step]}</p>
-      <div role="progressbar" aria-label={`Progress of the ${original ? languageName(original) : name} version`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent} className="mt-2 h-3 overflow-hidden rounded-full bg-rule">
-        <div className="h-full origin-left bg-leaf transition-transform duration-700 motion-reduce:transition-none" style={{ transform: `scaleX(${percent / 100})` }} />
+      <div role="progressbar" aria-label={`Progress of the ${original ? languageName(original) : name} version`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent} className="mt-2 h-3 overflow-hidden rounded-full bg-shade">
+        <div className="h-full origin-left bg-cover transition-transform duration-700 motion-reduce:transition-none" style={{ transform: `scaleX(${percent / 100})` }} />
       </div>
       <p className="mt-1 text-sm tabular-nums text-muted">{percent}%</p>
       {resumesAt

@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { Suspense, lazy, useEffect, useRef } from "react";
 import type { Part } from "../shared/api.ts";
 import { AccountPage } from "./AccountPage.tsx";
 import { Admin } from "./Admin.tsx";
@@ -11,6 +11,9 @@ import { Requests } from "./Requests.tsx";
 import { TopBar } from "./notifications.tsx";
 import { TrailerPage } from "./TrailerPage.tsx";
 import { Crash, Link, usePath, useTitle } from "./ui.tsx";
+
+// Every shared part on one page, while developing. It is left out of a build.
+const Specimen = import.meta.env.DEV ? lazy(() => import("./Specimen.tsx")) : null;
 
 export function App() {
   const path = usePath();
@@ -35,8 +38,9 @@ function Page({ path }: { path: string }) {
   if (path === "/account") return <AccountPage />;
   if (path === "/requests") return <Requests />;
   if (path === "/admin") return <Admin />;
+  if (Specimen && page === "specimen") return <Suspense><Specimen /></Suspense>;
   if (path !== "/") {
-    return <main className="mx-auto max-w-3xl px-5 pt-16"><h1 className="font-serif text-2xl font-semibold">That page doesn't exist</h1><Link to="/" className="mt-4 inline-block text-leaf underline">Back to the books</Link></main>;
+    return <main className="mx-auto max-w-3xl px-5 pt-16"><h1 className="font-serif text-2xl font-semibold">That page doesn't exist</h1><Link to="/" className="link mt-4">Back to the books</Link></main>;
   }
   return <Library />;
 }

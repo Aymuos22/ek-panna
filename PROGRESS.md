@@ -451,3 +451,24 @@ Live trial of Dictate (26 Dec 2026, approved: one recording on the live site, in
 - Open: `SARVAM_API_KEY`, `ADMIN_TOKEN` and `TURNSTILE_SECRET` are saved on the Worker as plain variables, not secrets. The user was asked to change that and to
   replace the first two, which were shown in a work session.
 - Voice Agents has its own kind of key, so the app now takes `SARVAM_TALK_KEY` for calls. Not deployed yet. The agent is not connected to the live site yet.
+
+## Redesign: the app as a printed book (approved 26 Dec 2026, in progress, not deployed)
+Plan: audit, plan and mock (done, approved; the mock is in `out/design`, not in git), shared parts (done), then one screen at a time, the page turn last.
+Presentation only: no change to the backend, the API or features.
+
+Step 1, shared parts, done:
+- Tokens in `src/app/index.css`: colours for day and night, six text sizes, two font families. Tailwind's own colours and sizes are switched off there.
+- Noto fonts served by the app (`src/app/fonts.css`, from the free @fontsource packages). A script's file loads only when the page has text in it.
+- Night colours follow the device until the reader picks Day or Night in the top bar. The choice stays on the device.
+- `src/app/book.tsx`: spread and page, contents entry, part heading, plate, ribbon bar, ink line, stamp, loading lines, tabs. `Note` and `LoadError` in `ui.tsx`.
+- Shared `btn`, `btn-quiet`, `btn-danger`, `link`, `field` and `choice` styles, used by every screen. `/specimen` shows all parts while developing only.
+- Every screen has the new colours and type, but still its old layout.
+Decisions:
+- Gold is 2.8:1 on paper, so it is only for decorative lines. Borders of controls and scene marks are muted ink.
+- Night has its own lighter blue, red and muted ink, because the day ones fall to 1.5-2.4:1 on dark paper.
+- Contents will show listening time, because we have no reading time. Menus stay in English. Bankim and Tagore get a plate with name and dates.
+- Dropdowns and language names use the device's own fonts: a dropdown measures all its options, which downloaded all nine scripts.
+Fixed: a broken CSS rule kept pictures moving when reduced motion was on.
+Verified: 362 tests, types, build; 10 screens at 360, 768 and 1440 px by day and night in a real browser on a separate copy: no sideways scroll, no control under
+44 px, no WCAG A/AA finding from axe, slider by keyboard, colours kept after a reload.
+Open: Lighthouse has not been run. Tamil has not been tried in the app, because the sample has no Tamil story. Review and admin pages were checked signed out only.

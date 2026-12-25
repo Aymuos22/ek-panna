@@ -29,17 +29,17 @@ export function AdminPage<T extends object>({ title, url, what, children }: { ti
   useEffect(() => { void load(); }, [load]);
   return (
     <main className="mx-auto max-w-5xl px-5 pb-16">
-      <Link to="/" className="inline-flex min-h-11 items-center py-3 text-leaf underline underline-offset-2">All books</Link>
+      <Link to="/" className="link py-3">All books</Link>
       <h1 className="font-serif text-3xl font-semibold">{title}</h1>
       {state === "loading" && <p role="status" className="mt-6">Loading {what}…</p>}
       {state === "error" && <div className="mt-6"><LoadError what={what} retry={load} /></div>}
-      {state === "missing" && <p className="mt-6">There's nothing here to check. <Link to="/review" className="text-leaf underline underline-offset-2">See all texts</Link></p>}
+      {state === "missing" && <p className="mt-6">There's nothing here to check. <Link to="/review" className="text-cover underline underline-offset-2">See all texts</Link></p>}
       {(state === "locked" || state === "wrong") && (
         <form className="mt-6 max-w-sm" onSubmit={(e: FormEvent) => { e.preventDefault(); token = typed; void load(); }}>
-          <p className="mb-4">Type the admin token, or <Link to="/account" className="text-leaf underline underline-offset-2">sign in</Link> with an admin account.</p>
-          <label>Admin token<input type="password" autoComplete="off" value={typed} onChange={e => setTyped(e.target.value)} className="mt-1 block h-12 w-full rounded border border-rule bg-white px-3" /></label>
+          <p className="mb-4">Type the admin token, or <Link to="/account" className="text-cover underline underline-offset-2">sign in</Link> with an admin account.</p>
+          <label>Admin token<input type="password" autoComplete="off" value={typed} onChange={e => setTyped(e.target.value)} className="field mt-1" /></label>
           {state === "wrong" && <p role="alert" className="mt-2">That token isn't right.</p>}
-          <button disabled={!typed} className="mt-4 min-h-12 cursor-pointer rounded bg-leaf px-6 text-white disabled:opacity-50">Open</button>
+          <button disabled={!typed} className="btn mt-4">Open</button>
         </form>
       )}
       {typeof state === "object" && children(state)}

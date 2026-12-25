@@ -1,0 +1,90 @@
+import type { ReactNode } from "react";
+import { useTheme } from "./theme.ts";
+import { Link } from "./ui.tsx";
+
+/** One page on a phone, two facing pages from 1024px. Give it two Pages. */
+export const Book = ({ children }: { children: ReactNode }) => <div className="desk"><div className="book">{children}</div></div>;
+
+/** head: the running header. folio: the page number, shown only in a spread. */
+export function Page({ head, folio, children }: { head?: ReactNode; folio?: string; children: ReactNode }) {
+  return <div className="page">{head && <div className="running-head">{head}</div>}{children}{folio && <p className="folio">{folio}</p>}</div>;
+}
+
+/** A line of a contents page: number, title, dots, and what the dots lead to. */
+export function Entry({ number, title, lang, end, quiet = false, current = false, children }: { number: number; title: ReactNode; lang?: string; end: ReactNode; quiet?: boolean; current?: boolean; children?: ReactNode }) {
+  return (
+    <span className="relative grid w-full grid-cols-[2rem_minmax(0,1fr)] py-2 text-left font-serif text-lg">
+      {current && <span aria-hidden className="ribbon absolute top-3 -left-3.5" />}
+      <span className="text-muted tabular-nums">{number}</span>
+      <span className="min-w-0">
+        <span className="flex items-baseline gap-2">
+          <span lang={lang} className={current || children ? "font-semibold" : ""}>{title}</span>
+          <span aria-hidden className="leader" />
+          <span className={`shrink-0 font-sans tabular-nums ${quiet ? "text-sm text-muted" : "text-base"}`}>{end}</span>
+        </span>
+        {children && <span className="block font-sans text-sm text-muted">{children}</span>}
+      </span>
+    </span>
+  );
+}
+
+export function PartHeading({ number, children }: { number: number; children: ReactNode }) {
+  return <div className="flex items-baseline gap-3 border-b border-gold pb-2"><span className="font-sans text-sm text-muted">Part {number}</span><h2 className="text-xl font-semibold">{children}</h2></div>;
+}
+
+/** A picture in a gold frame with its caption below. */
+export function Plate({ caption, children }: { caption?: ReactNode; children: ReactNode }) {
+  return <figure><div className="border border-gold p-2">{children}</div>{caption && <figcaption className="mt-2 text-center text-base text-muted">{caption}</figcaption>}</figure>;
+}
+
+/** The place in a story as a ribbon, with a mark where each scene starts. A real slider lies on top, for the keyboard and screen readers. */
+export function RibbonBar({ value, max, marks = [], label, text, onSeek }: { value: number; max: number; marks?: number[]; label: string; text: string; onSeek: (value: number) => void }) {
+  const percent = (n: number) => `${max ? Math.min(100, (n / max) * 100) : 0}%`;
+  return (
+    <div className="relative h-8 has-focus-visible:outline-3 has-focus-visible:outline-offset-3 has-focus-visible:outline-cover">
+      <span aria-hidden className="absolute inset-x-0 top-3 h-2 border border-muted bg-shade" />
+      <span aria-hidden className="absolute top-2.5 left-0 h-3 bg-ribbon" style={{ width: percent(value), clipPath: "polygon(0 0, 100% 0, calc(100% - 7px) 50%, 100% 100%, 0 100%)" }} />
+      {marks.map(m => <span key={m} aria-hidden className="absolute top-1 h-6 w-px bg-muted" style={{ left: percent(m) }} />)}
+      <input type="range" min={0} max={max} step={1000} value={value} onChange={e => onSeek(Number(e.target.value))} aria-label={label} aria-valuetext={text} className="absolute inset-0 m-0 size-full cursor-pointer opacity-0" />
+    </div>
+  );
+}
+
+/** Progress that can't be moved by hand. */
+export function InkLine({ percent, label }: { percent: number; label: string }) {
+  return (
+    <div role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent} className="h-2 border border-muted bg-shade">
+      <div className="h-full origin-left bg-cover transition-transform duration-700 motion-reduce:transition-none" style={{ transform: `scaleX(${percent / 100})` }} />
+    </div>
+  );
+}
+
+/** A librarian's stamp. The word carries the meaning; the colour only helps. */
+export function Stamp({ tone = "cover", children }: { tone?: "cover" | "ribbon" | "muted"; children: ReactNode }) {
+  const ink = { cover: "border-cover text-cover", ribbon: "border-ribbon text-ribbon", muted: "border-muted text-muted" }[tone];
+  return <span className={`inline-block rounded-xs border-2 px-2 py-0.5 font-sans text-sm font-semibold ${ink}`}>{children}</span>;
+}
+
+/** Lines waiting for their words. label is read out. */
+export function Ruled({ lines = 4, label }: { lines?: number; label: string }) {
+  return <div role="status"><span className="sr-only">{label}</span>{Array.from({ length: lines }, (_, i) => <div key={i} aria-hidden className="h-8 border-b border-gold"><div className={`h-5 bg-shade ${i === lines - 1 ? "w-1/2" : i % 2 ? "w-5/6" : "w-full"}`} /></div>)}</div>;
+}
+
+export function ThemeToggle() {
+  const [theme, flip] = useTheme();
+  return <button type="button" onClick={flip} aria-label={theme === "night" ? "Switch to day colours" : "Switch to night colours"} className="link">{theme === "night" ? "Day" : "Night"}</button>;
+}
+
+/** The main places, within reach of a thumb. Hidden in a spread, where the running header has them. */
+export function Tabs({ items }: { items: { to: string; label: ReactNode; current?: boolean }[] }) {
+  return (
+    <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-10 grid auto-cols-fr grid-flow-col border-t border-muted bg-paper pb-[env(safe-area-inset-bottom)] lg:hidden">
+      {items.map(({ to, label, current }) => (
+        <Link key={to} to={to} current={current} className={`relative grid min-h-16 place-items-center text-sm ${current ? "font-semibold text-ink" : "text-muted"}`}>
+          {current && <span aria-hidden className="absolute top-0 h-4 w-4 bg-ribbon [clip-path:polygon(0_0,100%_0,100%_100%,50%_65%,0_100%)]" />}
+          {label}
+        </Link>
+      ))}
+    </nav>
+  );
+}

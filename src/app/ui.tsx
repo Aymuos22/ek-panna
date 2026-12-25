@@ -5,13 +5,13 @@ export function go(path: string) {
   dispatchEvent(new PopStateEvent("popstate"));
   scrollTo(0, 0);
 }
-export function Link({ to, className, children }: { to: string; className?: string; children: ReactNode }) {
+export function Link({ to, className, current, children }: { to: string; className?: string; current?: boolean; children: ReactNode }) {
   const onClick = (e: MouseEvent) => {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
     e.preventDefault();
     go(to);
   };
-  return <a href={to} onClick={onClick} className={className}>{children}</a>;
+  return <a href={to} onClick={onClick} aria-current={current ? "page" : undefined} className={className}>{children}</a>;
 }
 /** Changes the address without adding a history entry. */
 export function replaceQuery(params: Record<string, string>) {
@@ -43,7 +43,7 @@ export class Crash extends Component<{ children: ReactNode }, { failed: boolean 
       <main className="mx-auto max-w-3xl px-5 pt-16" role="alert">
         <h1 className="font-serif text-2xl font-semibold">Something went wrong on this page</h1>
         <p className="mt-2">Your stories and requests are safe.</p>
-        <button onClick={() => location.reload()} className="mt-4 min-h-11 cursor-pointer rounded bg-leaf px-5 text-white">Reload the page</button>
+        <button onClick={() => location.reload()} className="btn mt-4">Reload the page</button>
       </main>
     );
   }
@@ -73,11 +73,11 @@ export function useApi<T>(url: string, { keep = false } = {}): [Loaded<T>, () =>
   return [state, useCallback(() => setAttempt(n => n + 1), []), busy];
 }
 
+/** Nothing here, or something went wrong: say what, and what to do next. */
+export function Note({ title, alert = false, children, action }: { title?: string; alert?: boolean; children: ReactNode; action?: ReactNode }) {
+  return <div role={alert ? "alert" : undefined} className="border-y border-gold py-6">{title && <p className="mb-2 text-xl font-semibold">{title}</p>}<div>{children}</div>{action && <div className="mt-4">{action}</div>}</div>;
+}
+
 export function LoadError({ what, retry }: { what: string; retry: () => void }) {
-  return (
-    <div role="alert">
-      <p>We couldn't load {what}. Check your connection and try again.</p>
-      <button onClick={retry} className="mt-4 min-h-11 cursor-pointer rounded bg-leaf px-5 text-white">Try again</button>
-    </div>
-  );
+  return <Note alert action={<button type="button" onClick={retry} className="btn">Try again</button>}><p>We couldn't load {what}. Check your connection and try again.</p></Note>;
 }

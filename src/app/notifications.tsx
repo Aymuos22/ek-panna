@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import type { Notification } from "../shared/api.ts";
 import { useAccount } from "./account.ts";
 import { getConfig, send } from "./send.ts";
+import { ThemeToggle } from "./book.tsx";
 import { Link } from "./ui.tsx";
 
 type News = { unread: number; items: Notification[] };
@@ -33,7 +34,7 @@ function useNews(): News | null {
   return news;
 }
 
-/** Top of every page: news about requests once there can be some, and signing in where that is possible. */
+/** Top of every page: news about requests once there can be some, signing in where that is possible, and day or night colours. */
 export function TopBar({ path }: { path: string }) {
   const news = useNews(), [state] = useAccount();
   const canSignIn = typeof state === "object" && (state.signIn !== null || state.password), signedIn = typeof state === "object" && state.account !== null;
@@ -45,21 +46,21 @@ export function TopBar({ path }: { path: string }) {
   }, [opened?.id]);
   // While a story plays, nobody needs an invitation to sign in.
   const account = signedIn || (canSignIn && !path.startsWith("/listen/"));
-  if (!news && !account) return null;
   const { unread, items } = news ?? { unread: 0, items: [] }, newest = items.find(i => !i.read);
   return (
-    <nav aria-label="My requests and account" className="border-b border-rule">
+    <nav aria-label="My requests, account and colours" className="border-b border-gold">
       <div className="mx-auto flex min-h-12 max-w-3xl items-center justify-between gap-4 px-5">
         <p role="status" className="min-w-0">
-          {newest && <Link to={newest.ready ? `/listen/${newest.bookId}/${newest.language}` : "/requests"} className="inline-block py-2.5 leading-snug text-leaf underline underline-offset-2">{newest.message}</Link>}
+          {newest && <Link to={newest.ready ? `/listen/${newest.bookId}/${newest.language}` : "/requests"} className="inline-block py-2.5 leading-snug text-cover underline underline-offset-2">{newest.message}</Link>}
         </p>
         <div className="flex shrink-0 items-center gap-5">
-        {news && <Link to="/requests" className="inline-flex min-h-11 items-center gap-2 text-leaf">
+        {news && <Link to="/requests" className="inline-flex min-h-11 items-center gap-2 text-cover">
           <svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round" aria-hidden><path d="M6 17V11A6 6 0 0 1 18 11V17L20 19H4ZM10 21.5H14" /></svg>
           My requests
-          {unread > 0 && <span className="grid min-w-6 place-items-center rounded-full bg-brick px-1.5 text-sm tabular-nums text-white">{unread}<span className="sr-only"> new</span></span>}
+          {unread > 0 && <span className="grid min-w-6 place-items-center rounded-full bg-ribbon px-1.5 text-sm tabular-nums text-on-cover">{unread}<span className="sr-only"> new</span></span>}
         </Link>}
-        {account && <Link to="/account" className="inline-flex min-h-11 items-center text-leaf underline underline-offset-2">{signedIn ? "Account" : "Sign in"}</Link>}
+        {account && <Link to="/account" className="link">{signedIn ? "Account" : "Sign in"}</Link>}
+        <ThemeToggle />
         </div>
       </div>
     </nav>
@@ -103,7 +104,7 @@ export function NotifyMe() {
   if (state === "home-screen") return <p className="mt-4 text-muted">To get a notification on an iPhone or iPad, tap Share, then Add to Home Screen, and open KITABE from there.</p>;
   return (
     <div className="mt-4">
-      <button onClick={turnOn} disabled={state === "busy"} className="min-h-12 cursor-pointer rounded border border-leaf px-5 text-leaf disabled:opacity-70">Notify me on this device</button>
+      <button onClick={turnOn} disabled={state === "busy"} className="btn-quiet">Notify me on this device</button>
       {state === "failed" && <p role="alert" className="mt-2">We couldn't turn notifications on. You'll still see the news here.</p>}
     </div>
   );
