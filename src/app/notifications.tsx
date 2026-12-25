@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import type { Notification } from "../shared/api.ts";
+import { useAccount } from "./account.ts";
 import { getConfig, send } from "./send.ts";
 import { Link } from "./ui.tsx";
 
@@ -11,6 +12,7 @@ export function rememberAsked() {
   try { localStorage.setItem(ASKED, "1"); } catch { /* private browsing: the bell stays hidden */ }
   refreshNews();
 }
+export function forgetAsked() { try { localStorage.removeItem(ASKED); } catch { /* nothing was stored */ } }
 export const refreshNews = () => { dispatchEvent(new Event(CHANGED)); };
 
 function useNews(): News | null {
@@ -31,26 +33,34 @@ function useNews(): News | null {
   return news;
 }
 
-/** Top of every page, once this device has asked for a story. */
-export function Bell({ path }: { path: string }) {
-  const news = useNews();
+/** Top of every page: news about requests once there can be some, and signing in where that is possible. */
+export function TopBar({ path }: { path: string }) {
+  const news = useNews(), [state] = useAccount();
+  const signIn = typeof state === "object" ? state.signIn : null, signedIn = typeof state === "object" && state.account !== null;
+  // An account may have requests from another device.
+  useEffect(() => { if (signedIn && !hasAsked()) rememberAsked(); }, [signedIn]);
   const opened = news?.items.find(i => !i.read && i.ready && path.startsWith(`/listen/${i.bookId}/${i.language}`));
   useEffect(() => {
     if (opened) void send("PUT", "/api/notifications/read", { bookId: opened.bookId, language: opened.language }).then(refreshNews);
   }, [opened?.id]);
-  if (!news) return null;
-  const { unread, items } = news, newest = items.find(i => !i.read);
+  // While a story plays, nobody needs an invitation to sign in.
+  const account = signedIn || (signIn && !path.startsWith("/listen/"));
+  if (!news && !account) return null;
+  const { unread, items } = news ?? { unread: 0, items: [] }, newest = items.find(i => !i.read);
   return (
-    <nav aria-label="News about my requests" className="border-b border-rule">
+    <nav aria-label="My requests and account" className="border-b border-rule">
       <div className="mx-auto flex min-h-12 max-w-3xl items-center justify-between gap-4 px-5">
         <p role="status" className="min-w-0">
           {newest && <Link to={newest.ready ? `/listen/${newest.bookId}/${newest.language}` : "/requests"} className="inline-block py-2.5 leading-snug text-leaf underline underline-offset-2">{newest.message}</Link>}
         </p>
-        <Link to="/requests" className="inline-flex min-h-11 shrink-0 items-center gap-2 text-leaf">
+        <div className="flex shrink-0 items-center gap-5">
+        {news && <Link to="/requests" className="inline-flex min-h-11 items-center gap-2 text-leaf">
           <svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round" aria-hidden><path d="M6 17V11A6 6 0 0 1 18 11V17L20 19H4ZM10 21.5H14" /></svg>
           My requests
           {unread > 0 && <span className="grid min-w-6 place-items-center rounded-full bg-brick px-1.5 text-sm tabular-nums text-white">{unread}<span className="sr-only"> new</span></span>}
-        </Link>
+        </Link>}
+        {account && <Link to="/account" className="inline-flex min-h-11 items-center text-leaf underline underline-offset-2">{signedIn ? "Account" : "Sign in"}</Link>}
+        </div>
       </div>
     </nav>
   );

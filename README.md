@@ -95,6 +95,8 @@ in `wrangler.jsonc` turns it on. Without its keys the app refuses to start a sto
 | `ADMIN_TOKEN` | Starting stories, approving texts and reading the report. Any long random text |
 | `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET` | The bot check. Without them visitors can only play finished stories |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | Phone notifications. `npm run db:setup` makes a pair in `.dev.vars` |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Signing in with Google. Without both, the live site offers no sign-in |
+| `ADMIN_EMAILS` | Google addresses, separated by commas, that may open `/admin` and `/review` without the token |
 | `SITE_URL` | The site's address, sent to Wikimedia so that it allows more lookups |
 
 ```sh
@@ -107,6 +109,26 @@ npm run narrator -- premchand            # draws the author from a public-domain
 Set `APP_URL` and `ADMIN_TOKEN` to run these against the deployed site, https://ek-panna.ek-panna.workers.dev.
 
 To update the site, apply any new migration with `npx wrangler d1 migrations apply ek-panna --remote`, then `npm run deploy`.
+
+## Signing in
+
+Signing in is optional: everyone can listen and ask for stories without it. An account shows a person's requests, news
+and feedback on all their devices, and what they did as a guest moves into it. Sample mode has a pretend account.
+
+To turn on Google, make an OAuth client of the type "Web application" in the Google Cloud console with these redirect addresses:
+
+- `https://ek-panna.ek-panna.workers.dev/api/auth/google/callback`
+- `http://localhost:5173/api/auth/google/callback`
+
+Locally, put the ID and secret in `.dev.vars` and restart. For the live site, apply the migrations, then set each one:
+
+```sh
+npx wrangler secret put GOOGLE_CLIENT_ID --name ek-panna
+npx wrangler secret put GOOGLE_CLIENT_SECRET --name ek-panna
+npx wrangler secret put ADMIN_EMAILS --name ek-panna
+```
+
+In the console, press "Publish app" so that anyone with a Google account can sign in.
 
 ## Find your way around
 

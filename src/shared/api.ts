@@ -116,3 +116,7 @@ export type BookRequest = {
 export type Notification = { id: string; message: string; at: string; read: boolean; ready: boolean; bookId: string; language: string };
 /** Public keys only. */
 export type Config = { sample: boolean; turnstileKey: string | null; pushKey: string | null };
+/** admin: may open the admin pages. */
+export type Account = { email: string; name: string | null; admin: boolean };
+/** signIn: how people sign in here. "sample" is a pretend account, null means they can't. */
+export type AccountState = { signIn: "google" | "sample" | null; account: Account | null };

@@ -1,8 +1,9 @@
 import { type Context, Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
-import { getCookie, setCookie } from "hono/cookie";
+import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import { findLanguage } from "../shared/languages.ts";
-import type { ApiError, BookDetails, Config, Health } from "../shared/api.ts";
+import type { AccountState, ApiError, BookDetails, Config, Health } from "../shared/api.ts";
+import { SAMPLE_PERSON, SESSION_DAYS, askGoogle, deleteAccount, googleAddress, randomToken, readAccount, signIn, signInWith, signOut, whoIs } from "./accounts.ts";
 import { findBook, listBooks } from "./books.ts";
 import { isTarget, parseFeedback, readFeedback, report, saveClick, saveFeedback } from "./feedback.ts";
 import { createProviders } from "./providers/index.ts";
@@ -44,14 +45,22 @@ app.get("/stories/:book/:language/progress", async c => {
   return p ? c.json(p, 200, { "cache-control": "no-store" }) : c.json(error("not_found", "We don't have that story."), 404);
 });
 // A random ID, made only when someone sends or asks for something. It says nothing about who they are.
-const READER = "reader";
-const reader = (c: Context) => { const id = getCookie(c, READER); return id && /^[0-9a-f-]{36}$/.test(id) ? id : null; };
+// Someone who signs in has a session instead, and their account's ID is used.
+const READER = "reader", SESSION = "session";
+type Ctx = Context<{ Bindings: Env }>;
+const guestId = (c: Ctx) => { const id = getCookie(c, READER); return id && /^[0-9a-f-]{36}$/.test(id) ? id : null; };
+const who = (c: Ctx) => whoIs(c.env.DB, getCookie(c, SESSION), guestId(c));
+const reader = async (c: Ctx) => (await who(c))?.id ?? null;
 /** The visitor, if they passed a bot check in the last hour. The app answers "check_needed" with a check and tries again. */
-const person = async (c: Context<{ Bindings: Env }>) => { const id = reader(c); return id && await isHuman(c.env.DB, id) ? id : null; };
+const person = async (c: Ctx) => { const id = await reader(c); return id && await isHuman(c.env.DB, id) ? id : null; };
 const checkNeeded = (c: Context) => c.json(error("check_needed", "Please confirm you're a person."), 403);
-function readerOrNew(c: Context) {
-  const id = reader(c) ?? crypto.randomUUID();
-  setCookie(c, READER, id, { path: "/api", httpOnly: true, sameSite: "Lax", secure: new URL(c.req.url).protocol === "https:", maxAge: 365 * 86_400 });
+/** Lax: other websites can link here, but nothing they send carries the cookie. */
+const cookie = (c: Context, path: string) => ({ path, httpOnly: true, sameSite: "Lax", secure: new URL(c.req.url).protocol === "https:" }) as const;
+async function readerOrNew(c: Ctx) {
+  const known = await who(c);
+  if (known?.signedIn) return known.id;
+  const id = known?.id ?? crypto.randomUUID();
+  setCookie(c, READER, id, { ...cookie(c, "/api"), maxAge: 365 * 86_400 });
   return id;
 }
 /** Requiring JSON means another website's form cannot post here. */
@@ -67,7 +76,7 @@ app.get("/config", c => c.json<Config>({ sample: isSample(c.env), turnstileKey: 
 app.post("/verify", small, async c => {
   const { token } = ((await readJson(c)) ?? {}) as { token?: unknown };
   if (!(await passesTurnstile(c.env, token))) return c.json(error("check_failed", "We couldn't confirm that you're a person."), 403);
-  await rememberHuman(c.env.DB, readerOrNew(c));
+  await rememberHuman(c.env.DB, await readerOrNew(c));
   return c.json({ ok: true });
 });
 
@@ -107,10 +116,10 @@ app.post("/requests", small, async c => {
   }
 });
 const fresh = { "cache-control": "no-store" };
-app.get("/requests", async c => { const id = reader(c); return c.json({ requests: id ? await listRequests(c.env, id) : [] }, 200, fresh); });
-app.get("/notifications", async c => { const id = reader(c); return c.json(id ? await listNotifications(c.env.DB, id) : { unread: 0, items: [] }, 200, fresh); });
+app.get("/requests", async c => { const id = await reader(c); return c.json({ requests: id ? await listRequests(c.env, id) : [] }, 200, fresh); });
+app.get("/notifications", async c => { const id = await reader(c); return c.json(id ? await listNotifications(c.env.DB, id) : { unread: 0, items: [] }, 200, fresh); });
 app.put("/notifications/read", small, async c => {
-  const id = reader(c), { bookId, language } = ((await readJson(c)) ?? {}) as { bookId?: unknown; language?: unknown };
+  const id = await reader(c), { bookId, language } = ((await readJson(c)) ?? {}) as { bookId?: unknown; language?: unknown };
   if (id) await markRead(c.env.DB, id, typeof bookId === "string" && typeof language === "string" ? storyId(bookId, language) : null);
   return c.body(null, 204);
 });
@@ -123,7 +132,7 @@ app.post("/push", small, async c => {
 });
 
 app.get("/stories/:book/:language/feedback", async c => {
-  const id = reader(c);
+  const id = await reader(c);
   return c.json({ feedback: id && await readFeedback(c.env.DB, id, storyId(c.req.param("book"), c.req.param("language"))) }, 200, { "cache-control": "no-store" });
 });
 app.put("/stories/:book/:language/feedback", small, async c => {
@@ -145,6 +154,57 @@ app.post("/books/:book/clicks", small, async c => {
   await saveClick(c.env.DB, user, book, body.language, body.target);
   return c.body(null, 204);
 });
+// Signing in is optional. The answer from Google must match a cookie set here, so nobody can be signed in to someone else's account.
+const SIGN_IN = "signin", CALLBACK = "/api/auth/google/callback";
+const callback = (c: Context) => new URL(CALLBACK, c.req.url).href;
+app.get("/auth/google", c => {
+  const how = signInWith(c.env);
+  if (!how) return c.json(error("not_available", "Signing in isn't available right now."), 404);
+  const state = randomToken(), nonce = randomToken();
+  setCookie(c, SIGN_IN, `${state}.${nonce}`, { ...cookie(c, "/api/auth"), maxAge: 600 });
+  c.header("cache-control", "no-store");
+  return c.redirect(how.kind === "google" ? googleAddress(how.id, callback(c), state, nonce) : `${CALLBACK}?${new URLSearchParams({ code: "sample", state })}`);
+});
+app.get("/auth/google/callback", async c => {
+  const how = signInWith(c.env), { code, state } = c.req.query(), [wanted, nonce] = (getCookie(c, SIGN_IN) ?? "").split(".");
+  deleteCookie(c, SIGN_IN, cookie(c, "/api/auth"));
+  c.header("cache-control", "no-store");
+  if (!how || !wanted || !nonce || state !== wanted) return c.redirect("/account?signin=failed");
+  if (c.req.query("error") === "access_denied") return c.redirect("/account?signin=cancelled");
+  if (!code) return c.redirect("/account?signin=failed");
+  try {
+    const them = how.kind === "google" ? await askGoogle(how, code, callback(c), nonce) : SAMPLE_PERSON;
+    const now = await who(c), old = getCookie(c, SESSION);
+    if (now?.signedIn && old) await signOut(c.env.DB, old, now.id, null);
+    const token = await signIn(c.env.DB, them, now && !now.signedIn ? now.id : null);
+    setCookie(c, SESSION, token, { ...cookie(c, "/api"), maxAge: SESSION_DAYS * 86_400 });
+    deleteCookie(c, READER, cookie(c, "/api"));
+    return c.redirect("/account");
+  } catch (e) {
+    console.warn(JSON.stringify({ signIn: (e as Error).message }));
+    return c.redirect("/account?signin=failed");
+  }
+});
+app.get("/account", async c => {
+  const how = signInWith(c.env), me = how && await who(c);
+  return c.json<AccountState>({ signIn: how?.kind ?? null, account: me?.signedIn ? await readAccount(c.env, me.id) : null }, 200, fresh);
+});
+app.post("/account/sign-out", small, async c => {
+  const me = await who(c), session = getCookie(c, SESSION), body = (await readJson(c)) as { endpoint?: unknown } | null | undefined;
+  if (body === undefined) return c.json(error("bad_request", "Send JSON."), 400);
+  if (me?.signedIn && session) await signOut(c.env.DB, session, me.id, body?.endpoint);
+  deleteCookie(c, SESSION, cookie(c, "/api"));
+  return c.body(null, 204);
+});
+app.post("/account/delete", small, async c => {
+  const me = await who(c);
+  if ((await readJson(c)) === undefined) return c.json(error("bad_request", "Send JSON."), 400);
+  if (!me?.signedIn) return c.json(error("signed_out", "Please sign in again first."), 401);
+  await deleteAccount(c.env.DB, me.id);
+  deleteCookie(c, SESSION, cookie(c, "/api"));
+  return c.body(null, 204);
+});
+
 // Only generated media is public. Keys are content hashes, so files never change.
 app.get("/files/media/:key{[0-9a-f]{64}}", async c => {
   const file = await new R2FileStore(c.env.FILES).get(`media/${c.req.param("key")}`);
@@ -159,13 +219,19 @@ app.get("/files/media/:key{[0-9a-f]{64}}", async c => {
   });
 });
 
-// Generation can cost money: local development, or the admin token.
+// Generation can cost money: local development, the admin token, or an account listed in ADMIN_EMAILS.
 app.use("/admin/*", async (c, next) => {
   const token = (c.env as { ADMIN_TOKEN?: string }).ADMIN_TOKEN;
-  const allowed = import.meta.env.DEV || (token && c.req.header("authorization") === `Bearer ${token}`);
+  const allowed = import.meta.env.DEV || (token && c.req.header("authorization") === `Bearer ${token}`) || await isAdmin(c);
   if (!allowed) return c.notFound();
   await next();
 });
+/** Changes must be JSON, which another website cannot send with the cookie. */
+export async function isAdmin(c: Ctx): Promise<boolean> {
+  if (c.req.method !== "GET" && !c.req.header("content-type")?.startsWith("application/json")) return false;
+  const me = signInWith(c.env) && await who(c);
+  return !!me?.signedIn && (await readAccount(c.env, me.id))?.admin === true;
+}
 app.get("/admin/report", async c => c.json(await report(c.env.DB), 200, { "cache-control": "no-store" }));
 app.post("/admin/stories/:book/:language", async c => {
   const { book, language } = c.req.param();

@@ -177,7 +177,22 @@ Part B, in this order
 3. Godaan in Hindi, for approval. Then its English and Bengali, Devdas, and Pride and Prejudice.
 4. Rehearse DEMO.md on a real phone.
 
+## Phase 8: Accounts - built, needs Google keys
+Done: optional Google sign-in, account page, top bar, moving a guest's things, sign-out, deletion, admin by email
+(`src/worker/accounts.ts`, migration 0009). Setup steps are in the README.
+Verified
+- 227 tests pass, 22 of them new; types and the live build are clean.
+- In a real browser at phone width, with the pretend account: sign in, account page, sign out, delete. No errors or sideways scrolling.
+Not done
+- Google itself has never been contacted: its answers in the tests are made up from its docs. Try it once the keys are in.
+- Not deployed. Apply migration 0009 to the live database before the next `npm run deploy`.
+Notes
+- An account gets its own ID, never the guest's, so an old guest cookie cannot open it.
+- Signing out stops phone notifications on that device. Deleting keeps book-link clicks in the totals, without the person.
+- Accounts still pass the bot check, because it protects the Sarvam credits.
+
 ## Decisions
+- 2026-12-25: Sign-in is Google only and optional (user). No passwords: they would need email for resets.
 - 2026-12-25: The site is called KITABE (user). The address, the Worker, the database and the bucket keep the name ek-panna.
 - 2026-12-25: No API keys until all phases are built (user). Everything runs on mocks.
 - Files are in R2 since 25 Dec 2026: the user has the R2 subscription. Free: 10 GB, 1M writes and 10M reads a month, shared by every

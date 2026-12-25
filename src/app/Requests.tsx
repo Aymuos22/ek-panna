@@ -50,7 +50,7 @@ export function Requests() {
       )}
       {state.kind === "loading" && <div role="status" className="mt-6 space-y-4 motion-safe:animate-pulse"><span className="sr-only">Loading your requests</span><div className="h-16 rounded bg-rule" /><div className="h-16 rounded bg-rule" /></div>}
       {(state.kind === "error" || state.kind === "missing") && <div className="mt-6"><LoadError what="your requests" retry={retry} /></div>}
-      {state.kind === "ready" && requests.length === 0 && <p className="mt-4">You haven't asked for a story on this device yet.</p>}
+      {state.kind === "ready" && requests.length === 0 && <p className="mt-4">You haven't asked for a story yet.</p>}
       <ul className="mt-4 divide-y divide-rule">{requests.map(r => <Item key={r.id} request={r} />)}</ul>
       {working && <NotifyMe />}
       <Link to="/request" className="mt-6 inline-flex min-h-12 items-center rounded border border-leaf px-5 text-leaf">Request a book</Link>

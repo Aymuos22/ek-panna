@@ -6,7 +6,7 @@ export default defineConfig(async () => ({
     cloudflareTest({
       wrangler: { configPath: "./wrangler.jsonc" },
       // Fixed here so a local .dev.vars can never switch tests to live providers.
-      miniflare: { bindings: { PROVIDER_MODE: "mock", TEST_MIGRATIONS: await readD1Migrations("./migrations") } },
+      miniflare: { bindings: { PROVIDER_MODE: "mock", GOOGLE_CLIENT_ID: "", GOOGLE_CLIENT_SECRET: "", ADMIN_EMAILS: "", TEST_MIGRATIONS: await readD1Migrations("./migrations") } },
     }),
   ],
   test: { include: ["test/**/*.test.ts"], setupFiles: ["./test/setup.ts"] },

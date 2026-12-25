@@ -8,8 +8,8 @@ describe("schema", () => {
       "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%' AND name <> 'd1_migrations' ORDER BY name",
     ).all<{ name: string }>();
     expect(results.map(r => r.name)).toEqual([
-      "authors", "books", "feedback", "flashcards", "genres", "jobs", "link_clicks", "lookups",
-      "notifications", "passages", "provider_cache", "push_subscriptions", "requests", "scenes", "stories", "usage", "users",
+      "accounts", "authors", "books", "feedback", "flashcards", "genres", "jobs", "link_clicks", "lookups",
+      "notifications", "passages", "provider_cache", "push_subscriptions", "requests", "scenes", "sessions", "stories", "usage", "users",
     ]);
   });
   it("can be seeded twice", async () => {

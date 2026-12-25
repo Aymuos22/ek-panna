@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import type { Part } from "../shared/api.ts";
+import { AccountPage } from "./AccountPage.tsx";
 import { Admin } from "./Admin.tsx";
 import { BookPage } from "./BookPage.tsx";
 import { Library } from "./Library.tsx";
@@ -7,7 +8,7 @@ import { Listen } from "./Listen.tsx";
 import { ReviewPage, Reviews } from "./Review.tsx";
 import { RequestPage } from "./RequestBook.tsx";
 import { Requests } from "./Requests.tsx";
-import { Bell } from "./notifications.tsx";
+import { TopBar } from "./notifications.tsx";
 import { Crash, Link, usePath, useTitle } from "./ui.tsx";
 
 export function App() {
@@ -15,10 +16,10 @@ export function App() {
   const page = useRef<HTMLDivElement>(null), first = useRef(true);
   // After a link is followed, screen readers and the keyboard start at the new page, not at the old link.
   useEffect(() => { if (first.current) first.current = false; else page.current?.focus({ preventScroll: true }); }, [path]);
-  return <><Bell path={path} /><div ref={page} tabIndex={-1} className="outline-none"><Crash key={path}><Page path={path} /></Crash></div></>;
+  return <><TopBar path={path} /><div ref={page} tabIndex={-1} className="outline-none"><Crash key={path}><Page path={path} /></Crash></div></>;
 }
 
-const TITLES: Record<string, string> = { "/request": "Request a book", "/requests": "My requests", "/admin": "Feedback and clicks", "/review": "Texts to approve" };
+const TITLES: Record<string, string> = { "/request": "Request a book", "/requests": "My requests", "/account": "Your account", "/admin": "Feedback and clicks", "/review": "Texts to approve" };
 function Page({ path }: { path: string }) {
   useTitle(TITLES[path] ?? null);
   const [, page, book, language, part] = path.split("/").map(decodeURIComponent);
@@ -29,6 +30,7 @@ function Page({ path }: { path: string }) {
   if (page === "book" && book) return <BookPage key={book} id={book} />;
   if (page === "review") return book ? <ReviewPage key={book} id={book} /> : <Reviews />;
   if (path === "/request") return <RequestPage />;
+  if (path === "/account") return <AccountPage />;
   if (path === "/requests") return <Requests />;
   if (path === "/admin") return <Admin />;
   if (path !== "/") {
