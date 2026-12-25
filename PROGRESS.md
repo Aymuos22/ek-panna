@@ -190,12 +190,12 @@ Notes
 - An account gets its own ID, never the guest's, so an old guest cookie cannot open it.
 - Signing out stops phone notifications on that device. Deleting keeps book-link clicks in the totals, without the person.
 - Email and password (`src/worker/passwords.ts`, `src/shared/password.ts`, migration 0010): built and committed. Its code went live on 25 Dec 2026
-  at 23:22 with a publish from the story session, but migration 0010 has NOT been applied. Harmless while sign-in is off; apply it before setting the Turnstile keys. 244
+  at 23:22 with a publish from the story session, and migration 0010 was applied at 23:26. 244
   tests pass. Tried in a real browser at 375 px: sign up, wrong password, sign in, recovery, new code, delete.
   - The browser does the slow hashing, so the server's 10 ms limit is not touched. Never change its salt or rounds.
   - Ten tries per address and 40 per network in 15 minutes. Someone could use this to lock an address out for 15 minutes.
   - Not joined to a Google account with the same address, since nobody has checked who owns the typed one.
-  - The live site hides it until the Turnstile keys are set. Migration 0010 must go to the live database before the next deploy.
+  - The live site hides it until the Turnstile keys are set.
 - Accounts still pass the bot check, because it protects the Sarvam credits.
 
 ## Decisions
