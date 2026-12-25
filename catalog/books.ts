@@ -8,7 +8,10 @@ export const GENRES = {
 export type CatalogAuthor = {
   id: string; name: string; nameNative: string | null; aliases: string;
   birthYear: number; deathYear: number; deathSourceUrl: string;
-  portraitSourceUrl?: string; portraitLicense?: string; voice?: string;
+  portraitSourceUrl?: string; portraitLicense?: string;
+  narratorGender: "male" | "female";
+  /** Replaces the usual voice in the author's own language. */
+  voice?: string;
 };
 export type CatalogBook = {
   id: string; authorId: string; genreId: keyof typeof GENRES;
@@ -22,16 +25,16 @@ export const AUTHORS: CatalogAuthor[] = [
   { id: "premchand", name: "Premchand", nameNative: "प्रेमचंद", aliases: "Munshi Premchand, Prem Chand, प्रेमचन्द, मुंशी प्रेमचंद",
     birthYear: 1880, deathYear: 1936, deathSourceUrl: "https://www.wikidata.org/wiki/Q174152",
     portraitSourceUrl: "https://commons.wikimedia.org/wiki/File:Munshi_Premchand_with_wife_Shivrani_Devi.jpg", portraitLicense: "PD-India-photo-1958",
-    voice: "shubh_hi_stories_dramatic" },
+    narratorGender: "male", voice: "shubh_hi_stories_dramatic" },
   { id: "tagore", name: "Rabindranath Tagore", nameNative: "রবীন্দ্রনাথ ঠাকুর", aliases: "Rabindranath Thakur, Robindronath, रवींद्रनाथ टैगोर",
-    birthYear: 1861, deathYear: 1941, deathSourceUrl: "https://www.wikidata.org/wiki/Q7241" },
+    birthYear: 1861, deathYear: 1941, deathSourceUrl: "https://www.wikidata.org/wiki/Q7241", narratorGender: "male" },
   { id: "sarat-chandra", name: "Sarat Chandra Chattopadhyay", nameNative: "শরৎচন্দ্র চট্টোপাধ্যায়", aliases: "Saratchandra Chatterjee, Sharat Chandra, Sharatchandra, शरतचंद्र चट्टोपाध्याय",
-    birthYear: 1876, deathYear: 1938, deathSourceUrl: "https://www.wikidata.org/wiki/Q404622" },
+    birthYear: 1876, deathYear: 1938, deathSourceUrl: "https://www.wikidata.org/wiki/Q404622", narratorGender: "male" },
   { id: "bankim-chandra", name: "Bankim Chandra Chattopadhyay", nameNative: "বঙ্কিমচন্দ্র চট্টোপাধ্যায়", aliases: "Bankimchandra Chatterjee, बंकिमचंद्र चट्टोपाध्याय",
-    birthYear: 1838, deathYear: 1894, deathSourceUrl: "https://www.wikidata.org/wiki/Q377881" },
+    birthYear: 1838, deathYear: 1894, deathSourceUrl: "https://www.wikidata.org/wiki/Q377881", narratorGender: "male" },
   { id: "jane-austen", name: "Jane Austen", nameNative: null, aliases: "जेन ऑस्टेन, জেন অস্টেন",
     // Wikidata also carries a stray 1877. The check gives the same answer for either.
-    birthYear: 1775, deathYear: 1817, deathSourceUrl: "https://www.wikidata.org/wiki/Q36322" },
+    birthYear: 1775, deathYear: 1817, deathSourceUrl: "https://www.wikidata.org/wiki/Q36322", narratorGender: "female" },
 ];
 
 const PD_TEXT = (author: string, year: number) => `Public domain in India (${author} died in ${year})`;

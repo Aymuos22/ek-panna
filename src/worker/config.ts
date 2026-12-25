@@ -1,7 +1,9 @@
 export const LIMITS = {
   imagesPerStory: 30,
   neuronsPerDay: 10_000, // Workers AI free allocation, resets at 00:00 UTC
-  inrPerStory: 60,
+  inrPerStory: 60, // each language of a book counts as its own story
+  inrPerDay: 100, // whole app, resets at 00:00 UTC
+  translateChars: 1_000, // mayura:v1 limit per request
   chunkChars: 8_000,
   narrationCharsPerScene: 2_500, // bulbul REST limit
   narrationCharsPerStory: 12_000,
@@ -12,6 +14,7 @@ export const PRICES = {
   llmInput: 10 / 1e6,
   llmOutput: 25 / 1e6,
   ttsChar: 2 / 1000,
+  translateChar: 2 / 1000,
   neuronsPerImage: 104.2,
   neuronsPerReference: 5.7,
 };
@@ -25,4 +28,9 @@ export function estimateRun(sourceChars: number) {
   const llm = sourceChars * PRICES.llmInput + chunks * 4_000 * PRICES.llmOutput + 5 * (30_000 * PRICES.llmInput + 8_000 * PRICES.llmOutput);
   const tts = LIMITS.narrationCharsPerStory * PRICES.ttsChar;
   return { inr: Math.ceil((llm + tts) * 100) / 100, neurons: Math.ceil(LIMITS.imagesPerStory * PRICES.neuronsPerImage) };
+}
+
+/** Cost of one more language. Translations can run longer than the original, so narration allows for 25% more. */
+export function estimateTranslation(chars: number = LIMITS.narrationCharsPerStory) {
+  return { inr: Math.ceil((chars * PRICES.translateChar + chars * 1.25 * PRICES.ttsChar) * 100) / 100, neurons: 0 };
 }

@@ -1,7 +1,7 @@
 import { LIMITS, PRICES } from "../config.ts";
-import type { ImageRequest, LlmRequest, Providers } from "../providers/types.ts";
+import type { ImageRequest, LlmRequest, Providers, TranslateRequest } from "../providers/types.ts";
 import type { FileStore } from "../storage.ts";
-import { Paused } from "./errors.ts";
+import { Paused, Rejected } from "./errors.ts";
 
 export type StoredMedia = { key: string; contentType: string; durationMs?: number };
 type Deps = { db: D1Database; files: FileStore; providers: Providers; mode: string; storyId: string; limits?: Partial<typeof LIMITS> };
@@ -27,17 +27,17 @@ export function createStudio({ db, files, providers, mode, storyId, limits }: De
 
   /** Books the worst case in one atomic statement, so parallel calls cannot pass a limit together. */
   async function reserve(operation: string, unit: "inr" | "neurons", amount: number) {
-    const daily = unit === "neurons";
-    const limit = daily ? max.neuronsPerDay : max.inrPerStory;
+    const money = unit === "inr";
+    const perDay = money ? max.inrPerDay : max.neuronsPerDay;
+    const spent = (where: string) => `(SELECT coalesce(sum(amount), 0) FROM usage WHERE provider = ?1 AND unit = ?3 AND ${where})`;
     const row = await db.prepare(`INSERT INTO usage (provider, operation, unit, amount, story_id)
-      SELECT ?1, ?2, ?3, ?4, ?5
-      WHERE (SELECT coalesce(sum(amount), 0) FROM usage WHERE provider = ?1 AND unit = ?3
-        AND ${daily ? "day = date('now')" : "story_id = ?5"}) + ?4 <= ?6 RETURNING id`)
-      .bind(mode, operation, unit, amount, storyId, limit).first<{ id: number }>();
+      SELECT ?1, ?2, ?3, ?4, ?5 WHERE ${spent("day = date('now')")} + ?4 <= ?6 AND (?7 IS NULL OR ${spent("story_id = ?5")} + ?4 <= ?7) RETURNING id`)
+      .bind(mode, operation, unit, amount, storyId, perDay, money ? max.inrPerStory : null).first<{ id: number }>();
     if (!row) {
-      throw daily
-        ? new Paused("Daily image quota used up", nextUtcMidnight())
-        : new Paused(`Story budget of ₹${limit} would be exceeded`, null);
+      // Waiting for tomorrow cannot help a story that has used its own budget, so check that first.
+      const story = money && await db.prepare("SELECT coalesce(sum(amount), 0) AS n FROM usage WHERE provider = ? AND unit = 'inr' AND story_id = ?").bind(mode, storyId).first<number>("n");
+      if (money && (story || 0) + amount > max.inrPerStory) throw new Paused(`Story budget of ₹${max.inrPerStory} would be exceeded`, null);
+      throw new Paused(money ? `Daily limit of ₹${perDay} reached` : "Daily image quota used up", nextUtcMidnight());
     }
     return { settle: (real: number) => db.prepare("UPDATE usage SET amount = ? WHERE id = ?").bind(real, row.id).run() };
   }
@@ -54,6 +54,14 @@ export function createStudio({ db, files, providers, mode, storyId, limits }: De
       const r = await providers.llm.complete(request);
       await held.settle(r.inputTokens * PRICES.llmInput + r.outputTokens * PRICES.llmOutput);
       return r.text;
+    }),
+    /** An answer that fails its check is paid for but not saved, so trying again asks afresh. */
+    translate: (request: TranslateRequest, check: (translated: string) => string[]) => cached("translate", request, async () => {
+      await reserve("translate", "inr", request.text.length * PRICES.translateChar);
+      const text = (await providers.translator.translate(request)).trim();
+      const problems = check(text);
+      if (problems.length) throw new Rejected(problems.join("; "));
+      return text;
     }),
     speak: (text: string, language: string, voice: string) => cached("tts", { text, language, voice }, async (key): Promise<StoredMedia> => {
       await reserve("tts", "inr", text.length * PRICES.ttsChar);

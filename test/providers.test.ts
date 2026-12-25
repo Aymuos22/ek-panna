@@ -9,7 +9,9 @@ describe("providers", () => {
     vi.stubGlobal("fetch", network);
     const p = createProviders(undefined);
     expect(JSON.parse((await p.llm.complete({ task: "factcheck", system: "", prompt: "", jsonSchema: {}, maxTokens: 10 })).text)).toEqual({ problems: [] });
-    expect(await p.translator.translate("a", "hi-IN", "bn-IN")).toBe("[bn-IN] a");
+    const hindi = { text: "झलक", from: "hi-IN", speakerGender: "male", mode: "formal" } as const;
+    expect(await p.translator.translate({ ...hindi, to: "bn-IN" })).toBe("এক ঝলক");
+    await expect(p.translator.translate({ ...hindi, to: "ta-IN" })).rejects.toThrow(/No sample translation/);
     const image = await p.images.generate({ prompt: "<b>", width: 10, height: 10 });
     expect(new TextDecoder().decode(image.data)).not.toContain("<b>");
     const audio = await p.tts.speak("x".repeat(150), "hi-IN", "v");

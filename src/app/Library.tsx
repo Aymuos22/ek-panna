@@ -1,7 +1,7 @@
 import { useDeferredValue, useEffect, useState } from "react";
 import type { Book, Library as LibraryData } from "../shared/api.ts";
 import { Cover } from "./Cover.tsx";
-import { languageName } from "./languages.ts";
+import { languageName } from "../shared/languages.ts";
 import { Link, LoadError, replaceQuery, useApi } from "./ui.tsx";
 
 const NONE = { q: "", genre: "", language: "" };

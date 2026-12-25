@@ -37,3 +37,23 @@ export type Manifest = {
   narratorLabel: string;
   parts: Record<Part, ManifestScene[]>;
 };
+
+/** What a visitor can do with one language of a book. */
+export type StoryState = "ready" | "making" | "failed" | "can-make" | "unavailable";
+export type StoryLanguage = { language: string; state: StoryState; durationMs: number | null };
+/** sample: made-up providers, so only the hand-written languages exist. */
+export type BookDetails = { book: Book; languages: StoryLanguage[]; sample: boolean };
+
+export type Step = "waiting" | "reading" | "writing" | "drawing" | "translating" | "recording" | "finishing";
+export type Progress = {
+  state: StoryState;
+  /** Set while the original is being made first. */
+  original: string | null;
+  step: Step;
+  percent: number;
+  /** When a used-up daily limit resets, or null. */
+  resumesAt: string | null;
+  reason: string | null;
+  /** Whether this visitor may start it, or start it again. */
+  canStart: boolean;
+};

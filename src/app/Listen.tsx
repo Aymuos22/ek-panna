@@ -1,36 +1,52 @@
-import { useEffect, useState } from "react";
-import type { Manifest, ManifestScene, Part } from "../shared/api.ts";
+import { useEffect, useRef, useState } from "react";
+import type { BookDetails, Manifest, ManifestScene, Part, StoryLanguage } from "../shared/api.ts";
+import { htmlLang } from "../shared/languages.ts";
 import { Author } from "./Author.tsx";
-import { Link, LoadError, useApi } from "./ui.tsx";
+import { LanguageSelect, requestStory } from "./LanguagePicker.tsx";
+import { Making } from "./Making.tsx";
+import { Link, LoadError, go, replaceQuery, useApi } from "./ui.tsx";
 import { usePlayer } from "./usePlayer.ts";
 
 const clock = (ms: number) => { const s = Math.round(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
 
 export function Listen({ book, language, part }: { book: string; language: string; part: Part }) {
   const [state, retry] = useApi<{ manifest: Manifest }>(`/api/stories/${encodeURIComponent(book)}/${encodeURIComponent(language)}`);
+  const [details] = useApi<BookDetails>(`/api/books/${encodeURIComponent(book)}`);
+  // Arriving from another language, start at the scene the listener was on.
+  const [first] = useState(() => Math.max(0, Math.floor(Number(new URLSearchParams(location.search).get("scene")) || 1) - 1));
+  const scene = useRef(first);
+  const pick = async (choice: StoryLanguage) => {
+    if (choice.state === "can-make" || choice.state === "failed") await requestStory(book, choice.language);
+    go(`/listen/${encodeURIComponent(book)}/${choice.language}${part === "teaser" ? "/teaser" : scene.current ? `?scene=${scene.current + 1}` : ""}`);
+  };
   return (
     <div className="mx-auto max-w-3xl px-5 pb-16">
-      <Link to={`/book/${encodeURIComponent(book)}`} className="inline-flex min-h-11 items-center py-3 text-leaf underline underline-offset-2">About this book</Link>
+      <div className="flex min-h-14 items-center justify-between gap-4">
+        <Link to={`/book/${encodeURIComponent(book)}`} className="inline-flex min-h-11 items-center text-leaf underline underline-offset-2">About this book</Link>
+        {details.kind === "ready" && <LanguageSelect details={details.data} value={language} onPick={pick} />}
+      </div>
       {state.kind === "loading" && (
         <div role="status" className="motion-safe:animate-pulse"><span className="sr-only">Loading the story</span>
           <div className="h-8 w-2/3 rounded bg-rule" /><div className="mt-4 aspect-video rounded bg-rule" /></div>
       )}
-      {state.kind === "missing" && <p>This story isn't ready yet.</p>}
+      {state.kind === "missing" && <Making book={book} language={language} onReady={retry} />}
       {state.kind === "error" && <LoadError what="this story" retry={retry} />}
-      {state.kind === "ready" && <StoryPlayer manifest={state.data.manifest} part={part} />}
+      {state.kind === "ready" && <StoryPlayer manifest={state.data.manifest} part={part} first={first} onScene={i => { scene.current = i; }} />}
     </div>
   );
 }
 
-function StoryPlayer({ manifest, part }: { manifest: Manifest; part: Part }) {
+function StoryPlayer({ manifest, part, first, onScene }: { manifest: Manifest; part: Part; first: number; onScene: (index: number) => void }) {
   const scenes = manifest.parts[part];
-  const p = usePlayer(scenes);
+  const p = usePlayer(scenes, Math.min(first, scenes.length - 1));
+  useEffect(() => replaceQuery({}), []); // the scene in the address has done its job
+  useEffect(() => { if (part === "story") onScene(p.index); }, [part, p.index]);
   const scene = scenes[p.index]!;
   const line = scene.subtitles.findLast(x => x.startMs <= p.sceneMs) ?? scene.subtitles[0];
   const base = `/listen/${manifest.bookId}/${manifest.language}`;
   return (
     <main>
-      <h1 lang={manifest.language} className="font-serif text-2xl font-semibold">{manifest.title}</h1>
+      <h1 lang={htmlLang(manifest.language)} className="font-serif text-2xl font-semibold">{manifest.title}</h1>
       <p className="mt-1 text-muted">
         {part === "teaser" ? "Teaser" : manifest.author.name}{" · "}
         <Link to={part === "teaser" ? base : `${base}/teaser`} className="text-leaf underline underline-offset-2">{part === "teaser" ? "Play the full story" : "Play the teaser"}</Link>
@@ -43,7 +59,7 @@ function StoryPlayer({ manifest, part }: { manifest: Manifest; part: Part }) {
           <div className="overflow-hidden rounded"><Author level={p.level} label={manifest.narratorLabel} /></div>
           <figcaption className="mt-1 text-xs leading-snug text-muted">{manifest.narratorLabel}</figcaption>
         </figure>
-        <p lang={manifest.language} data-testid="subtitle" className="min-h-36 font-serif text-xl leading-relaxed sm:text-2xl sm:leading-relaxed">{line?.text}</p>
+        <p lang={htmlLang(manifest.language)} data-testid="subtitle" className="min-h-36 font-serif text-xl leading-relaxed sm:text-2xl sm:leading-relaxed">{line?.text}</p>
       </div>
 
       {p.failed && <div className="mt-4"><LoadError what="the audio" retry={p.retry} /></div>}
@@ -66,7 +82,7 @@ function StoryPlayer({ manifest, part }: { manifest: Manifest; part: Part }) {
               <li key={x.audio}>
                 <button onClick={() => p.seek(p.starts[i]!)} aria-current={i === p.index || undefined}
                   className={`flex min-h-12 w-full cursor-pointer items-center gap-3 text-left ${i === p.index ? "font-semibold text-leaf" : ""}`}>
-                  <span className="w-5 tabular-nums">{i + 1}</span><span lang={manifest.language} className="grow font-serif text-lg">{x.title}</span>
+                  <span className="w-5 tabular-nums">{i + 1}</span><span lang={htmlLang(manifest.language)} className="grow font-serif text-lg">{x.title}</span>
                   <span className="text-sm font-normal tabular-nums text-muted">{clock(p.starts[i]!)}</span>
                 </button>
               </li>

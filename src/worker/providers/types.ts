@@ -7,7 +7,10 @@ export type LlmResult = { text: string; inputTokens: number; outputTokens: numbe
 export type ImageRequest = { prompt: string; width: number; height: number };
 
 export interface Llm { complete(request: LlmRequest): Promise<LlmResult> }
-export interface Translator { translate(text: string, from: string, to: string): Promise<string> }
+/** Modes that keep English words in Latin letters are left out. */
+export type TranslateRequest = { text: string; from: string; to: string; speakerGender: "male" | "female"; mode: "classic-colloquial" | "formal" };
+
+export interface Translator { translate(request: TranslateRequest): Promise<string> }
 export interface Tts { speak(text: string, language: string, voice: string): Promise<Media & { durationMs: number }> }
 export interface ImageGenerator { generate(request: ImageRequest): Promise<Media> }
 /** A book's own text, already cleaned and checked. Free to read. */

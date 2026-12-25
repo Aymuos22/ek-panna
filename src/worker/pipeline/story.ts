@@ -1,6 +1,7 @@
-import type { Manifest, ManifestScene } from "../../shared/api.ts";
+import type { Manifest, ManifestScene, Part } from "../../shared/api.ts";
 import { IMAGE, LIMITS } from "../config.ts";
 import type { TextSource } from "../providers/types.ts";
+import type { Gender } from "../voices.ts";
 import type { FileStore } from "../storage.ts";
 import { Fatal } from "./errors.ts";
 import type { RunUnit } from "./jobs.ts";
@@ -9,9 +10,13 @@ import { appearsIn, chunk, subtitles } from "./text.ts";
 
 export type StoryContext = {
   storyId: string; bookId: string; language: string; bookTitle: string;
-  author: string; authorNative: string | null; voice: string; sample: boolean;
+  author: string; authorNative: string | null; voice: string; gender: Gender; sample: boolean;
+  /** The language the script is written in. All others are translated from it. */
+  original: string;
 };
-type Deps = { db: D1Database; files: FileStore; source: TextSource; studio: Studio; run: RunUnit };
+/** One scene, ready to be narrated. image is a key in file storage. */
+export type Line = { title: string; narration: string; image: string };
+export type Deps = { db: D1Database; files: FileStore; source: TextSource; studio: Studio; run: RunUnit };
 
 type Character = { name: string; role: string };
 type Extract = { events: { text: string; quote: string }[]; characters: Character[] };
@@ -61,7 +66,8 @@ export function checkScript(script: Script, events: Event[], source: string): st
 }
 
 /** The whole pipeline. Every run() is saved, so calling this again continues where it stopped. */
-export async function makeStory(story: StoryContext, { db, files, source, studio, run }: Deps): Promise<Manifest> {
+export async function makeStory(story: StoryContext, deps: Deps): Promise<Manifest> {
+  const { source, studio, run } = deps;
   const pages = await run("source", () => source.pages(story.bookId));
   const chunks: string[] = [];
   for (const page of pages) {
@@ -118,14 +124,25 @@ export async function makeStory(story: StoryContext, { db, files, source, studio
   for (const [i, x] of script.scenes.entries())
     images.push(await run(`image:${i + 1}`, () => studio.image({ prompt: `${x.visual}. ${IMAGE.style}`, width: IMAGE.width, height: IMAGE.height })));
 
-  const produce = async (part: "story" | "teaser", x: { title: string; narration: string }, i: number, image: StoredMedia): Promise<ManifestScene> => {
-    const audio = await run(`audio:${part}:${i + 1}`, () => studio.speak(x.narration, story.language, story.voice));
-    const durationMs = audio.durationMs!;
-    return { title: x.title, image: image.key, audio: audio.key, durationMs, subtitles: subtitles(x.narration, durationMs) };
-  };
-  const parts: Manifest["parts"] = { story: [], teaser: [] };
-  for (const [i, x] of script.scenes.entries()) parts.story.push(await produce("story", x, i, images[i]!));
-  for (const [i, x] of script.teaser.entries()) parts.teaser.push(await produce("teaser", x, i, images[x.imageFromScene - 1]!));
+  return publish(story, {
+    title: script.title,
+    parts: {
+      story: script.scenes.map((x, i) => ({ title: x.title, narration: x.narration, image: images[i]!.key })),
+      teaser: script.teaser.map(x => ({ title: x.title, narration: x.narration, image: images[x.imageFromScene - 1]!.key })),
+    },
+  }, deps);
+}
+
+/** The last steps in every language: narration, subtitle times, and the file the player reads. */
+export async function publish(story: StoryContext, script: { title: string; parts: Record<Part, Line[]> }, { db, files, studio, run }: Deps): Promise<Manifest> {
+  const parts: Record<Part, ManifestScene[]> = { story: [], teaser: [] };
+  for (const part of ["story", "teaser"] as const) {
+    for (const [i, x] of script.parts[part].entries()) {
+      const audio = await run(`audio:${part}:${i + 1}`, () => studio.speak(x.narration, story.language, story.voice));
+      const durationMs = audio.durationMs!;
+      parts[part].push({ title: x.title, image: x.image, audio: audio.key, durationMs, subtitles: subtitles(x.narration, durationMs) });
+    }
+  }
 
   const manifest: Manifest = {
     version: 1, bookId: story.bookId, language: story.language, title: script.title, sample: story.sample,
@@ -138,7 +155,7 @@ export async function makeStory(story: StoryContext, { db, files, source, studio
     await files.put(key, JSON.stringify(manifest), "application/json");
     const rows = (["story", "teaser"] as const).flatMap(part => parts[part].map((x, i) =>
       db.prepare("INSERT INTO scenes (id, story_id, part, position, title, narration, image_key, audio_key, duration_ms) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")
-        .bind(`${story.storyId}/${part}/${i + 1}`, story.storyId, part, i + 1, x.title, (part === "story" ? script.scenes : script.teaser)[i]!.narration, x.image, x.audio, x.durationMs)));
+        .bind(`${story.storyId}/${part}/${i + 1}`, story.storyId, part, i + 1, x.title, script.parts[part][i]!.narration, x.image, x.audio, x.durationMs)));
     await db.batch([
       db.prepare("DELETE FROM scenes WHERE story_id = ?").bind(story.storyId),
       ...rows,

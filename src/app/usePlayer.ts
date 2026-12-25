@@ -11,16 +11,16 @@ export type Player = {
 };
 
 /** Plays scene audio as one timeline. Audio is fetched whole, so seeking needs no server range support. */
-export function usePlayer(scenes: ManifestScene[]): Player {
+export function usePlayer(scenes: ManifestScene[], first = 0): Player {
   const starts = useMemo(() => { let at = 0; return scenes.map(x => (at += x.durationMs) - x.durationMs); }, [scenes]);
   const totalMs = scenes.reduce((n, x) => n + x.durationMs, 0);
-  const [index, setIndex] = useState(0);
+  const [index, setIndex] = useState(first);
   const [sceneMs, setSceneMs] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [ended, setEnded] = useState(false);
   const [failed, setFailed] = useState(false);
   const level = useRef(0);
-  const at = useRef({ index: 0, wanted: false, offsetMs: 0, load: 0, loaded: -1 });
+  const at = useRef({ index: first, wanted: false, offsetMs: 0, load: 0, loaded: -1 });
   const audio = useRef<HTMLAudioElement | null>(null);
   const graph = useRef<{ context: AudioContext; analyser: AnalyserNode } | null>(null);
   const blobs = useRef(new Map<string, Promise<string>>());
@@ -77,8 +77,8 @@ export function usePlayer(scenes: ManifestScene[]): Player {
     const onPause = () => { if (!el.ended && at.current.loaded === at.current.index && at.current.wanted) { at.current.wanted = false; setPlaying(false); } };
     el.addEventListener("ended", onEnded);
     el.addEventListener("pause", onPause);
-    at.current = { index: 0, wanted: false, offsetMs: 0, load: at.current.load + 1, loaded: -1 };
-    fetchScene(0)?.catch(() => {});
+    at.current = { index: first, wanted: false, offsetMs: 0, load: at.current.load + 1, loaded: -1 };
+    fetchScene(first)?.catch(() => {});
     return () => {
       at.current.load++; at.current.wanted = false;
       el.removeEventListener("ended", onEnded);
@@ -89,7 +89,7 @@ export function usePlayer(scenes: ManifestScene[]): Player {
       for (const url of urls.values()) url.then(URL.revokeObjectURL, () => {});
       urls.clear();
     };
-  }, [scenes, open, fetchScene]);
+  }, [scenes, first, open, fetchScene]);
 
   useEffect(() => {
     if (!playing) { level.current = 0; return; }

@@ -6,3 +6,6 @@ export class Paused extends Error {
   resumeAt: string | null;
   constructor(message: string, resumeAt: string | null) { super(message); this.resumeAt = resumeAt; }
 }
+
+/** The provider answered, but the answer failed our checks. */
+export class Rejected extends Error {}

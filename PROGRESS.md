@@ -70,6 +70,32 @@ Not done
 - The narrator drawing exists for Premchand only.
 - The app does not yet fetch full texts itself; that comes with the live providers.
 
+## Phase 4: All languages - PARTIAL, live translation deferred
+Done
+- 11 languages in `src/shared/languages.ts`; a stock voice per language and narrator gender in `src/worker/voices.ts`.
+- The original-language story is the master. Another language translates its title, scenes and teaser, then records
+  new audio with its own subtitle times. The script and pictures are never made again.
+- Checks on every translation: right script, length, numbers kept, not left untranslated. One retry in a plainer
+  style, then the job stops with a reason.
+- A language is made on first request. Requests at the same time share one run. If the original is missing, it is
+  made first and then starts everything waiting for it.
+- Progress page with the current step, a bar, daily-limit and failure messages, and "Try again".
+- Language choice on the book page and in the player. Switching keeps the scene.
+- Rs 100 per day for the whole app, on top of Rs 60 per story.
+- Hand-written English and Bengali samples. The other 8 languages show as not available in the sample version.
+
+Verified
+- 92 tests pass; types and build are clean.
+- At 375 px, played Hindi, English and Bengali in full: the same 8 pictures, every subtitle in its own language.
+- From an empty database, three requests at once made one run each for Hindi, English and Bengali. The two
+  translations made no image or LLM calls. Asking again for a finished language made no provider call.
+- Killed every server process during a translation. "Try again" finished it, repeating only the interrupted unit.
+- Tests cover a bad translation, the daily limit (also with parallel calls), and live mode refusing visitors.
+
+Not done
+- Real translation quality, and voices chosen by listening. Both need keys.
+- A fluent Bengali reader should review the sample text.
+
 ## Decisions
 - 2026-12-25: No API keys until all phases are built (user). Everything runs on mocks.
 - KV instead of R2, because R2 needs a subscription checkout.
@@ -77,7 +103,16 @@ Not done
 - `@cloudflare/vite-plugin` stays on 1.x. Version 2 ignores wrangler.jsonc and needs the new `cf` CLI config.
 - `@cloudflare/vitest-plugin` replaces vitest-pool-workers, which does not support Vitest 5.
 
+- In live mode visitors can play finished languages, but only the admin can start a new one, until Phase 6 adds
+  per-user limits and Turnstile (user approved).
+- mayura:v1 runs in classic-colloquial mode, then formal. Modern-colloquial leaves English words in Latin letters.
+- Pride and Prejudice is told in Sarvam's Indian English (en-IN).
+
 ## Open issues
+- Rs 100 a day covers about one new full-length novel plus one extra language. Raise `inrPerDay` if that is too slow.
+- Number checks cover digits, not numbers written as words.
+- If an original is remade, its translations keep the old words until they are rerun.
+- After a hard server crash a run counts as dead only after 3 minutes, so "Try again" appears then.
 - A call in progress during a crash is repeated, so it could be charged twice.
 - Subtitle times are estimated from sentence length. Check them against the real voice.
 - Script length is asked for in the prompt; only the maximum is enforced.

@@ -1,5 +1,6 @@
 import godaanHtml from "../fixtures/godaan-1.html?raw";
 import * as godaan from "../fixtures/godaan.ts";
+import { translateSample } from "../fixtures/godaan-translations.ts";
 import { Fatal } from "../pipeline/errors.ts";
 import { cleanWikisource } from "../sources.ts";
 import { drawPlaceholder } from "./mock-image.ts";
@@ -44,7 +45,7 @@ export function mockProviders(delayMs = 0): Providers {
         return { text, inputTokens: Math.ceil(request.prompt.length / 3), outputTokens: Math.ceil(text.length / 3) };
       },
     },
-    translator: { translate: async (text, from, to) => (from === to ? text : `[${to}] ${text}`) },
+    translator: { async translate({ text, to }) { await wait(); return translateSample(text, to); } },
     tts: { async speak(text) { await wait(); return { ...hum(text), contentType: "audio/wav" }; } },
     images: {
       async generate({ prompt, width, height }) {

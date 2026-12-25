@@ -24,7 +24,7 @@ try {
       const paused = p.jobs.find(j => j.status === "paused");
       if (state !== "ready" && done !== seen) console.log(`[story] ${(seen = done)} units done, last: ${p.jobs.findLast(j => j.status === "done")?.stage}`);
       if (paused) { console.log(`[story] Paused: ${paused.error}. Resumes ${paused.resumeAfter ?? "when you raise the limit"}.`); break; }
-      if (p.status !== "generating") break;
+      if (p.status !== "generating" && p.status !== "pending") break; // pending: the original is being made first
       await new Promise(r => setTimeout(r, 700));
     }
     console.log(`[story] ${p.status}. ${p.spend.calls} provider calls recorded so far for this story.`);

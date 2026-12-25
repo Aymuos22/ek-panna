@@ -3,7 +3,8 @@ import { NonRetryableError } from "cloudflare:workflows";
 import { Fatal, Paused } from "./pipeline/errors.ts";
 import { type RunUnit, unit } from "./pipeline/jobs.ts";
 import { makeStory } from "./pipeline/story.ts";
-import { pipelineDeps, storyContext } from "./stories.ts";
+import { translateStory } from "./pipeline/translate.ts";
+import { pipelineDeps, releaseWaiting, storyContext } from "./stories.ts";
 
 const RETRY = { retries: { limit: 4, delay: "10 seconds", backoff: "exponential" }, timeout: "5 minutes" } as const;
 
@@ -28,14 +29,18 @@ export class StoryWorkflow extends WorkflowEntrypoint<Env, { storyId: string }> 
         await step.sleepUntil(`${stage} pause ${pause + 1}`, new Date(result.resumeAt));
       }
     };
+    const story = await step.do("load", () => storyContext(this.env, storyId));
+    const isOriginal = story.language === story.original;
+    const release = (ok: boolean) => step.do(ok ? "start waiting translations" : "stop waiting translations", RETRY, () => releaseWaiting(this.env, story.bookId, story.original, ok));
     try {
-      const story = await step.do("load", () => storyContext(this.env, storyId));
-      await makeStory(story, { ...pipelineDeps(this.env, storyId), run });
+      await (isOriginal ? makeStory : translateStory)(story, { ...pipelineDeps(this.env, storyId), run });
     } catch (e) {
       await step.do("mark failed", async () => {
-        await this.env.DB.prepare("UPDATE stories SET status = 'failed' WHERE id = ?").bind(storyId).run();
+        await this.env.DB.prepare("UPDATE stories SET status = 'failed' WHERE id = ? AND run_id = ?").bind(storyId, event.instanceId).run();
       });
+      if (isOriginal) await release(false);
       throw e;
     }
+    if (isOriginal) await release(true);
   }
 }

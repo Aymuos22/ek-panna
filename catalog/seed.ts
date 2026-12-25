@@ -26,7 +26,7 @@ export function seedStatements(books = BOOKS, authors = AUTHORS, now?: Date): st
     ...Object.entries(GENRES).map(([id, name]) => upsert("genres", { id, name })),
     ...authors.map(a => upsert("authors", {
       id: a.id, name: a.name, name_native: a.nameNative, aliases: a.aliases, birth_year: a.birthYear, death_year: a.deathYear,
-      death_source_url: a.deathSourceUrl, portrait_source_url: a.portraitSourceUrl, portrait_license: a.portraitLicense, voice: a.voice,
+      death_source_url: a.deathSourceUrl, portrait_source_url: a.portraitSourceUrl, portrait_license: a.portraitLicense, voice: a.voice, narrator_gender: a.narratorGender,
     })),
     ...books.map(b => {
       const size = (sources as Record<string, { chapters: number; chars: number }>)[b.id];
