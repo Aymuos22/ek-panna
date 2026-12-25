@@ -63,6 +63,7 @@ describe("questions", () => {
     ["होरी पगहिया क्यों लौटा देता है?", "hi-IN", null], ["Why does Hori give it back?", "en-IN", null],
     ["", "hi-IN", "empty"], ["क".repeat(230) + "?", "hi-IN", "too long"], ["होरी चला गया।", "hi-IN", "not a question"], ["Why does Hori leave?", "hi-IN", "wrong language"],
     ["Have you seen example.com?", "en-IN", "website"], ["Why do critics admire Hori?", "en-IN", "credits"], ["What does 3.1 show?", "en-IN", "by its id"],
+    ["घटना 9.1 में होरी ने ऐसा क्यों किया?", "hi-IN", "by its id"], ["क्या पाठक होरी की मदद करता?", "hi-IN", "not to them"], // from the first real plan
   ])("%s", (question, language, why) => why ? expect(questionProblem(question, language)).toContain(why) : expect(questionProblem(question, language)).toBeNull());
 
   const events = [1, 2, 3, 4].map(chapter => ({ id: `${chapter}.1`, chapter, text: "x" })), facts = { sizes: [10, 10, 10, 10], days: 2, events, language: "en-IN" };

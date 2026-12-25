@@ -43,6 +43,7 @@ export function questionProblem(question: string, language: string): string | nu
   if (/https?:|www\.|\.(com|org|net|in)\b/i.test(question)) return "names a website";
   if (CREDITS.test(question)) return "credits a view to someone";
   if (/\b\d+\.\d+\b/.test(question)) return "names an event by its id";
+  if (/पाठक|পাঠক|\bthe reader\b/i.test(question)) return "talks about the reader, not to them";
   return foreignWords(question, language).length ? "in the wrong language" : null;
 }
 

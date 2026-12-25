@@ -59,7 +59,10 @@ describe("approval", () => {
     expect(after["llm scene"]).toBe(before["llm scene"]); // nothing is written twice
     expect((await change(2, { title: "देर से" })).json.error.message).toContain("already approved");
 
+    const extracts = () => env.DB.prepare("SELECT count(*) AS n FROM jobs WHERE stage LIKE 'extract:%'").first<number>("n"), had = await extracts();
     await startStory(env, "godaan", "hi-IN", { rerun: true });
+    expect(had).toBeGreaterThan(0);
+    expect(await extracts()).toBe(had); // reading plans need what was read from the book
     await until(HI, { status: "ready" });
     expect(await env.DB.prepare("SELECT title FROM scenes WHERE id = ?").bind(`${HI}/story/1`).first("title")).toBe("नया शीर्षक"); // a rerun keeps the corrections
   }, 20_000);

@@ -100,7 +100,8 @@ const writeAfresh = (env: Env, id: string) => env.DB.batch([
   env.DB.prepare("UPDATE stories SET variant = variant + 1, draft = NULL, review = NULL WHERE id = ?").bind(id),
   env.DB.prepare("DELETE FROM jobs WHERE story_id = ? AND stage NOT IN ('source') AND stage NOT LIKE 'ingest:%' AND stage NOT LIKE 'extract:%'").bind(id),
 ]);
-const forgetUnits = (env: Env, id: string) => env.DB.prepare("DELETE FROM jobs WHERE story_id = ?").bind(id).run();
+/** An approved text is not written again, so what was read from the book would not come back. Reading plans need it. */
+const forgetUnits = (env: Env, id: string) => env.DB.prepare(`DELETE FROM jobs WHERE story_id = ?1 AND NOT (stage LIKE 'extract:%' AND EXISTS (SELECT 1 FROM stories WHERE id = ?1 AND review = 'approved'))`).bind(id).run();
 
 /**
  * Starts or resumes a story. Any number of requests at once share one run.

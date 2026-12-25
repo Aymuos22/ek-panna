@@ -366,7 +366,17 @@ Decisions:
 Verified: 313 tests, types, live build; at 375 px in a real browser on a separate copy: making and opening a plan, the waiting, failed and offline
 states (answers faked in the browser), no sideways scroll, no console errors.
 Open:
-- Not tried with a real agent. Sarvam's docs give no price for an agent run, so live plans stay off (`PRICES.agentRun` is null) until one trial, with the user's approval.
+- Live plans stay off (`PRICES.agentRun` is null) until the user has read the real cost of the trial below from their credits.
 - Whether Managed Agents counts as "Cowork" for the hackathon: ask on its Discord.
 - A question can't be checked by code for giving away later chapters. The agent is told not to, and each question is tied to an event of its own day.
 - On the live site migration 0011 has to be applied before the next deploy.
+
+Live trial (26 Dec 2026, approved: the agent created, one 7-day Hindi plan for Godaan, run from this computer; not in the ledger):
+- The agent is `01MAQ94WFV4Z8MSD7EFRJ9JJA3` on the user's Sarvam account. All calls worked as documented. The answer took 26 s.
+- 38,556 tokens in (17,376 of them cached) and 10,979 out, thinking included. At sarvam-105b's list price that is at most Rs 0.66.
+  Whether agents cost more than that is not known yet.
+- The days were good: every chapter once, 5, 4, 6, 5, 5, 5 and 6 chapters.
+- **None of the 7 questions passed our checks.** They named events by id ("घटना 4.1 के अनुसार") and spoke of "the reader". The plan would have
+  been refused. The instructions now forbid both, with an example, and the checks catch the second too. The agent on the account still has the old ones.
+- Found: `--rerun` of an approved story deleted what was read from the book, and the text is not written again, so it never came back. Fixed. Godaan lost
+  its events this way on the live site (the subtitle re-run). They are still in the provider cache; the trial matched 102 of 118 passages from there.
