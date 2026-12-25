@@ -97,3 +97,4 @@ In four steps, each approved, built and checked by itself:
 Check for step 1: tests for each part and its failure, the sample version runs all of them, nothing spent.
 Check for step 2: every chapter is in a plan once and in order whatever the agent answers, questions pass their checks, links come only from the stored source, no live call without a known price, the screen works on a phone with its loading, failed and offline states, nothing spent.
 Check for step 3: a preset voice and never a clone, priced before it starts, never paid twice, public only when a person publishes it, plays on a phone.
+Check for step 4: daily limits hold for one person and for everyone, priced before it starts, recordings and spoken words not stored by us, no key in the browser, the agent offered only for books it has read, the screens work on a phone with a blocked microphone, a dropped call and no connection, nothing spent.

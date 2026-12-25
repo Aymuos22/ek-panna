@@ -120,6 +120,18 @@ export function createStudio({ db, files, providers, mode, storyId, limits }: De
         return { audio: { ...(await store(await sha256([mode, "dub", job, language]), done.audio)), durationMs }, srt: done.srt };
       },
     },
+    /** Not cached: it is someone's own words, and nobody needs them twice. */
+    async dictate(audio: Media): Promise<string> {
+      const held = await reserve("dictate", "inr", 30 * PRICES.dictateSecond);
+      const { text, seconds } = await held.during(providers.dictation.write(audio));
+      await held.settle(seconds * PRICES.dictateSecond);
+      return text;
+    },
+    /** Booked in full, with a minute for the goodbye: the call itself is between the browser and Sarvam, so its real length isn't seen here. */
+    async talk() {
+      const held = await reserve("talk", "inr", (LIMITS.talkMinutes + 1) * PRICES.talkMinute);
+      return held.during(providers.talker.open());
+    },
     plan: {
       /** A new attempt asks afresh. The same one never pays twice. */
       start: (request: PlanRequest, attempt: number) => cached("plan", { request, attempt }, async () => {

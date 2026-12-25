@@ -46,6 +46,10 @@ export interface Planner {
   /** null: not done yet. */
   result(job: string): Promise<unknown>;
 }
+/** Turns up to 30 seconds of speech, in any of our languages, into text a person can send. seconds: how much of it is paid for. */
+export interface Dictation { write(audio: Media): Promise<{ text: string; seconds: number }> }
+/** Opens a call with the voice agent. null: a sample call, which the app acts out by itself. */
+export interface Talker { open(): Promise<{ url: string; reference: string } | null> }
 /** A book's own text, already cleaned and checked. Free to read. */
 export interface TextSource {
   pages(bookId: string): Promise<{ id: string; chars: number }[]>;
@@ -54,4 +58,4 @@ export interface TextSource {
   /** The picture of one scanned page. */
   scan(url: string): Promise<Media>;
 }
-export type Providers = { llm: Llm; /** Another company's model, for a second opinion. */ second: Llm; listener: Listener; decider: Decider; reader: PageReader; planner: Planner; dubber: Dubber; translator: Translator; tts: Tts; images: ImageGenerator; source: TextSource };
+export type Providers = { llm: Llm; /** Another company's model, for a second opinion. */ second: Llm; listener: Listener; decider: Decider; reader: PageReader; planner: Planner; dubber: Dubber; dictation: Dictation; talker: Talker; translator: Translator; tts: Tts; images: ImageGenerator; source: TextSource };

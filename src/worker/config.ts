@@ -29,6 +29,11 @@ export const LIMITS = {
   plansPerDay: 20, // whole app
   planSeconds: 300, // an agent that takes longer has failed
   eventsPerChapter: 3, // told to the agent
+  dictationsPerPerson: 10, // a day
+  dictationsPerDay: 100, // whole app, at most Rs 25
+  talkMinutes: 3, // must be the agent's own "Max call length" in Sarvam's dashboard
+  talksPerPerson: 2, // a day
+  talksPerDay: 5, // whole app, at most Rs 70
   cardChars: 500, // keeps a full-length translation within inrPerStory
 };
 
@@ -43,6 +48,8 @@ export const PRICES = {
   decideInput: 4 / 1e6, // Prism's answers are free
   listenSecond: 0.49 / 60,
   scannedPage: 0.5,
+  dictateSecond: 0.5 / 60, // silence too
+  talkMinute: 3.5, // each started minute, models included. Read on 26 Dec 2026
   dubSecond: 40 / 60, // for each language, without the editor flow, which doubles it
   /** Sarvam's docs give no price for a Managed Agents run. Live plans stay off until one has been tried and its highest cost is written here. */
   agentRun: null as number | null,

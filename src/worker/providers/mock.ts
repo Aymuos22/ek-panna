@@ -106,6 +106,8 @@ export function mockProviders(delayMs = 0): Providers {
         return { audio: { data, contentType: "audio/wav" }, srt: subtitles(text, durationMs).map((s, i) => `${i + 1}\n${stamp(s.startMs)} --> ${stamp(s.endMs)}\n${s.text}\n`).join("\n") };
       },
     },
+    dictation: { async write() { await wait(); return { text: "Sample text. On the live site your own words appear here.", seconds: 5 }; } },
+    talker: { async open() { await wait(); return null; } },
     planner: {
       async start(request) { await wait(); return JSON.stringify(planOf(request)); },
       async result(job) { return JSON.parse(job); },

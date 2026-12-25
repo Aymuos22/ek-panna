@@ -31,9 +31,9 @@ const dubCode = (language: string) => (language === "od-IN" ? "or-IN" : language
 type ParseResult = { status: string; documents: { filename: string; pages: { page_num: number; blocks: { text: string; layout_tag: string; reading_order: number }[] }[] }[] };
 
 /** Written from https://docs.sarvam.ai (read 25 Dec 2026). Nothing here retries: each unit of work is retried as a whole. */
-export function sarvam(key: string, fetcher: Fetch = (u, i) => fetch(u, i)): Omit<Providers, "images" | "source" | "planner"> {
-  async function send(path: string, init: { method: string; headers?: Record<string, string>; body?: BodyInit }): Promise<Response> {
-    const r = await fetcher(API + path, { ...init, headers: { "api-subscription-key": key, ...init.headers }, signal: AbortSignal.timeout(240_000) });
+export function sarvam(key: string, fetcher: Fetch = (u, i) => fetch(u, i)): Omit<Providers, "images" | "source" | "planner" | "talker"> {
+  async function send(path: string, init: { method: string; headers?: Record<string, string>; body?: BodyInit }, timeoutMs = 240_000): Promise<Response> {
+    const r = await fetcher(API + path, { ...init, headers: { "api-subscription-key": key, ...init.headers }, signal: AbortSignal.timeout(timeoutMs) });
     if (r.ok) return r;
     // Document AI puts code and message at the top, the others inside "error".
     const body = (await r.json().catch(() => ({}))) as Problem & { error?: Problem | boolean };
@@ -85,6 +85,15 @@ export function sarvam(key: string, fetcher: Fetch = (u, i) => fetch(u, i)): Omi
         for (const [k, v] of Object.entries({ model: "saaras:v4", mode: "verbatim", language_code: language, timestamp_granularity: "word" })) form.append(k, v);
         const { words } = await (await send("/speech-to-text", { method: "POST", body: form })).json<{ words?: { text: string; start: number | null; end: number | null }[] }>();
         return (words ?? []).flatMap(({ text, start, end }) => (start === null || end === null ? [] : [{ text, startMs: Math.round(start * 1_000), endMs: Math.round(end * 1_000) }]));
+      },
+    },
+    dictation: {
+      // The language is left out, so people can speak whichever they like.
+      async write(audio) {
+        const form = new FormData();
+        form.append("file", file(audio), "spoken");
+        const { text, degraded, usage } = await (await send("/v2/dictate", { method: "POST", body: form }, 45_000)).json<{ text: string; degraded: string | null; usage: { audio_duration_s: number } }>();
+        return { text, seconds: degraded ? 0 : usage.audio_duration_s }; // without the finishing step the plain transcript is free
       },
     },
     decider: {

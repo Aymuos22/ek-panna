@@ -2,17 +2,21 @@ import { useEffect, useRef, useState } from "react";
 import type { Book, Feedback, Flashcard, Manifest } from "../shared/api.ts";
 import { htmlLang, languageName, originalStoryLanguage } from "../shared/languages.ts";
 import { type Target, bookLinks } from "../shared/links.ts";
+import { COMMENT_LIMIT } from "../shared/voice.ts";
 import { send as sendToServer } from "./send.ts";
 import { ReadingPlan } from "./ReadingPlan.tsx";
+import { Speak } from "./Speak.tsx";
+import { Talk } from "./Talk.tsx";
 import { LoadError, useApi } from "./ui.tsx";
 
 const heading = "font-serif text-2xl font-semibold";
 
-/** Cards, feedback, the book, then a plan for reading it. Each part can be scrolled past. */
+/** Cards, a conversation, feedback, the book, then a plan for reading it. Each part can be scrolled past. */
 export function EndScreen({ manifest, book }: { manifest: Manifest; book: Book | null }) {
   return (
     <div className="mt-8 space-y-12">
       {manifest.cards.length > 0 && <Cards manifest={manifest} />}
+      {book && <Talk book={book} manifest={manifest} />}
       <FeedbackForm bookId={manifest.bookId} language={manifest.language} />
       {book && <BookLinks book={book} language={manifest.language} />}
       {book && <ReadingPlan book={book} language={manifest.language} sample={manifest.sample} />}
@@ -99,6 +103,12 @@ function Form({ url, saved }: { url: string; saved: Feedback | null }) {
     setProblem(r.ok ? "" : r.message);
     if (r.ok) setSent(true);
   };
+  /** Adds what was said to what is there. False if it didn't all fit. */
+  const add = (said: string) => {
+    const all = [comment.trim(), said].filter(Boolean).join(" "), fits = all.length <= COMMENT_LIMIT, room = all.slice(0, COMMENT_LIMIT);
+    edit(setComment)(fits ? all : room.slice(0, Math.max(room.lastIndexOf(" "), comment.trim().length)));
+    return fits;
+  };
   return (
     <form className="mt-4 space-y-6" onSubmit={e => { e.preventDefault(); void send(); }}>
       <fieldset>
@@ -120,10 +130,13 @@ function Form({ url, saved }: { url: string; saved: Feedback | null }) {
           ))}
         </div>
       </fieldset>
+      <div>
       <label className="block">Anything to add?
-        <textarea value={comment} maxLength={500} onChange={e => edit(setComment)(e.target.value)} rows={3} className="mt-2 block w-full rounded border border-rule bg-white p-3" />
-        {comment.length >= 400 && <span className="mt-1 block text-sm tabular-nums text-muted">{500 - comment.length} characters left</span>}
+        <textarea value={comment} maxLength={COMMENT_LIMIT} onChange={e => edit(setComment)(e.target.value)} rows={3} className="mt-2 block w-full rounded border border-rule bg-white p-3" />
+        {comment.length >= 400 && <span className="mt-1 block text-sm tabular-nums text-muted">{COMMENT_LIMIT - comment.length} characters left</span>}
       </label>
+      <Speak url={url.replace(/feedback$/, "dictate")} onText={add} />
+      </div>
       <div>
         <button disabled={empty || status === "busy"} className="min-h-12 cursor-pointer rounded bg-leaf px-6 text-white disabled:cursor-default disabled:opacity-50">{sent ? "Update feedback" : "Send feedback"}</button>
         <p role="status" className="mt-2 min-h-6">

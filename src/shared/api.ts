@@ -65,6 +65,11 @@ export type PlanOptions = { chapters: number; options: { days: number; state: Pl
 export type PlanDay = { chapters: { label: string; url: string }[]; minutes: number | null; question: string | null };
 export type PlanAnswer = { state: "ready"; plan: { days: PlanDay[] } } | { state: "making" } | { state: "failed"; canStart: boolean };
 
+/** The longest a conversation can be. */
+export type TalkOffer = { minutes: number };
+/** line: a single-use address, or null for a sample conversation. */
+export type TalkCall = { id: string; line: { url: string; reference: string } | null };
+
 /** What a visitor can do with one language of a book. */
 export type StoryState = "ready" | "making" | "failed" | "can-make" | "unavailable";
 export type StoryLanguage = { language: string; state: StoryState; durationMs: number | null };

@@ -19,6 +19,7 @@ import { isKey, loginOf } from "../shared/password.ts";
 import { planOptions, readPlan, startPlan } from "./plans.ts";
 import { type Clip, makeTrailer, publishTrailer, readTrailer, trailerLanguages, trailerState, useSmallerAudio } from "./trailers.ts";
 import { R2FileStore } from "./storage.ts";
+import { type Refusal, dictate, openTalk, talkKnowledge, talkOffer } from "./voice.ts";
 
 export { StoryWorkflow } from "./workflow.ts";
 
@@ -152,6 +153,34 @@ app.put("/stories/:book/:language/feedback", small, async c => {
   if (!user) return checkNeeded(c);
   await saveFeedback(c.env.DB, user, storyId(book, language), feedback);
   return c.json({ feedback });
+});
+const recording = bodyLimit({ maxSize: 1_000_000, onError: c => c.json(error("too_large", "That recording is too big."), 413) });
+const refuse = (c: Context, r: Refusal) => c.json(error(r.refused, r.message), r.refused === "limit" ? 429 : r.refused === "unclear" ? 422 : 503, fresh);
+/** What browsers record in. Another website's form can't send any of these. */
+const SPOKEN = new Set(["audio/webm", "audio/mp4", "audio/ogg"]);
+app.post("/stories/:book/:language/dictate", recording, async c => {
+  const { book, language } = c.req.param(), contentType = (c.req.header("content-type") ?? "").split(";")[0]!.trim();
+  if (!SPOKEN.has(contentType)) return c.json(error("bad_request", "Send a recording."), 400);
+  if (!(await playable(c, book, language))) return c.json(error("not_found", "We don't have that story."), 404);
+  const user = await person(c);
+  if (!user) return checkNeeded(c);
+  const data = new Uint8Array(await c.req.arrayBuffer());
+  if (!data.length) return c.json(error("bad_request", "The recording is empty."), 400);
+  const r = await dictate(c.env, user, { data, contentType });
+  return "refused" in r ? refuse(c, r) : c.json(r, 200, fresh);
+});
+app.get("/stories/:book/:language/talk", async c => {
+  const { book, language } = c.req.param(), found = await playable(c, book, language), offer = found && talkOffer(c.env, found);
+  return offer ? c.json(offer, 200, fresh) : c.json(error("not_found", "There is no conversation about that book."), 404);
+});
+app.post("/stories/:book/:language/talk", small, async c => {
+  const { book, language } = c.req.param(), found = await playable(c, book, language);
+  if ((await readJson(c)) === undefined) return c.json(error("bad_request", "Send JSON."), 400);
+  if (!found || !talkOffer(c.env, found)) return c.json(error("not_found", "There is no conversation about that book."), 404);
+  const user = await person(c);
+  if (!user) return checkNeeded(c);
+  const r = await openTalk(c.env, user);
+  return "refused" in r ? refuse(c, r) : c.json(r, 200, fresh);
 });
 const noPlan = (c: Context) => c.json(error("not_found", "We don't have that reading plan."), 404);
 app.get("/stories/:book/:language/plans", async c => {
@@ -331,7 +360,6 @@ app.post("/admin/trailers/:book/:language", small, c => trailer(c, async (b, l) 
   if (clips !== undefined && !Array.isArray(clips)) throw new Fatal("clips is a list");
   return confirm === true ? makeTrailer(c.env, b, l, { clips, again: again === true }) : trailerState(c.env, b, l, clips);
 }));
-const recording = bodyLimit({ maxSize: 1_000_000, onError: c => c.json(error("too_large", "That recording is too big."), 413) });
 app.put("/admin/trailers/:book/:language/audio", recording, async c => {
   if (c.req.header("content-type") !== "audio/mp4") return c.json(error("bad_request", "Send the recording as audio/mp4."), 400); // another website's form can't send this
   return trailer(c, async (b, l) => { await useSmallerAudio(c.env, b, l, new Uint8Array(await c.req.arrayBuffer())); return { state: "check" }; });
@@ -340,6 +368,11 @@ app.post("/admin/trailers/:book/:language/publish", small, c => trailer(c, async
   if (!(await publishTrailer(c.env, b, l))) throw new Fatal("There is no finished trailer to publish");
   return { state: "ready" };
 }));
+/** What the voice agent may know about a book, as a file for its knowledge base. */
+app.get("/admin/talk/:book", async c => {
+  const found = await findBook(c.env.DB, c.req.param("book")), text = found && "book" in found ? await talkKnowledge(c.env, found.book) : null;
+  return text ? c.json({ title: (found as { book: Book }).book.title, text }, 200, fresh) : c.json(error("not_found", "That story isn't ready yet."), 404);
+});
 app.post("/admin/narrators/:author/:frame", async c => {
   const { author, frame } = c.req.param(), providerMode = c.env.PROVIDER_MODE ?? "mock";
   if (!FRAMES.includes(frame as Frame)) return c.json(error("not_found", "No such frame."), 404);

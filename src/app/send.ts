@@ -7,7 +7,9 @@ let config: Promise<Config> | null = null;
 export const getConfig = () => (config ??= fetch("/api/config").then(r => { if (!r.ok) throw new Error(String(r.status)); return r.json() as Promise<Config>; }).catch(e => { config = null; throw e; }));
 
 async function once<T>(method: string, url: string, body?: unknown): Promise<Answer<T>> {
-  const r = await fetch(url, { method, keepalive: true, headers: { "content-type": "application/json" }, body: JSON.stringify(body ?? {}) }).catch(() => null);
+  // A recording is too big for keepalive, which lets small messages finish while the page closes.
+  const what = body instanceof Blob ? { headers: { "content-type": body.type }, body } : { keepalive: true, headers: { "content-type": "application/json" }, body: JSON.stringify(body ?? {}) };
+  const r = await fetch(url, { method, ...what }).catch(() => null);
   if (!r) return OFFLINE;
   if (r.ok) return { ok: true, data: (r.status === 204 ? null : await r.json()) as T };
   const failed = ((await r.json().catch(() => null)) as ApiError | null)?.error;

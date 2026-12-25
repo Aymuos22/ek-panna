@@ -75,7 +75,7 @@ async function readChapters(env: Env, book: Book): Promise<{ chapters: Chapter[]
 }
 
 /** What the story's own reading of the book found in each chapter, a few events from each. */
-async function readEvents(db: D1Database, original: string): Promise<BookEvent[]> {
+export async function readEvents(db: D1Database, original: string): Promise<BookEvent[]> {
   const [passages, jobs] = await db.batch([
     db.prepare("SELECT page FROM passages WHERE story_id = ?1 ORDER BY CAST(page AS INTEGER), CAST(substr(page, instr(page, '/') + 1) AS INTEGER), n").bind(original),
     db.prepare("SELECT CAST(substr(stage, 9) AS INTEGER) AS passage, output FROM jobs WHERE story_id = ?1 AND stage LIKE 'extract:%' AND status = 'done' ORDER BY 1").bind(original),

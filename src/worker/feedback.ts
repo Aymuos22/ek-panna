@@ -1,8 +1,8 @@
 import type { AdminReport, Feedback } from "../shared/api.ts";
 import { LIMITS } from "./config.ts";
 import { TARGETS, type Target } from "../shared/links.ts";
+import { COMMENT_LIMIT } from "../shared/voice.ts";
 
-export const COMMENT_LIMIT = 500;
 const WANTS = ["yes", "maybe", "no"] as const;
 
 /** Returns the cleaned feedback, or what is wrong with it. */

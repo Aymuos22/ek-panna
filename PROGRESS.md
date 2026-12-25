@@ -415,3 +415,26 @@ measured: speech throughout, no clipping.
 Open:
 - Nobody has listened to them yet, and the Bengali text needs a fluent reader.
 - The first sentences are the teaser's and not very gripping. A better teaser would make a better trailer.
+
+## Phase 9, step 4: Dictate and Voice Agents (26 Dec 2026, sample mode only, not deployed)
+Done:
+- **Spoken feedback**: "Speak instead" under the comment box records up to 28 seconds. Dictate turns it into text, which goes into the box to be checked
+  before it is sent. Any of our languages. We store neither the recording nor the text it came back as; only a feedback form that is sent is kept.
+- **Talk about this book**: a spoken conversation of up to 3 minutes on the end screen, with a transcript, mute, a clock and a clear label: an AI, not the author,
+  and Sarvam records the call. The server fetches a single-use address with the key; the browser then talks to Sarvam itself.
+- `node scripts/talk-agent.ts godaan` prints the agent's settings and writes its knowledge file from the approved story, the events of each chapter and the card quotes.
+- Limits: 10 recordings a day per person and 100 in all (Rs 0.25 each at most); 2 conversations a day per person and 5 in all (Rs 14 booked for each). Migration 0013.
+Decisions:
+- Dictate is not cached, unlike everything else: it is someone's own words.
+- A call is booked at 4 minutes, one more than its limit, because the goodbye can start another paid minute, and it stays booked, because our server
+  doesn't see how long the call really was. So the ledger will show more than Sarvam charges.
+- The agent's version is fixed in the settings, because "Max call length" is set on the agent and our price depends on it.
+- The agent is a reading companion, not the author, so it can't be taken for the author's own words.
+- Sarvam's web client is copied into `src/app/vendor`, because the npm package brings Node-only parts that need compiling.
+Verified: all tests, types, live build; at 375 px in a real browser on a separate copy with a pretend microphone: recording, cancel, a full box, the sample
+conversation, and Sarvam's own client against a pretend line: talking, mute, both ways of hanging up, a used-up limit, no connection, a dropped call, a blocked
+microphone, leaving the page. The microphone was let go every time.
+Open:
+- Neither has been tried with Sarvam itself. The address of a call comes from Sarvam's web client, not from its written docs.
+- Needs the Turnstile keys. The agent has to be made by hand in Sarvam's dashboard.
+- Only the instructions keep the agent to the book: our code can't check what it says in a live call. Listen to a few calls before opening it to everyone.
