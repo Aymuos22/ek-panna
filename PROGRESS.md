@@ -263,3 +263,16 @@ Open:
 - Pictures: the first real one is a good 1024x576 JPEG in the storybook style (104 neurons).
 - To delete once agreed: the temporary Worker `ek-panna-cpu-test`, its two Workflows, its D1 database and its KV
   namespace; and the unused KV namespace `ek-panna-files`.
+
+### Godaan in Hindi, text written live (25 Dec 2026, Rs 5.14 of the approved Rs 27)
+- Waiting for the user's approval at `/review`. 8 scenes, a teaser and 5 cards, 9,850 characters. Voices will cost at most Rs 20.
+- Reading 36 chapters and 118 passages cost Rs 3.4. Wikisource answers 429 after 10 pages a minute; the retries got through.
+- The first text was not usable: seven of its eight scenes came from the first 28% of the book. Fixed in code: the plan takes one event from each
+  of ten parts of the book, the passage behind a scene is shorter, the teaser sees only how scenes begin, broken last sentences go.
+- The second covers the whole book, but the model still copies passages or runs long when it feels like it. Seven scenes were rewritten through
+  the review API; five were kept. Claude then edited by hand: links between scenes (the cow bought on credit, its death, Jhuniya, Gobar in the city, the
+  heatstroke), each checked in the book, wrong pronouns, six picture descriptions, card wording and the title.
+- Weak: the flashcards describe scenes more than they offer a reading. Dhaniya's two daughters' marriages, Malati and Mehta, and Matadin
+  and Siliya are left out. The text before a passage can start in the middle of a word, and once that got into a scene.
+- `keep_vars` is on, because the two keys are saved as Text in the dashboard. Change both to Secret.
+- Asked for by the user: rename the Worker to `kitabe` in the dashboard, then set `name` in both places in wrangler.jsonc and deploy.
