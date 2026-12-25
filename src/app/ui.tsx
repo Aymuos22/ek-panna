@@ -1,9 +1,12 @@
 import { Component, type MouseEvent, type ReactNode, useCallback, useEffect, useState } from "react";
+import { flushSync } from "react-dom";
+import { turnBetween } from "./pages.ts";
+import { turnPage } from "./turn.ts";
 
+const place = () => (history.state as { place?: number } | null)?.place ?? 0;
 export function go(path: string) {
-  history.pushState(null, "", path);
+  history.pushState({ place: place() + 1 }, "", path);
   dispatchEvent(new PopStateEvent("popstate"));
-  scrollTo(0, 0);
 }
 export function Link({ to, className, current, children }: { to: string; className?: string; current?: boolean; children: ReactNode }) {
   const onClick = (e: MouseEvent) => {
@@ -16,16 +19,43 @@ export function Link({ to, className, current, children }: { to: string; classNa
 /** Changes the address without adding a history entry. */
 export function replaceQuery(params: Record<string, string>) {
   const query = new URLSearchParams(Object.entries(params).filter(([, v]) => v)).toString();
-  history.replaceState(null, "", location.pathname + (query ? `?${query}` : ""));
+  history.replaceState(history.state, "", location.pathname + (query ? `?${query}` : ""));
 }
+/** The address, and the page turn when it changes. The browser would scroll the old page while it is still being turned, so the places are kept here. */
 export function usePath() {
   const [path, setPath] = useState(location.pathname);
   useEffect(() => {
-    const update = () => setPath(location.pathname);
+    const scrolled = new Map<number, number>();
+    let shown = location.pathname, here = place();
+    const update = (e: PopStateEvent) => {
+      const from = shown, steps = e.isTrusted ? place() - here : 0;
+      scrolled.set(here, scrollY);
+      [shown, here] = [location.pathname, place()];
+      const to = shown, top = e.isTrusted ? scrolled.get(here) ?? 0 : 0;
+      turnPage(turnBetween(from, to, steps), () => { flushSync(() => setPath(to)); keepAt(top); });
+    };
+    const browserScrolls = (yes: boolean) => () => { history.scrollRestoration = yes ? "auto" : "manual"; };
+    const leaving = browserScrolls(true), back = browserScrolls(false);
+    back();
     addEventListener("popstate", update);
-    return () => removeEventListener("popstate", update);
+    addEventListener("pagehide", leaving); // a reload keeps its place as usual
+    addEventListener("pageshow", back);
+    return () => { leaving(); removeEventListener("popstate", update); removeEventListener("pagehide", leaving); removeEventListener("pageshow", back); };
   }, []);
   return path;
+}
+let waiting: AbortController | null = null;
+/** Scrolls there, again as the screen fills up, until the reader does something. */
+function keepAt(top: number) {
+  waiting?.abort();
+  scrollTo({ top, behavior: "instant" });
+  if (!top || scrollY >= top - 1) return;
+  const stop = waiting = new AbortController();
+  const watch = new ResizeObserver(() => { scrollTo({ top, behavior: "instant" }); if (scrollY >= top - 1) stop.abort(); });
+  watch.observe(document.body);
+  stop.signal.addEventListener("abort", () => watch.disconnect());
+  for (const event of ["wheel", "touchstart", "keydown", "pointerdown"]) addEventListener(event, () => stop.abort(), { signal: stop.signal, passive: true });
+  setTimeout(() => stop.abort(), 3_000);
 }
 
 /** Names the page in the browser tab and for screen readers. */

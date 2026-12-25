@@ -1,22 +1,31 @@
-import { Suspense, lazy, useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
+import { type ComponentType, Suspense, lazy, useEffect, useRef, useState } from "react";
 import type { Part } from "../shared/api.ts";
-import { Ruled } from "./book.tsx";
+import { Book, Page, Ruled } from "./book.tsx";
 import { FrontCover, coverIsClosed } from "./FrontCover.tsx";
 import { Library } from "./Library.tsx";
 import { ReaderSheet } from "./notifications.tsx";
+import { turnPage } from "./turn.ts";
 import { Crash, Link, usePath, useTitle } from "./ui.tsx";
 
-// Each screen is its own file, so the contents page doesn't wait for the player. If one can't be fetched, Crash offers to reload.
-const bookPage = () => import("./BookPage.tsx");
-const AccountPage = lazy(async () => ({ default: (await import("./AccountPage.tsx")).AccountPage }));
-const Admin = lazy(async () => ({ default: (await import("./Admin.tsx")).Admin }));
-const BookPage = lazy(async () => ({ default: (await bookPage()).BookPage }));
-const Listen = lazy(async () => ({ default: (await import("./Listen.tsx")).Listen }));
-const RequestPage = lazy(async () => ({ default: (await import("./RequestBook.tsx")).RequestPage }));
-const Requests = lazy(async () => ({ default: (await import("./Requests.tsx")).Requests }));
-const Reviews = lazy(async () => ({ default: (await import("./Review.tsx")).Reviews }));
-const ReviewPage = lazy(async () => ({ default: (await import("./Review.tsx")).ReviewPage }));
-const TrailerPage = lazy(async () => ({ default: (await import("./TrailerPage.tsx")).TrailerPage }));
+/** A screen in its own file, so the contents page doesn't wait for the player. If it can't be fetched, Crash offers to reload.
+ * Once the file is here the screen shows at once; lazy alone would show the loading page for a moment each time. */
+function screen<P extends object>(load: () => Promise<ComponentType<P>>) {
+  let here: ComponentType<P> | null = null;
+  const fetched = async () => (here = await load());
+  const Later = lazy(async () => ({ default: await fetched() })) as unknown as ComponentType<P>;
+  const Shown = (props: P) => { const [Now] = useState(() => here ?? Later); return <Now {...props} />; };
+  return Object.assign(Shown, { fetched });
+}
+const AccountPage = screen(async () => (await import("./AccountPage.tsx")).AccountPage);
+const Admin = screen(async () => (await import("./Admin.tsx")).Admin);
+const BookPage = screen(async () => (await import("./BookPage.tsx")).BookPage);
+const Listen = screen(async () => (await import("./Listen.tsx")).Listen);
+const RequestPage = screen(async () => (await import("./RequestBook.tsx")).RequestPage);
+const Requests = screen(async () => (await import("./Requests.tsx")).Requests);
+const Reviews = screen(async () => (await import("./Review.tsx")).Reviews);
+const ReviewPage = screen(async () => (await import("./Review.tsx")).ReviewPage);
+const TrailerPage = screen(async () => (await import("./TrailerPage.tsx")).TrailerPage);
 // Every shared part on one page, while developing. It is left out of a build.
 const Specimen = import.meta.env.DEV ? lazy(() => import("./Specimen.tsx")) : null;
 
@@ -26,14 +35,14 @@ export function App() {
   const page = useRef<HTMLDivElement>(null), first = useRef(true);
   // After a link is followed, screen readers and the keyboard start at the new page, not at the old link.
   useEffect(() => { if (first.current) first.current = false; else page.current?.focus({ preventScroll: true }); }, [path, closed]);
-  // The next screen is nearly always a book.
-  useEffect(() => { const t = setTimeout(() => void bookPage().catch(() => {}), 3_000); return () => clearTimeout(t); }, []);
-  if (closed) return <FrontCover onOpen={() => setClosed(false)} />;
-  return <div ref={page} tabIndex={-1} className="outline-none"><Crash key={path}><Suspense fallback={<div className="mx-auto max-w-3xl px-5 pt-16"><Ruled label="Loading the page" /></div>}><Page path={path} /></Suspense></Crash></div>;
+  // The screens a page turns to, once this one has settled.
+  useEffect(() => { const t = setTimeout(() => void Promise.all([BookPage, Listen, Requests, RequestPage].map(x => x.fetched())).catch(() => {}), 3_000); return () => clearTimeout(t); }, []);
+  if (closed) return <FrontCover onOpen={() => turnPage("forward", () => flushSync(() => setClosed(false)))} />;
+  return <div ref={page} tabIndex={-1} className="outline-none"><Crash key={path}><Suspense fallback={<Book><Page><div className="pt-16"><Ruled label="Loading the page" /></div></Page><Page>{null}</Page></Book>}><Screen path={path} /></Suspense></Crash></div>;
 }
 
 const TITLES: Record<string, string> = { "/request": "Request a book", "/requests": "My requests", "/account": "Your account", "/admin": "Feedback and clicks", "/review": "Texts to approve" };
-function Page({ path }: { path: string }) {
+function Screen({ path }: { path: string }) {
   useTitle(TITLES[path] ?? null);
   const [, page, book, language, part] = path.split("/").map(decodeURIComponent);
   if (page === "listen" && book && language) {

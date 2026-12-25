@@ -532,4 +532,15 @@ Verified: 368 tests, types, build; 28 states at 4 sizes, 9 of them by night too 
 In mock mode: a wrong and a right admin token, correcting, saving, comparing and approving a sample text, signing in and out, creating an account, its recovery code, deleting it, playing a trailer.
 Player (75), requests (72) and other screens (48) checked again. Lighthouse mobile, on this computer, performance/accessibility: trailer 93/100, account 93/100, review 98/100.
 Open: the sample version has no trailer, so the trailer was checked with stand-in data; Google's own sign-in was not tried.
-Next: the page turn, then the final before and after pictures.
+
+Step 8, page turn and final check, done. The redesign is complete; it is not deployed.
+- `turn.ts` uses the browser's own view transitions, `pages.ts` decides the direction. Half the book turns over the gutter; on a phone the whole page leaves to the left.
+  Only between Cover, Contents, book page, player, Request and My requests. About 0.45 s in all; a short fade when reduced motion is on; a plain change where the browser has no view transitions.
+- A tap or key ends the turn and still does its job (`passOn`: the browser reports such a press on the whole document, so its click is handed on).
+- The app keeps the scroll places itself (`usePath` in `ui.tsx`), because the browser would scroll the old page while it is still being turned.
+- `screen()` in `App.tsx`: a screen that has been fetched shows at once, and the four main ones are fetched 3 seconds after the start.
+- `vitest.config.ts`: tests no longer see a `SARVAM_TALK_KEY` from `.dev.vars`; one test failed on a computer that has one.
+Verified: 371 tests, types, build. Turn: forward, back, browser buttons, click and tap during the turn, keyboard focus, scroll place, reload, reduced motion, no support, no sheet left behind.
+8 screens in English, Hindi and Tamil at 360, 768 and 1440 (72 checks): clean. All earlier screen checks repeated; the accepted points are those listed under each step.
+Lighthouse mobile, on this computer, performance/accessibility: Contents 100/100, book 95/100, player 99/100, Request 100/100, My requests 98/100, account 93/100, trailer 93/100, review 98/100.
+Open: Chrome only, not tried in Safari, Firefox or on a real phone. The Tamil and English stories in the checks are stand-ins. Split subtitles not watched with the real voice.

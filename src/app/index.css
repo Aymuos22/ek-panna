@@ -157,6 +157,15 @@
   .player[data-full] .player-bar { @apply col-span-2 py-1 }
 }
 
+/* The page turn between the main screens (turn.ts). The browser's own fades are off, and the pictures of the pages never catch a tap. */
+::view-transition { pointer-events: none }
+::view-transition-group(*), ::view-transition-image-pair(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none; mix-blend-mode: normal }
+::view-transition-old(root) { z-index: 1 }
+:root[data-returning="true"]::view-transition-new(root) { z-index: 1 }
+::view-transition-new(turning) { transform-origin: left; width: 100%; height: 100% }
+.turning { position: fixed; z-index: 40; pointer-events: none; view-transition-name: turning; background: linear-gradient(90deg, var(--color-paper) 60%, var(--color-shade)); box-shadow: 0 0 24px var(--color-fold), 0 0 0 1px var(--color-fold) }
+.turning-cover { background: var(--color-board) }
+
 /* A request slip: its fields are lines to write on */
 .slip { border: 1px solid var(--color-muted); background: var(--color-paper); box-shadow: 0 2px 8px var(--color-fold) }
 .slip .field { border-width: 0 0 1px; border-radius: 0; padding-inline: 0.25rem }
