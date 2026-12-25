@@ -29,7 +29,7 @@ export function Library() {
   return (
     <div className="mx-auto max-w-3xl px-5 pb-16">
       <header className="border-b border-rule py-6">
-        <h1 className="font-serif text-3xl font-semibold">Ek Panna</h1>
+        <h1 className="font-serif text-3xl font-semibold">KITABE</h1>
         <p className="mt-1 text-muted">Great novels, told in your language.</p>
       </header>
       <main className="pt-6">

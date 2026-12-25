@@ -30,7 +30,7 @@ export function usePath() {
 
 /** Names the page in the browser tab and for screen readers. */
 export function useTitle(title: string | null) {
-  useEffect(() => { document.title = title ? `${title} · Ek Panna` : "Ek Panna"; }, [title]);
+  useEffect(() => { document.title = title ? `${title} · KITABE` : "KITABE"; }, [title]);
 }
 
 /** A crash in one page shows this instead of a blank screen. */

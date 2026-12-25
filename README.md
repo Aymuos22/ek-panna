@@ -1,4 +1,4 @@
-# Ek Panna
+# KITABE
 
 Great novels, told in your language. Pick a novel and a language, and an animated likeness of its author tells you the
 whole story, with illustrated scenes and subtitles. Then it sends you to the book.

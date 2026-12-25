@@ -2,7 +2,7 @@
 self.addEventListener("push", event => {
   let message = {};
   try { message = event.data.json(); } catch { /* shown with the fallback text */ }
-  event.waitUntil(self.registration.showNotification("Ek Panna", {
+  event.waitUntil(self.registration.showNotification("KITABE", {
     body: message.body || "There's news about your story.", tag: message.tag, icon: "/icon-192.png", data: { url: message.url || "/requests" },
   }));
 });

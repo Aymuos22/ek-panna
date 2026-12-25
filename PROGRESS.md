@@ -178,6 +178,7 @@ Part B, in this order
 4. Rehearse DEMO.md on a real phone.
 
 ## Decisions
+- 2026-12-25: The site is called KITABE (user). The address, the Worker, the database and the bucket keep the name ek-panna.
 - 2026-12-25: No API keys until all phases are built (user). Everything runs on mocks.
 - Files are in R2 since 25 Dec 2026: the user has the R2 subscription. Free: 10 GB, 1M writes and 10M reads a month, shared by every
   bucket in the account. Above that Cloudflare bills. (KV was used before.)

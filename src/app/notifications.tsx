@@ -90,7 +90,7 @@ export function NotifyMe() {
   if (state === "hidden") return null;
   if (state === "on") return <p className="mt-4 text-muted">Notifications are on for this device.</p>;
   if (state === "denied") return <p className="mt-4 text-muted">Notifications are blocked in your browser settings. You'll still see the news here.</p>;
-  if (state === "home-screen") return <p className="mt-4 text-muted">To get a notification on an iPhone or iPad, tap Share, then Add to Home Screen, and open Ek Panna from there.</p>;
+  if (state === "home-screen") return <p className="mt-4 text-muted">To get a notification on an iPhone or iPad, tap Share, then Add to Home Screen, and open KITABE from there.</p>;
   return (
     <div className="mt-4">
       <button onClick={turnOn} disabled={state === "busy"} className="min-h-12 cursor-pointer rounded border border-leaf px-5 text-leaf disabled:opacity-70">Notify me on this device</button>
