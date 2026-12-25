@@ -153,6 +153,13 @@ describe("talking about a book", () => {
     expect(JSON.stringify(r.json)).not.toContain("key");
     expect(await spent("talk")).toEqual([{ amount: (LIMITS.talkMinutes + 1) * 3.5, story_id: null }]);
   });
+  it("uses the voice agents' own key when there is one", async () => {
+    const f = answering(() => Response.json({ url: "wss://calls.test/x", reference_id: "r1" })), sent = () => (f.mock.calls.at(-1)![1].headers as Record<string, string>)["X-API-Key"];
+    await ring(undefined, LIVE);
+    expect(sent()).toBe("key");
+    await ring(undefined, { ...LIVE, SARVAM_TALK_KEY: "talk key" });
+    expect(sent()).toBe("talk key");
+  });
   it("needs JSON and the bot check", async () => {
     expect((await call(TALK, { body: "{}", type: "application/json" })).json.error.code).toBe("check_needed");
     expect((await call(TALK, { body: "{}", type: "text/plain", cookie: (await visitor()).cookie })).status).toBe(400);

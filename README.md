@@ -101,6 +101,7 @@ in `wrangler.jsonc` turns it on. Without its keys the app refuses to start a sto
 | `ADMIN_EMAILS` | Google addresses, separated by commas, that may open `/admin` and `/review` without the token |
 | `SARVAM_PLANNER_ID` | The agent that writes reading plans, made once with `scripts/planner-agent.ts`. Without it the live site shows only plans already made |
 | `SARVAM_TALK_AGENT` | The voice agent people can talk to about a book: `organisation/workspace/agent/version` from Sarvam's dashboard. `node scripts/talk-agent.ts` prints the settings to make it with |
+| `SARVAM_TALK_KEY` | The key of Sarvam's Voice Agents, from Settings, API Key in its dashboard. Without it the app tries `SARVAM_API_KEY` |
 | `SARVAM_TALK_BOOKS` | The books in that agent's knowledge base, by id, separated by commas. Other books don't offer a conversation |
 | `SITE_URL` | The site's address, sent to Wikimedia so that it allows more lookups |
 

@@ -450,3 +450,4 @@ Live trial of Dictate (26 Dec 2026, approved: one recording on the live site, in
 - No feedback was sent, and neither the recording nor the text was stored.
 - Open: `SARVAM_API_KEY`, `ADMIN_TOKEN` and `TURNSTILE_SECRET` are saved on the Worker as plain variables, not secrets. The user was asked to change that and to
   replace the first two, which were shown in a work session.
+- Voice Agents has its own kind of key, so the app now takes `SARVAM_TALK_KEY` for calls. Not deployed yet. The agent is not connected to the live site yet.
