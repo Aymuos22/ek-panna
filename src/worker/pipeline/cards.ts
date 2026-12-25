@@ -3,7 +3,8 @@ import { LIMITS } from "../config.ts";
 import { Paused } from "./errors.ts";
 import type { RunUnit } from "./jobs.ts";
 import { findQuotes } from "../quotes.ts";
-import { type Bible, type Event, RULES, SCHEMA, type StoryContext, parse, quotedIn } from "./story.ts";
+import { quotedIn } from "./draft.ts";
+import { type Event, RULES, SCHEMA, type StoryContext, parse } from "./story.ts";
 import type { Studio } from "./studio.ts";
 
 export type DraftCard = { question: string; answer: string; reasoning: string; quote: string; eventIds: string[] };
@@ -29,21 +30,21 @@ export async function optional<T>(work: () => Promise<T>, otherwise: T): Promise
   try { return await work(); } catch (e) { if (e instanceof Paused) throw e; return otherwise; }
 }
 
-/** Keeps the cards that pass every check, and asks once more if too few do. */
-export async function makeCards(story: StoryContext, { bible, events }: { bible: Bible; events: Event[] }, { db, studio, run }: { db: D1Database; studio: Studio; run: RunUnit }): Promise<Flashcard[]> {
+/** Keeps the cards that pass every check, and asks once more if too few do. told: the scenes as they were written, each with a line from the book. */
+export async function makeCards(story: StoryContext, { told, events }: { told: Event[]; events: Event[] }, { db, studio, run }: { db: D1Database; studio: Studio; run: RunUnit }): Promise<Flashcard[]> {
   let problems: string[] = [];
   for (const round of [1, 2]) {
     const drafts = await run(`cards:${round}`, async () => parse<{ cards: DraftCard[] }>(await studio.llm({
       variant: story.variant,
       task: "cards", system: RULES, jsonSchema: SCHEMA.cards, maxTokens: 3_000,
-      prompt: `Write ${LIMITS.cardsPerStory} flashcards in language ${story.language} for someone who has just heard this story. Each question asks about a reading many readers would reach from these events. The answer gives that reading as one possible view, the reasoning explains it from the cited events, and 'quote' copies one supporting quote exactly. Name no critic, scholar or source. At most ${LIMITS.cardChars} characters per card.${problems.length ? `\nCorrect these problems: ${JSON.stringify(problems)}` : ""}\n\n${JSON.stringify(bible)}`,
+      prompt: `Write ${LIMITS.cardsPerStory} flashcards in language ${story.language} for someone who has just heard this story. Each question asks about a reading many readers would reach from these scenes. The answer gives that reading as one possible view, the reasoning explains it from the cited scenes, whose ids go in 'eventIds', and 'quote' copies one supporting quote exactly. Name no critic, scholar or source. At most ${LIMITS.cardChars} characters per card.${problems.length ? `\nCorrect these problems: ${JSON.stringify(problems)}` : ""}\n\n${JSON.stringify(told)}`,
     })).cards.slice(0, LIMITS.cardsPerStory));
     const failed = await run(`cardcheck:${round}`, async () => {
       const quotes = await findQuotes(db, story.storyId, drafts.flatMap(c => [c.quote, ...quotedIn([c.question, c.answer, c.reasoning].join("\n"))]));
       const found = drafts.flatMap((c, i) => checkCard(c, events, q => quotes.has(q)).map(problem => ({ card: i + 1, problem })));
       const r = parse<{ problems: { card: number; problem: string }[] }>(await studio.llm({
         task: "cardcheck", system: RULES, jsonSchema: SCHEMA.cardcheck, maxTokens: 2_000,
-        prompt: `List every card whose answer or reasoning the story bible does not support, by card number from 1. Return an empty list if there are none.\n\n${JSON.stringify({ bible, cards: drafts })}`,
+        prompt: `List every card whose answer or reasoning the scenes do not support, by card number from 1. Return an empty list if there are none.\n\n${JSON.stringify({ scenes: told, cards: drafts })}`,
       }));
       return [...found, ...r.problems];
     });

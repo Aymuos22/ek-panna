@@ -3,6 +3,7 @@
 ## Before the demo
 - [ ] The three books are finished: *Godaan* in Hindi, English and Bengali, *Devdas* in Bengali, *Pride and Prejudice* in English.
 - [ ] *Godaan* in Bengali was requested **from the demo phone**, and its notification has not been opened.
+- [ ] Its text was approved at `/review` after that request. Every live story waits there, so *Nirmala* will not finish by itself during the demo.
 - [ ] *Nirmala* has not been requested. At least ₹60 of the day's ₹100 and of the ₹500 total is left, and today's free pictures are not used up.
 - [ ] The phone has sound, "Do not disturb" is off, and the site has been opened once so that it is quick.
 - [ ] Backup: a screen recording of the whole demo.

@@ -289,10 +289,10 @@ describe("the whole journey in the real Workflow", () => {
     expect((await listRequests(env, me.id))[0]).toMatchObject({ status: "ready", title: "Nirmala", author: "Premchand" });
     const jobs = (await env.DB.prepare("SELECT stage, attempts FROM jobs WHERE story_id = ? AND attempts > 1").bind(id).all<{ stage: string }>()).results;
     expect(jobs.map(j => j.stage)).toEqual(["image:3"]); // only the picture that had to wait
-    const written = ["llm bible 1", "llm extract 2", "llm factcheck 1", "llm script 1"];
+    const written = ["llm bible 1", "llm cardcheck 1", "llm cards 1", "llm extract 2", "llm plan 1", "llm scene 5", "llm teaser 1"];
     expect(before).toEqual(["image 2", ...written]);
-    // Three more pictures, the cards and the narration. Nothing from before is asked for again.
-    expect(await calls()).toEqual(["image 5", "llm bible 1", "llm cardcheck 1", "llm cards 1", ...written.slice(1), "tts 6"]);
+    // Three more pictures and the narration. Nothing from before is asked for again.
+    expect(await calls()).toEqual(["image 5", ...written, "tts 6"]);
     const story = (await (await app.request(`/api/stories/${NIRMALA}/hi-IN`, {}, env)).json() as any).manifest;
     expect([story.parts.story.length, story.cards.length, story.narratorLabel]).toEqual([5, 3, "AI portrayal of Premchand"]);
   });

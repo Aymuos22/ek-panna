@@ -5,7 +5,8 @@ import * as sample from "../src/worker/fixtures/godaan.ts";
 import { LIMITS, estimateRun } from "../src/worker/config.ts";
 import { Fatal, Paused } from "../src/worker/pipeline/errors.ts";
 import { type RunUnit, unit } from "../src/worker/pipeline/jobs.ts";
-import { checkScript, makeStory } from "../src/worker/pipeline/story.ts";
+import { around, checkNarration, sceneRequest } from "../src/worker/pipeline/draft.ts";
+import { checkPlan, makeStory } from "../src/worker/pipeline/story.ts";
 import { createStudio } from "../src/worker/pipeline/studio.ts";
 import { appearsIn, assertComplete, chunk, extractText, subtitles } from "../src/worker/pipeline/text.ts";
 import { mockProviders } from "../src/worker/providers/mock.ts";
@@ -16,7 +17,7 @@ import { storyContext } from "../src/worker/stories.ts";
 import { runSeed } from "./setup.ts";
 
 const ID = "godaan-hi-IN";
-const text = cleanWikisource(html).text, inBook = (q: string) => appearsIn(text, q);
+const text = cleanWikisource(html).text;
 const events = sample.events.map((e, i) => ({ id: `e${i + 1}`, ...e }));
 
 function setup(change: (p: Providers) => void = () => {}, limits = {}) {
@@ -24,10 +25,10 @@ function setup(change: (p: Providers) => void = () => {}, limits = {}) {
   change(providers);
   const calls = { llm: vi.spyOn(providers.llm, "complete"), tts: vi.spyOn(providers.tts, "speak"), image: vi.spyOn(providers.images, "generate") };
   const files = new MemoryFileStore();
-  const go = async (wrap: (run: RunUnit) => RunUnit = r => r) => makeStory(await storyContext(env, ID), {
+  const go = async (wrap: (run: RunUnit) => RunUnit = r => r) => (await makeStory(await storyContext(env, ID), {
     db: env.DB, files, source: providers.source, run: wrap((stage, work) => unit(env.DB, ID, stage, work)),
     studio: createStudio({ db: env.DB, files, providers, mode: "mock", storyId: ID, limits }),
-  });
+  }))!;
   const count = () => calls.llm.mock.calls.length + calls.tts.mock.calls.length + calls.image.mock.calls.length;
   return { go, calls, count, files };
 }
@@ -60,16 +61,61 @@ describe("source text", () => {
   });
 });
 
-describe("script checks", () => {
-  const broken = (change: (s: typeof sample.script) => void) => { const s = structuredClone(sample.script); change(s); return checkScript(s, events, inBook).join(); };
-  it("passes the sample script, whose every citation is in the source", () => expect(checkScript(sample.script, events, inBook)).toEqual([]));
-  it("catches made-up citations and quotes", () => {
-    expect(broken(s => { s.scenes[0]!.eventIds = ["e999"]; })).toContain("unknown event");
-    expect(broken(s => { s.scenes[0]!.eventIds = []; })).toContain("cites nothing");
-    expect(broken(s => { s.scenes[0]!.narration = "होरी ने कहा, “मैं राजा बनूँगा आज”"; })).toContain("not in the source");
+describe("choosing the moments", () => {
+  const story = { original: "hi-IN", sample: false }, moment = (eventId: string, title = "गाय") => ({ eventId, title, visual: "a cow" });
+  const all = events.slice(0, 9).map(e => moment(e.id));
+  it("keeps the book's order, once each, and only events that exist", () => {
+    const plan = checkPlan({ title: "गोदान", moments: [...all].reverse().concat(moment("e3"), moment("e999")) }, events, story);
+    expect(plan.moments.map(m => m.eventId)).toEqual(all.map(m => m.eventId));
   });
-  it("enforces the 30-picture limit", () =>
-    expect(broken(s => { s.scenes = Array.from({ length: 31 }, () => s.scenes[0]!); })).toContain("More than 30"));
+  it("turns down a plan that is too thin or titled in another language", () => {
+    expect(() => checkPlan({ title: "गोदान", moments: all.slice(0, 4) }, events, story)).toThrow("only 4");
+    expect(() => checkPlan({ title: "गोदान", moments: [moment("e999")] }, events, story)).toThrow("no known event");
+    expect(() => checkPlan({ title: "The Cow Deal", moments: all }, events, story)).toThrow("wrong language");
+  });
+  it("never has more than twelve", () => expect(checkPlan({ title: "गोदान", moments: events.map(e => moment(e.id)) }, events, story).moments).toHaveLength(LIMITS.moments[1]!));
+});
+
+describe("the passage behind a scene", () => {
+  it("holds the quote and starts and ends between sentences", () => {
+    for (const passage of chunk(text, LIMITS.chunkChars)) for (const e of events) {
+      const found = around(passage, e.quote);
+      expect(found !== null).toBe(appearsIn(passage, e.quote));
+      if (!found) continue;
+      expect(appearsIn(found.text, e.quote), e.quote).toBe(true);
+      expect(found.text.length).toBeLessThanOrEqual(3_000);
+      expect(found.text.length).toBeGreaterThan(1_500);
+      const at = passage.indexOf(found.text);
+      if (at > 0) expect(passage.slice(0, at).trimEnd()).toMatch(/[।.!?"”’'\n]$|[^\n]*$/);
+      expect(found.text).toMatch(/[।.!?]["”’']?$|[^।]$/);
+      expect(found.before.length).toBeLessThanOrEqual(300);
+    }
+  });
+  it("stops short of the scenes next to it, unless too little would be left", () => {
+    const line = (n: number) => `यह वाक्य संख्या ${n} है और इसमें कुछ होता है।`, passage = Array.from({ length: 80 }, (_, i) => line(i)).join(" ");
+    const middle = around(passage, line(40), { earlier: line(20), later: line(60) })!;
+    expect(middle.text.startsWith(line(21)) && middle.text.endsWith(line(59))).toBe(true);
+    expect(middle.before.endsWith(line(20))).toBe(true);
+    expect(around(passage, line(40), { earlier: line(39), later: line(41) })!.text).toBe(around(passage, line(40))!.text);
+  });
+  it("is what the model is given, with the author as teller", () => {
+    const r = sceneRequest({ author: "Premchand", bookTitle: "Godaan", language: "hi-IN", variant: 0 }, { title: "गाय", passage: "PASSAGE", before: "", notes: [], people: ["होरी"], first: true, last: false });
+    expect(r.jsonSchema).toBeUndefined();
+    expect(r.prompt).toContain("<passage>\nPASSAGE\n</passage>");
+    expect(r.system).toMatch(/Devanagari script only[\s\S]*Premchand[\s\S]*not a person in the story/);
+  });
+});
+
+describe("scene checks", () => {
+  const passage = "होरी ने कहा -- राम-राम, भोला भाई! कहो क्या रंग-ढंग है।", fine = "होरी रास्ते में भोला से मिलता है और बड़े अपनेपन से उसका हाल पूछता है। भोला अपनी नई गायें लिए आ रहा है।";
+  const check = (s: string, limit = 500) => checkNarration(s, passage, "hi-IN", limit).join("; ");
+  it("passes plain retelling and exact quotes, whatever the punctuation", () => expect(check(`${fine} वह कहता है, “राम-राम भोला भाई, कहो क्या रंग-ढंग है”`)).toBe(""));
+  it("points out made-up quotes, foreign words, and length", () => {
+    expect(check(`${fine} वह कहता है, “मैं राजा बनूँगा”`)).toContain("not in the passage");
+    expect(check(`${fine} होरी said कुछ`)).toContain("Not in Hindi: said");
+    expect(check(fine, 50)).toContain("The limit is 50");
+    expect(check("होरी।")).toContain("Almost empty");
+  });
 });
 
 describe("pipeline", () => {
@@ -130,17 +176,20 @@ describe("pipeline", () => {
     const all = await Promise.allSettled([1, 2, 3, 4, 5].map(i => studio.image({ prompt: `p${i}`, width: 1, height: 1 })));
     expect(all.filter(r => r.status === "fulfilled")).toHaveLength(2);
   });
-  it("corrects a bad script once, and gives up if it stays bad", async () => {
-    const bad = JSON.stringify({ ...sample.script, scenes: sample.script.scenes.map(x => ({ ...x, eventIds: ["e999"] })) });
-    const badScripts = (times: number) => (p: Providers) => {
+  it("writes a faulty scene once more, keeps the better one, and leaves the rest to a person", async () => {
+    const faulty = (times: number) => (p: Providers) => {
       const real = p.llm.complete; let left = times;
-      p.llm.complete = async r => (r.task === "script" && left-- > 0 ? { text: bad, inputTokens: 1, outputTokens: 1 } : real(r));
+      p.llm.complete = async r => { const a = await real(r); return r.prompt.includes("Scene title: एक गाय की साध") && left-- > 0 ? { ...a, text: `${a.text} He said no.` } : a; };
     };
-    await expect(setup(badScripts(2)).go()).rejects.toThrow(/failed its fact-check/);
-    await env.DB.batch(["jobs", "provider_cache"].map(t => env.DB.prepare(`DELETE FROM ${t}`)));
-    const second = setup(badScripts(1));
-    await second.go();
-    expect(second.calls.llm.mock.calls.filter(([r]) => r.task === "script")[1]![0].prompt).toContain("Correct these problems");
+    const problems = async () => JSON.parse((await env.DB.prepare("SELECT draft FROM stories").first<string>("draft"))!).parts.story.map((x: any) => x.problems.length);
+    const once = setup(faulty(1));
+    await once.go();
+    expect(once.calls.llm.mock.calls.filter(([r]) => r.task === "scene")).toHaveLength(9);
+    expect(once.calls.llm.mock.calls.some(([r]) => r.prompt.includes("Write it again with this change: Not in Hindi: He, said, no"))).toBe(true);
+    expect(await problems()).toEqual(Array(8).fill(0));
+    await env.DB.batch([...["jobs", "provider_cache"].map(t => env.DB.prepare(`DELETE FROM ${t}`)), env.DB.prepare("UPDATE stories SET draft = NULL")]);
+    await setup(faulty(2)).go();
+    expect(await problems()).toEqual([0, 0, 0, 1, 0, 0, 0, 0]);
   });
   it("does not save a failed unit", async () => {
     let n = 0;

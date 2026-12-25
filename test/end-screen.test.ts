@@ -29,9 +29,9 @@ async function make(language: string, change: (p: Providers) => void = () => {})
   change(providers);
   await env.DB.prepare("INSERT INTO stories (id, book_id, language) VALUES (?, 'godaan', ?) ON CONFLICT DO NOTHING").bind(id, language).run();
   const story = await storyContext(env, id), run: RunUnit = (stage, work) => unit(env.DB, id, stage, work);
-  return (language === "hi-IN" ? makeStory : translateStory)(story, {
+  return (await (language === "hi-IN" ? makeStory : translateStory)(story, {
     db: env.DB, files, source: providers.source, run, studio: createStudio({ db: env.DB, files, providers, mode: "mock", storyId: id }),
-  });
+  }))!;
 }
 /** Changes what the model answers for one task. */
 const answering = (task: LlmRequest["task"], answer: (call: number) => unknown) => (p: Providers) => {

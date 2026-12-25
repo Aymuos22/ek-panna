@@ -35,7 +35,7 @@ flowchart TD
   F --> C{Out of copyright in India?<br/>Text complete and proofread?}
   C -- no --> N[A clear reason]
   C -- yes --> E[Extract events, each with an exact quote<br/>sarvam-105b]
-  E --> S[Story bible, then the script<br/>sarvam-105b]
+  E --> S[Choose the key moments, then<br/>write each from its passage<br/>sarvam-105b]
   S --> K{Every scene cites known events?<br/>Quotes in the book? Facts right?}
   K -- no, up to 3 tries --> S
   K -- yes --> I[Pictures<br/>FLUX.2 klein on Workers AI]
@@ -68,7 +68,10 @@ flowchart LR
 - **Nothing is overspent.** Every paid call is booked first against limits of ₹60 a story, ₹100 a day and ₹500 in all.
   When the free pictures for the day run out, the story waits for the next day.
 - **Nothing is made up.** The language model sees only the book's own text. Events must carry quotes that are found in
-  the book word for word, and scenes may only use those events.
+  the book word for word, and each scene is written from the passage around one of them.
+- **Nothing is recorded unread.** The model mixes up who did what, so a live story stops once its text is written. At
+  `/review` a person compares each scene with the book, corrects it, or asks for a rewrite, and then approves it. Only
+  then are the pictures and the voice made. Translations stop too.
 
 ## Content rules
 
@@ -89,14 +92,15 @@ in `wrangler.jsonc` turns it on. Without its keys the app refuses to start a sto
 | Secret | For |
 |---|---|
 | `SARVAM_API_KEY` | Script, translation and voice |
-| `ADMIN_TOKEN` | Starting stories and reading the report. Any long random text |
+| `ADMIN_TOKEN` | Starting stories, approving texts and reading the report. Any long random text |
 | `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET` | The bot check. Without them visitors can only play finished stories |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | Phone notifications. `npm run db:setup` makes a pair in `.dev.vars` |
 | `SITE_URL` | The site's address, sent to Wikimedia so that it allows more lookups |
 
 ```sh
 npm run generate -- godaan hi-IN         # shows the highest cost and starts nothing
-npm run generate -- godaan hi-IN --yes   # spends it
+npm run generate -- godaan hi-IN --yes   # writes the text, then waits for approval at /review
+npm run generate -- godaan hi-IN --fresh --review   # tries the approval page on the sample story, for free
 npm run narrator -- premchand            # draws the author from a public-domain portrait, for a person to approve
 ```
 

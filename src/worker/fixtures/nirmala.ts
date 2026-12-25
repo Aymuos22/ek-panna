@@ -1,6 +1,6 @@
 // SAMPLE DATA, written by hand from chapter 1 of Nirmala. Quotes are copied from the source text.
 import type { DraftCard } from "../pipeline/cards.ts";
-import type { Script } from "../pipeline/story.ts";
+import type { Script } from "./samples.ts";
 
 const EVENTS = {
   sisters: ["Udaybhanulal has two daughters, Nirmala and Krishna", "जिनमें बड़ी का नाम निर्मला; और छोटी का कृष्णा था"],

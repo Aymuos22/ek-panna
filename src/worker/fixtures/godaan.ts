@@ -1,6 +1,6 @@
 // SAMPLE DATA, written by hand from chapter 1 of Godaan. Quotes are copied from the source text.
 import type { DraftCard } from "../pipeline/cards.ts";
-import type { Script } from "../pipeline/story.ts";
+import type { Script } from "./samples.ts";
 
 const EVENTS = {
   start: ["Hori feeds the bullocks and speaks to his wife Dhania", "होरीराम ने दोनों बैलों को सानी-पानी देकर अपनी स्त्री धनिया से कहा"],

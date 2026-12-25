@@ -1,0 +1,47 @@
+import { type FormEvent, type ReactNode, useCallback, useEffect, useState } from "react";
+import type { Answer } from "./send.ts";
+import { Link, LoadError } from "./ui.tsx";
+
+/** The token stays in memory only, so closing or reloading the tab forgets it. */
+let token = "";
+const headers = () => (token ? { authorization: `Bearer ${token}` } : {}) as Record<string, string>;
+
+export async function adminSend<T>(method: "POST" | "PUT", url: string, body: unknown): Promise<Answer<T>> {
+  const r = await fetch(url, { method, headers: { ...headers(), "content-type": "application/json" }, body: JSON.stringify(body) }).catch(() => null);
+  if (!r) return { ok: false, code: "offline", message: "We couldn't reach the server. Your text is still here. Check your connection and try again." };
+  const json = await r.json().catch(() => null);
+  return r.ok ? { ok: true, data: json as T } : { ok: false, code: json?.error?.code ?? "internal", message: json?.error?.message ?? "Something went wrong on our side. Please try again." };
+}
+
+/** A page for the people who run the app: loads its data, and asks for the token if the server wants one. */
+export function AdminPage<T extends object>({ title, url, what, children }: { title: string; url: string; what: string; children: (data: T) => ReactNode }) {
+  const [typed, setTyped] = useState("");
+  const [state, setState] = useState<"loading" | "locked" | "wrong" | "missing" | "error" | T>("loading");
+  const load = useCallback(async () => {
+    setState("loading");
+    const r = await fetch(url, { headers: headers() }).catch(() => null);
+    if (r?.ok) return setState((await r.json()) as T);
+    // Without the right token the server says "not found" with no explanation. With it, a missing item is explained.
+    const known = r?.status === 404 && (await r.json().catch(() => null))?.error?.message !== undefined && r.headers.get("cache-control") === "no-store";
+    if (r?.status === 404 && !known) { const wrong = token !== ""; token = ""; return setState(wrong ? "wrong" : "locked"); }
+    setState(known ? "missing" : "error");
+  }, [url]);
+  useEffect(() => { void load(); }, [load]);
+  return (
+    <main className="mx-auto max-w-5xl px-5 pb-16">
+      <Link to="/" className="inline-flex min-h-11 items-center py-3 text-leaf underline underline-offset-2">All books</Link>
+      <h1 className="font-serif text-3xl font-semibold">{title}</h1>
+      {state === "loading" && <p role="status" className="mt-6">Loading {what}…</p>}
+      {state === "error" && <div className="mt-6"><LoadError what={what} retry={load} /></div>}
+      {state === "missing" && <p className="mt-6">There's nothing here to check. <Link to="/review" className="text-leaf underline underline-offset-2">See all texts</Link></p>}
+      {(state === "locked" || state === "wrong") && (
+        <form className="mt-6 max-w-sm" onSubmit={(e: FormEvent) => { e.preventDefault(); token = typed; void load(); }}>
+          <label>Admin token<input type="password" autoComplete="off" value={typed} onChange={e => setTyped(e.target.value)} className="mt-1 block h-12 w-full rounded border border-rule bg-white px-3" /></label>
+          {state === "wrong" && <p role="alert" className="mt-2">That token isn't right.</p>}
+          <button disabled={!typed} className="mt-4 min-h-12 cursor-pointer rounded bg-leaf px-6 text-white disabled:opacity-50">Open</button>
+        </form>
+      )}
+      {typeof state === "object" && children(state)}
+    </main>
+  );
+}

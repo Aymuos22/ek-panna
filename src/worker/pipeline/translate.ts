@@ -1,10 +1,11 @@
-import type { Flashcard, Part } from "../../shared/api.ts";
+import type { DraftScene, Flashcard, Manifest, Part } from "../../shared/api.ts";
 import { findLanguage, languageName } from "../../shared/languages.ts";
 import { LIMITS } from "../config.ts";
 import type { Gender } from "../voices.ts";
 import { optional } from "./cards.ts";
+import { checkNarration, saveDraft } from "./draft.ts";
 import { Fatal, Rejected } from "./errors.ts";
-import { type Deps, type Line, type StoryContext, publish } from "./story.ts";
+import { type Deps, type StoryContext, publish } from "./story.ts";
 import { chunk, letters } from "./text.ts";
 import type { Studio } from "./studio.ts";
 
@@ -42,10 +43,17 @@ async function translateText(studio: Studio, text: string, story: { from: string
   return pieces.join(" ");
 }
 
+/** A scene of the finished original. image is a key in file storage. */
+type Line = { title: string; narration: string; image: string };
 type Master = { title: string; parts: Record<Part, Line[]>; cards: Flashcard[] };
 
 /** Retells a finished story in another language. The script and the pictures are never made again. */
-export async function translateStory(story: StoryContext, deps: Deps) {
+export async function translateStory(story: StoryContext, deps: Deps): Promise<Manifest | null> {
+  if (!story.approved) await writeTranslation(story, deps);
+  return story.review && !story.approved ? null : publish(story, deps);
+}
+
+async function writeTranslation(story: StoryContext, deps: Deps) {
   const { db, run, studio } = deps, from = story.original;
   const master = await run("master", async (): Promise<Master> => {
     const id = `${story.bookId}-${from}`;
@@ -68,7 +76,7 @@ export async function translateStory(story: StoryContext, deps: Deps) {
     }
   };
   const [title] = await run("translate:title", () => translate("the title", [master.title]));
-  const parts: Record<Part, Line[]> = { story: [], teaser: [] };
+  const parts: Record<Part, DraftScene[]> = { story: [], teaser: [] };
   for (const part of ["story", "teaser"] as const) {
     for (const [i, line] of master.parts[part].entries()) {
       const [heading, narration] = await run(`translate:${part}:${i + 1}`, async () => {
@@ -76,7 +84,10 @@ export async function translateStory(story: StoryContext, deps: Deps) {
         if (texts[1]!.length > LIMITS.narrationCharsPerScene) throw new Fatal(`The translation of ${part} ${i + 1} is too long to narrate`);
         return texts;
       });
-      parts[part].push({ title: heading!, narration: narration!, image: line.image });
+      parts[part].push({
+        title: heading!, narration: narration!, visual: null, image: line.image, imageFromScene: null, source: line.narration, before: "", notes: [],
+        problems: checkNarration(narration!, null, story.language, LIMITS.narrationCharsPerScene),
+      });
     }
   }
   const cards: Flashcard[] = [];
@@ -87,5 +98,5 @@ export async function translateStory(story: StoryContext, deps: Deps) {
     }), null);
     if (card) cards.push(card);
   }
-  return publish(story, { title: title!, parts, cards }, deps);
+  await run("draft", () => saveDraft(db, story.storyId, { title: title!, originalTitle: master.title, setting: "", people: [], parts, cards }));
 }

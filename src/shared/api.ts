@@ -56,7 +56,7 @@ export type StoryLanguage = { language: string; state: StoryState; durationMs: n
 /** sample: made-up providers, so only the hand-written languages exist. */
 export type BookDetails = { book: Book; languages: StoryLanguage[]; sample: boolean };
 
-export type Step = "waiting" | "reading" | "writing" | "drawing" | "translating" | "cards" | "recording" | "finishing";
+export type Step = "waiting" | "reading" | "writing" | "checking" | "drawing" | "translating" | "cards" | "recording" | "finishing";
 export type Progress = {
   state: StoryState;
   /** Set while the original is being made first. */
@@ -69,6 +69,32 @@ export type Progress = {
   /** Whether this visitor may start it, or start it again. */
   canStart: boolean;
 };
+
+/** A scene as text, before it is drawn and recorded. */
+export type DraftScene = {
+  title: string; narration: string;
+  /** What the picture shows, in English. null when the picture exists already. */
+  visual: string | null;
+  /** Key of a finished picture, or the scene whose picture is used, counting from 1. */
+  image: string | null; imageFromScene: number | null;
+  /** The text it was written from: the book's, or for a translation the original's. */
+  source: string; before: string; notes: string[];
+  problems: string[];
+};
+export type Draft = { title: string; originalTitle: string | null;
+  /** For the pictures and for rewriting. */
+  setting: string; people: string[];
+  parts: Record<Part, DraftScene[]>; cards: Flashcard[] };
+export type ReviewState = "waiting" | "approved";
+export type ReviewItem = { id: string; bookId: string; book: string; language: string; state: ReviewState };
+/** voiceInr: what recording this text costs at most. canRewrite: only text written from the book, not translations. */
+export type Review = ReviewItem & { author: string; version: number; draft: Draft; original: string; canRewrite: boolean; chars: number; maxChars: number; voiceInr: number; blockers: string[]; sample: boolean };
+/** One change to a draft. */
+export type DraftChange =
+  | { title: string }
+  | { part: Part; position: number; title: string; narration: string; visual?: string }
+  | { card: number; remove: true }
+  | { card: number; question: string; answer: string; reasoning: string; quoteTranslated?: string };
 
 /** Every answer is optional, but at least one is given. */
 export type Feedback = { stars: number | null; wantsToRead: "yes" | "maybe" | "no" | null; comment: string | null };

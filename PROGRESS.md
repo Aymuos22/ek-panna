@@ -223,12 +223,25 @@ Fixed in the app:
 - Blank lines until `max_tokens`: one-line JSON asked for, stop sequences on blank lines.
 - Broken or unusable answers were cached, so every retry got the same one. Now saved only after passing their check.
 - The reading prompt copied paragraphs. Now one short sentence and a 5 to 12 word quote.
-Open, must be solved before any book is made:
-- The script is poor. Written from one-line event notes, it speaks as the hero instead of the author, repeats looks and clothes, puts
-  picture notes in the narration, and reversed the chapter's outcome. The fact-check passed it, because it compares with the notes, not the book.
-- Tried in `spikes/scenes.ts`: scenes written straight from the passage are far better, in the author's voice. But every variant still
-  mixed up who said or did something somewhere, more so when squeezed short. Thinking "low" needs 7,000 to 9,000 tokens (about ₹0.20) and still slipped.
-  Do not pass earlier narration: the model copies it. sarvam-105b without thinking is no use as a fact-checker of prose (it invents faults).
-- Scene titles came out in English.
+Findings that changed the design:
+- The first script was poor. Written from one-line event notes, it spoke as the hero instead of the author, repeated looks and
+  clothes, and reversed the chapter's outcome. The model's fact-check passed it, because it compared the script with the notes.
+- Scenes written straight from the passage were far better. But every variant still mixed up who said or did something somewhere,
+  more so when squeezed short. Thinking "low" needs 7,000 to 9,000 tokens (about ₹0.20) and still slipped.
+- Given earlier narration, the model copies it. As a fact-checker of prose it invents faults.
+
+### Built since then (sample mode, nothing spent)
+- Writing: the plan picks 8 to 12 key moments; each scene is written from up to 3,000 characters of the book around its quote, kept
+  apart from the scenes next to it; the teaser from the opening scenes only. Code checks quotes, script and length. The
+  model's fact-check of the script is gone.
+- Approval: the text is saved as a draft and the run ends. `/review` shows each scene beside its passage, with edit, rewrite and
+  approve. Always on for live stories and translations; in sample mode with `--review`. Migration 0008.
+- Decision: a story a visitor asks for on the live site also waits for approval, so a live request cannot finish by itself in the demo.
+- Verified: 203 tests; every action on the page in a real browser at 375 px; axe-core finds nothing; live build passes.
+
+Open:
+- The new writing steps have run only on the sample answers. Next: the Hindi text of Godaan, live, for a person to review.
+- The story bible has not been tried on a whole novel (several hundred events in one prompt).
 - mayura `classic-colloquial` to Bengali mixes in English words and changes names (Hori to Hari). `formal` was clean but for one
-  letter-mixed name and one mistranslation. sarvam-105b as translator renamed the hero.
+  letter-mixed name and one mistranslation. The app still asks for classic first. Decide when Bengali is made.
+- `spikes/chapter.ts` stops after writing; it predates approval but still runs the app's own steps.

@@ -6,7 +6,7 @@ import { type RunUnit, unit } from "./pipeline/jobs.ts";
 import { makeStory } from "./pipeline/story.ts";
 import { translateStory } from "./pipeline/translate.ts";
 import { notifyRequesters, pushWaiting } from "./notify.ts";
-import { handOver, pipelineDeps, releaseWaiting, storyContext } from "./stories.ts";
+import { handOver, pipelineDeps, releaseWaiting, storyContext, waitForApproval } from "./stories.ts";
 
 const RETRY = { retries: { limit: 4, delay: "10 seconds", backoff: "exponential" }, timeout: "5 minutes" } as const;
 
@@ -44,7 +44,8 @@ export class StoryWorkflow extends WorkflowEntrypoint<Env, { storyId: string }> 
       for (let i = 1; await step.do(`push ${i}`, RETRY, () => pushWaiting(this.env, storyId)); i++);
     };
     try {
-      await (isOriginal ? makeStory : translateStory)(story, { ...pipelineDeps(this.env, storyId), run });
+      const made = await (isOriginal ? makeStory : translateStory)(story, { ...pipelineDeps(this.env, storyId), run });
+      if (!made) return void (await step.do("wait for approval", RETRY, async () => { await waitForApproval(this.env, storyId, event.instanceId); }));
     } catch (e) {
       if (e instanceof HandOver) return void (await step.do("hand over", RETRY, () => handOver(this.env, storyId, event.instanceId)));
       await step.do("mark failed", async () => {

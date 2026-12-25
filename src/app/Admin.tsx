@@ -1,33 +1,13 @@
-import { type FormEvent, useEffect, useState } from "react";
 import type { AdminReport } from "../shared/api.ts";
 import { languageName } from "../shared/languages.ts";
-import { Link, LoadError } from "./ui.tsx";
+import { AdminPage } from "./AdminPage.tsx";
+import { Link } from "./ui.tsx";
 
-/** The token stays in this page's memory only, so closing the tab forgets it. */
 export function Admin() {
-  const [token, setToken] = useState("");
-  const [state, setState] = useState<"loading" | "locked" | "wrong" | "error" | AdminReport>("loading");
-  const load = async (key: string) => {
-    setState("loading");
-    const r = await fetch("/api/admin/report", { headers: key ? { authorization: `Bearer ${key}` } : {} }).catch(() => null);
-    setState(r?.ok ? ((await r.json()) as AdminReport) : r?.status === 404 ? (key ? "wrong" : "locked") : "error");
-  };
-  useEffect(() => { void load(""); }, []);
   return (
-    <main className="mx-auto max-w-5xl px-5 pb-16">
-      <Link to="/" className="inline-flex min-h-11 items-center py-3 text-leaf underline underline-offset-2">All books</Link>
-      <h1 className="font-serif text-3xl font-semibold">Feedback and clicks</h1>
-      {state === "loading" && <p role="status" className="mt-6">Loading the report…</p>}
-      {state === "error" && <div className="mt-6"><LoadError what="the report" retry={() => load(token)} /></div>}
-      {(state === "locked" || state === "wrong") && (
-        <form className="mt-6 max-w-sm" onSubmit={(e: FormEvent) => { e.preventDefault(); void load(token); }}>
-          <label>Admin token<input type="password" autoComplete="off" value={token} onChange={e => setToken(e.target.value)} className="mt-1 block h-12 w-full rounded border border-rule bg-white px-3" /></label>
-          {state === "wrong" && <p role="alert" className="mt-2">That token isn't right.</p>}
-          <button disabled={!token} className="mt-4 min-h-12 cursor-pointer rounded bg-leaf px-6 text-white disabled:opacity-50">Open the report</button>
-        </form>
-      )}
-      {typeof state === "object" && <Report {...state} />}
-    </main>
+    <AdminPage<AdminReport> title="Feedback and clicks" url="/api/admin/report" what="the report">
+      {report => <><Link to="/review" className="mt-4 inline-flex min-h-11 items-center text-leaf underline underline-offset-2">Texts to approve</Link><Report {...report} /></>}
+    </AdminPage>
   );
 }
 

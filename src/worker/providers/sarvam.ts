@@ -10,13 +10,13 @@ type Fetch = (url: string, init: RequestInit) => Promise<Response>;
  * that wants to think while held to JSON answers with blank templates.
  */
 const EFFORT = "none";
-const TEMPERATURE: Record<LlmRequest["task"], number> = { extract: 0.2, bible: 0.3, script: 0.7, factcheck: 0.2, cards: 0.6, cardcheck: 0.2 };
+const TEMPERATURE: Record<LlmRequest["task"], number> = { extract: 0.2, bible: 0.3, plan: 0.3, scene: 0.5, teaser: 0.6, cards: 0.6, cardcheck: 0.2 };
 
 /**
  * Seen in the first live trial: inside JSON the model can write blank lines until maxTokens, all of it billed.
  * Asking for one line with the keys spelled out makes that rare, and the stop sequences make it cheap.
  */
-const oneLine = (schema: LlmRequest["jsonSchema"]) =>
+const oneLine = (schema: object) =>
   `Answer with one JSON object on a single line, with no line breaks or spaces between its parts. Its keys, in this order: ${Object.keys((schema as { properties?: object }).properties ?? {}).join(", ")}.`;
 const BLANK_LINES = ["\n\n", "\n \n", "\n  \n"];
 const isJson = (text: string) => { try { JSON.parse(text); return true; } catch { return false; } };
@@ -39,13 +39,13 @@ export function sarvam(key: string, fetcher: Fetch = (u, i) => fetch(u, i)): Pic
     llm: {
       async complete({ task, system, prompt, jsonSchema, maxTokens }) {
         const r = await post("/v2/chat/completions", {
-          model: "sarvam-105b", reasoning_effort: EFFORT, temperature: TEMPERATURE[task], max_tokens: maxTokens, stop: BLANK_LINES,
-          messages: [{ role: "system", content: `${system} ${oneLine(jsonSchema)}` }, { role: "user", content: prompt }],
-          response_format: { type: "json_schema", json_schema: { name: task, strict: true, schema: jsonSchema } },
+          model: "sarvam-105b", reasoning_effort: EFFORT, temperature: TEMPERATURE[task], max_tokens: maxTokens,
+          messages: [{ role: "system", content: jsonSchema ? `${system} ${oneLine(jsonSchema)}` : system }, { role: "user", content: prompt }],
+          ...(jsonSchema && { stop: BLANK_LINES, response_format: { type: "json_schema", json_schema: { name: task, strict: true, schema: jsonSchema } } }),
         });
         const j = await r.json<{ choices: { finish_reason: string; message: { content: string | null } }[]; usage: { prompt_tokens: number; completion_tokens: number } }>();
         const { finish_reason, message } = j.choices[0]!;
-        return { text: message.content ?? "", inputTokens: j.usage.prompt_tokens, outputTokens: j.usage.completion_tokens, finished: finish_reason === "stop" && isJson(message.content ?? "") }; // a broken answer must not be cached
+        return { text: message.content ?? "", inputTokens: j.usage.prompt_tokens, outputTokens: j.usage.completion_tokens, finished: finish_reason === "stop" && (jsonSchema ? isJson(message.content ?? "") : !!message.content?.trim()) }; // a broken answer must not be cached
       },
     },
     translator: {

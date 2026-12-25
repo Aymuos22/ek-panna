@@ -85,7 +85,7 @@ export async function requestStory(env: Env, user: string, bookId: string, langu
 }
 
 const STATUS: Record<string, RequestStatus> = {
-  waiting: "queued", reading: "checking", writing: "writing", cards: "writing", translating: "writing", drawing: "illustrating", recording: "narrating", finishing: "narrating",
+  waiting: "queued", reading: "checking", checking: "checking", writing: "writing", cards: "writing", translating: "writing", drawing: "illustrating", recording: "narrating", finishing: "narrating",
 };
 export async function listRequests(env: Env, user: string): Promise<BookRequest[]> {
   const { results } = await env.DB.prepare(`SELECT r.id, r.book_id AS bookId, b.title, a.name AS author, r.language, r.status, r.created_at AS at

@@ -20,15 +20,16 @@ export function pipelineDeps(env: Env, storyId: string) {
 }
 
 export async function storyContext(env: Env, storyId: string): Promise<StoryContext> {
-  const r = await env.DB.prepare(`SELECT s.book_id, s.language, s.variant, b.title, b.original_language, a.name, a.name_native, a.voice, a.narrator_gender
+  const r = await env.DB.prepare(`SELECT s.book_id, s.language, s.variant, s.review, b.title, b.original_language, a.name, a.name_native, a.voice, a.narrator_gender
     FROM stories s JOIN books b ON b.id = s.book_id JOIN authors a ON a.id = b.author_id WHERE s.id = ?`)
-    .bind(storyId).first<{ book_id: string; language: string; variant: number; title: string; original_language: string; name: string; name_native: string | null; voice: string | null; narrator_gender: Gender | null }>();
+    .bind(storyId).first<{ book_id: string; language: string; variant: number; review: Review; title: string; original_language: string; name: string; name_native: string | null; voice: string | null; narrator_gender: Gender | null }>();
   if (!r) throw new Error(`No story ${storyId}`);
   const language = findLanguage(r.language), original = originalStoryLanguage(r.original_language);
   if (!language || !r.narrator_gender) throw new Error(`No voice chosen for ${r.name} in ${r.language}`);
   return {
     storyId, bookId: r.book_id, language: r.language, original, bookTitle: r.title, author: r.name, authorNative: r.name_native,
     gender: r.narrator_gender, voice: (r.language === original && r.voice) || VOICES[language.code][r.narrator_gender], sample: isSample(env), variant: r.variant,
+    review: !isSample(env) || r.review !== null, approved: r.review === "approved",
   };
 }
 
@@ -72,8 +73,9 @@ async function isAlive(env: Env, storyId: string, runId: string | null) {
   return active !== null;
 }
 
-type Row = { status: "pending" | "generating" | "ready" | "failed"; run_id: string | null };
-const readRow = (env: Env, id: string) => env.DB.prepare("SELECT status, run_id FROM stories WHERE id = ?").bind(id).first<Row>();
+type Review = "wanted" | "waiting" | "approved" | null;
+type Row = { status: "pending" | "generating" | "ready" | "failed"; run_id: string | null; review: Review };
+const readRow = (env: Env, id: string) => env.DB.prepare("SELECT status, run_id, review FROM stories WHERE id = ?").bind(id).first<Row>();
 const setStatus = (env: Env, id: string, status: Row["status"]) => env.DB.prepare("UPDATE stories SET status = ? WHERE id = ?").bind(status, id).run();
 
 /** Carries on in a new run. Only the run that still owns the story may do this, and doing it twice is harmless. */
@@ -86,9 +88,13 @@ export async function handOver(env: Env, id: string, from: string) {
   }
 }
 
-/** Has the bible and script written again, and everything that follows from them. What was read from the book stays. */
+/** The text is written. The run ends here, and approving the text starts a new one. */
+export const waitForApproval = (env: Env, id: string, runId: string) =>
+  env.DB.prepare("UPDATE stories SET status = 'pending', review = 'waiting' WHERE id = ? AND run_id = ?").bind(id, runId).run();
+
+/** Has the text written again, and everything that follows from it. What was read from the book stays. */
 const writeAfresh = (env: Env, id: string) => env.DB.batch([
-  env.DB.prepare("UPDATE stories SET variant = variant + 1 WHERE id = ?").bind(id),
+  env.DB.prepare("UPDATE stories SET variant = variant + 1, draft = NULL, review = NULL WHERE id = ?").bind(id),
   env.DB.prepare("DELETE FROM jobs WHERE story_id = ? AND stage NOT IN ('source') AND stage NOT LIKE 'ingest:%' AND stage NOT LIKE 'extract:%'").bind(id),
 ]);
 const forgetUnits = (env: Env, id: string) => env.DB.prepare("DELETE FROM jobs WHERE story_id = ?").bind(id).run();
@@ -98,14 +104,16 @@ const forgetUnits = (env: Env, id: string) => env.DB.prepare("DELETE FROM jobs W
  * A translation whose original isn't finished waits as "pending", and the original's run starts it at the end.
  * rerun forgets finished units; provider results still come from the cache.
  * takeover replaces a run even if it looks alive. That is safe because finished units are saved.
+ * review makes a sample story stop for approval too. An approved text is kept unless fresh asks for a new one.
  */
-export async function startStory(env: Env, bookId: string, language: string, { rerun = false, takeover = false, fresh = false } = {}): Promise<{ id: string; state: "ready" | "running" | "waiting" | "started" }> {
+export async function startStory(env: Env, bookId: string, language: string, { rerun = false, takeover = false, fresh = false, review = false } = {}): Promise<{ id: string; state: "ready" | "running" | "waiting" | "review" | "started" }> {
   const book = await requireRights(env, bookId), original = originalStoryLanguage(book.originalLanguage);
   if (!findLanguage(language)) throw new Fatal("We don't offer that language.");
   const id = storyId(bookId, language);
   await env.DB.prepare("INSERT INTO stories (id, book_id, language) VALUES (?, ?, ?) ON CONFLICT DO NOTHING").bind(id, bookId, language).run();
   const story = (await readRow(env, id))!;
   if (story.status === "ready" && !rerun && !fresh) return { id, state: "ready" };
+  if (story.review === "waiting" && !fresh) return { id, state: "review" };
   if (!takeover && story.status === "generating" && await isAlive(env, id, story.run_id)) return { id, state: "running" };
 
   if (language !== original && (await readRow(env, storyId(bookId, original)))?.status !== "ready") {
@@ -122,6 +130,7 @@ export async function startStory(env: Env, bookId: string, language: string, { r
   if (!claimed) return { id, state: "running" };
   if (rerun) await forgetUnits(env, id);
   if (fresh) await writeAfresh(env, id);
+  if (review) await env.DB.prepare("UPDATE stories SET review = 'wanted' WHERE id = ? AND review IS NULL").bind(id).run();
   if (story.run_id) await env.STORY.get(story.run_id).then(run => run.terminate()).catch(() => {}); // already over
   try {
     await env.STORY.create({ id: runId, params: { storyId: id } });
@@ -144,12 +153,12 @@ export async function releaseWaiting(env: Env, bookId: string, original: string,
 
 /** Everything about a run, for the admin. */
 export async function runDetails(env: Env, id: string) {
-  const story = await env.DB.prepare("SELECT status FROM stories WHERE id = ?").bind(id).first<{ status: string }>();
+  const story = await env.DB.prepare("SELECT status, review FROM stories WHERE id = ?").bind(id).first<{ status: string; review: Review }>();
   if (!story) return null;
   const { results: jobs } = await env.DB.prepare("SELECT stage, status, attempts, error, resume_after AS resumeAfter FROM jobs WHERE story_id = ? ORDER BY rowid").bind(id).all();
   const spend = await env.DB.prepare(`SELECT count(*) AS calls, coalesce(sum(iif(unit = 'inr', amount, 0)), 0) AS inr,
     coalesce(sum(iif(unit = 'neurons', amount, 0)), 0) AS neurons FROM usage WHERE story_id = ?`).bind(id).first();
-  return { status: story.status, jobs, spend };
+  return { status: story.status, review: story.review, jobs, spend };
 }
 
 /**
@@ -177,8 +186,8 @@ export async function storyLanguages(env: Env, bookId: string): Promise<StoryLan
 }
 
 const STEPS: [string, Step][] = [
-  ["source", "reading"], ["ingest", "reading"], ["extract", "reading"], ["bible", "writing"], ["script", "writing"], ["factcheck", "writing"],
-  ["image", "drawing"], ["cards", "cards"], ["cardcheck", "cards"], ["master", "translating"], ["translate", "translating"], ["audio", "recording"], ["manifest", "finishing"],
+  ["source", "reading"], ["ingest", "reading"], ["extract", "reading"], ["bible", "writing"], ["plan", "writing"], ["scene", "writing"], ["teaser", "writing"], ["draft", "writing"],
+  ["text", "drawing"], ["image", "drawing"], ["cards", "cards"], ["cardcheck", "cards"], ["master", "translating"], ["translate", "translating"], ["audio", "recording"], ["manifest", "finishing"],
 ];
 type Job = { stage: string; status: string; resume_after: string | null; n: number | null; fresh: number };
 
@@ -187,16 +196,19 @@ function measure(jobs: Job[], translation: boolean): { step: Step; percent: numb
   const kind = (j: Job) => j.stage.split(":")[0]!;
   const last = (k: string) => jobs.findLast(j => kind(j) === k && j.status === "done")?.n ?? null;
   const done = jobs.filter(j => j.status === "done").length;
-  const scenes = last(translation ? "master" : "script");
+  const scenes = last(translation ? "master" : "plan");
   let total: number;
-  if (translation) total = 3 + 2 * (scenes ?? 32);
+  if (translation) total = 5 + 2 * (scenes ?? 20); // master, title, draft, text, manifest
   else {
     const pages = last("source") ?? 1, chunks = jobs.reduce((n, j) => n + (kind(j) === "ingest" ? j.n ?? 0 : 0), 0);
     const pairs = (...kinds: string[]) => Math.max(2, jobs.filter(j => kinds.includes(kind(j))).length); // write and check
-    total = 1 + pages + Math.max(chunks, pages) + 1 + pairs("script", "factcheck") + pairs("cards", "cardcheck") + 2 * (scenes ?? 32) + 1; // pictures plus narration
+    total = 1 + pages + Math.max(chunks, pages) + pairs("cards", "cardcheck") + 6 + 3 * (scenes ?? 14); // bible, plan, teaser, draft, text, manifest; then text, picture and narration of each scene
   }
   const current = jobs.at(-1);
-  return { step: STEPS.find(([k]) => current && kind(current) === k)?.[1] ?? "waiting", percent: Math.min(99, Math.round((100 * done) / total)) };
+  const shown = STEPS.find(([k]) => current && kind(current) === k)?.[1] ?? "waiting";
+  // A translation has its pictures already and is not written, only carried over.
+  const step = !translation ? shown : shown === "writing" ? "translating" : shown === "drawing" ? "recording" : shown;
+  return { step, percent: Math.min(99, Math.round((100 * done) / total)) };
 }
 
 /** What a visitor sees while a story is made. Internal errors stay out of it. */
@@ -217,7 +229,7 @@ export async function progress(env: Env, bookId: string, language: string): Prom
       WHEN output IS NULL THEN NULL
       WHEN stage = 'source' THEN json_array_length(output)
       WHEN stage LIKE 'ingest:%' THEN json_extract(output, '$.passages')
-      WHEN stage LIKE 'script:%' THEN json_array_length(output, '$.scenes') + json_array_length(output, '$.teaser') / 2.0
+      WHEN stage = 'plan' THEN json_array_length(output, '$.moments') + 1
       WHEN stage = 'master' THEN json_array_length(output, '$.parts.story') + json_array_length(output, '$.parts.teaser') + json_array_length(output, '$.cards') * 0.5
     END AS n, updated_at > strftime('%Y-%m-%dT%H:%M:%SZ', 'now', '-30 seconds') AS fresh FROM jobs WHERE story_id = ? ORDER BY rowid`).bind(id).all<Job>();
   const shown = { ...base, original: waiting ? original : null, ...measure(jobs, !waiting && language !== original) };
@@ -229,6 +241,7 @@ export async function progress(env: Env, bookId: string, language: string): Prom
       : stopped?.status === "paused" ? "It reached its spending limit." : "Something went wrong while making it.";
     return { ...shown, state, reason };
   }
+  if (active?.review === "waiting") return { ...shown, state, step: "checking" };
   // The original has just finished and is about to start this translation.
   const handingOver = waiting && active?.status === "ready" && jobs.some(j => j.fresh);
   if (!handingOver && !(await isAlive(env, id, active?.run_id ?? null))) return { ...shown, state: "failed", reason: "It stopped partway. The finished parts are saved." };

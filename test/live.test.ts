@@ -16,7 +16,7 @@ import { MemoryFileStore } from "../src/worker/storage.ts";
 import { runSeed } from "./setup.ts";
 
 // No test here reaches the network: every answer is shaped like the ones in Sarvam's and Cloudflare's docs.
-const ask: LlmRequest = { task: "script", system: "rules", prompt: "पाठ", jsonSchema: { type: "object" }, maxTokens: 1_000, variant: 3 };
+const ask: LlmRequest = { task: "plan", system: "rules", prompt: "पाठ", jsonSchema: { type: "object" }, maxTokens: 1_000, variant: 3 };
 const reply = (content: string | null, finish_reason = "stop") => Response.json({ choices: [{ finish_reason, message: { content } }], usage: { prompt_tokens: 1_000, completion_tokens: 200 } });
 const failure = (status: number, code = "x") => Response.json({ error: { code, message: "why" } }, { status });
 const answering = (...answers: (() => Response)[]) => vi.fn(async (_url: string, _init: RequestInit) => (answers.length > 1 ? answers.shift()! : answers[0]!)());
@@ -46,10 +46,18 @@ describe("Sarvam", () => {
     expect(await sarvam("key", f).llm.complete(ask)).toEqual({ text: '{"a":1}', inputTokens: 1_000, outputTokens: 200, finished: true });
     const { url, headers, body } = sent(f);
     expect([url, headers["api-subscription-key"], body.model, body.max_tokens]).toEqual(["https://api.sarvam.ai/v2/chat/completions", "key", "sarvam-105b", 1_000]);
-    expect(body.response_format).toEqual({ type: "json_schema", json_schema: { name: "script", strict: true, schema: ask.jsonSchema } });
+    expect(body.response_format).toEqual({ type: "json_schema", json_schema: { name: "plan", strict: true, schema: ask.jsonSchema } });
     expect(body.reasoning_effort).toBe("none"); // null would leave thinking on
     expect(body.stop).toContain("\n  \n");
     expect(body.messages[0].content).toContain("on a single line");
+  });
+  it("asks for plain text when no shape is given", async () => {
+    const f = answering(() => reply("होरी चला।\n\nधनिया देखती रही।"), () => reply("आधा", "length"));
+    const { jsonSchema: _, ...plain } = ask, llm = sarvam("key", f).llm;
+    expect(await llm.complete(plain)).toMatchObject({ text: "होरी चला।\n\nधनिया देखती रही।", finished: true });
+    const { body } = sent(f);
+    expect([body.response_format, body.stop, body.messages[0].content, body.reasoning_effort]).toEqual([undefined, undefined, "rules", "none"]);
+    expect((await llm.complete(plain)).finished).toBe(false);
   });
   it("pays for JSON that broke off but never saves it, so the next try asks again", async () => {
     const f = answering(() => reply('{"a":[1]'), () => reply('{"a":[1]}'));
@@ -179,7 +187,7 @@ describe("a whole novel", () => {
     await startStory(env, "godaan", "hi-IN", { fresh: true }); await ready();
     const after = await calls();
     expect(after["llm extract"]).toBe(before["llm extract"]);
-    expect([after["llm bible"], after["llm script"]]).toEqual([2, 2]);
+    expect([after["llm bible"], after["llm plan"], after["llm scene"], after["llm teaser"]]).toEqual([2, 2, 16, 2]);
   }, 20_000);
 });
 

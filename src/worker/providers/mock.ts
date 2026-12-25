@@ -28,6 +28,14 @@ function hum(text: string): { data: Uint8Array; durationMs: number } {
 }
 
 const TEXTS: Record<string, string> = { godaan: godaanHtml, [NIRMALA]: nirmalaHtml };
+/** The hand-written text for a scene or teaser. A rewrite gets one more sentence, so that a change can be seen. */
+function tell({ task, prompt }: LlmRequest): string {
+  const all = [godaan, nirmala].map(b => b.script);
+  const text = task === "teaser" ? all.find(b => prompt.includes(b.scenes[0]!.narration))?.teaser[0]!.narration
+    : all.flatMap(b => b.scenes).find(x => prompt.includes(`Scene title: ${x.title}`))?.narration;
+  if (!text) throw new Fatal("No sample text for this scene");
+  return prompt.includes("Write it again with this change") ? `${text} यह नमूने का बदला हुआ रूप है।` : text;
+}
 function answer({ task, prompt }: LlmRequest): unknown {
   const words = prompt.replace(/\s+/g, " ");
   // The prompt itself shows which sample book it is about: the passage has the quotes, later steps have the events.
@@ -35,9 +43,9 @@ function answer({ task, prompt }: LlmRequest): unknown {
   switch (task) {
     case "extract": return { events: story.events.filter(e => words.includes(e.quote.normalize("NFC"))), characters: story.characters };
     case "bible": return story.bible;
-    case "script": return story.script;
+    case "plan": return { title: story.script.title, moments: story.script.scenes.map(x => ({ eventId: x.eventIds[0], title: x.title, visual: x.visual })) };
     case "cards": return { cards: story.cards };
-    case "factcheck": case "cardcheck": return { problems: [] };
+    case "cardcheck": return { problems: [] };
   }
 }
 
@@ -49,7 +57,7 @@ export function mockProviders(delayMs = 0): Providers {
     llm: {
       async complete(request) {
         await wait();
-        const text = JSON.stringify(answer(request));
+        const text = request.jsonSchema ? JSON.stringify(answer(request)) : tell(request);
         return { text, inputTokens: Math.ceil(request.prompt.length / 3), outputTokens: Math.ceil(text.length / 3) };
       },
     },

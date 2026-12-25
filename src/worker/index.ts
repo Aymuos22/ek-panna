@@ -6,12 +6,13 @@ import type { ApiError, BookDetails, Config, Health } from "../shared/api.ts";
 import { findBook, listBooks } from "./books.ts";
 import { isTarget, parseFeedback, readFeedback, report, saveClick, saveFeedback } from "./feedback.ts";
 import { createProviders } from "./providers/index.ts";
-import { Fatal, Paused } from "./pipeline/errors.ts";
+import { Fatal, NotCharged, Paused } from "./pipeline/errors.ts";
 import { estimate, isSample, progress, readManifest, runDetails, startStory, storyId, storyLanguages } from "./stories.ts";
 import { isHuman, passesTurnstile, rememberHuman, turnstileKeys } from "./human.ts";
 import { listNotifications, markRead, parseSubscription, pushKeys, saveSubscription } from "./notify.ts";
 import { type Outcome, findCandidates, listRequests, requestBook, requestStory } from "./requests.ts";
 import { FRAMES, type Frame, drawFrame, frameCost, useNarrator } from "./narrators.ts";
+import { approve, changeDraft, listReviews, readReview, rewrite } from "./reviews.ts";
 import { KvFileStore } from "./storage.ts";
 
 export { StoryWorkflow } from "./workflow.ts";
@@ -171,7 +172,7 @@ app.post("/admin/stories/:book/:language", async c => {
   try {
     const cost = await estimate(c.env, book, language), providerMode = c.env.PROVIDER_MODE ?? "mock";
     if (c.req.query("confirm") !== "yes") return c.json({ providerMode, estimate: cost });
-    return c.json({ providerMode, estimate: cost, ...(await startStory(c.env, book, language, { rerun: c.req.query("rerun") === "yes", takeover: c.req.query("takeover") === "yes", fresh: c.req.query("fresh") === "yes" })) }, 202);
+    return c.json({ providerMode, estimate: cost, ...(await startStory(c.env, book, language, { rerun: c.req.query("rerun") === "yes", takeover: c.req.query("takeover") === "yes", fresh: c.req.query("fresh") === "yes", review: c.req.query("review") === "yes" })) }, 202);
   } catch (e) {
     if (e instanceof Fatal) return c.json(error("cannot_generate", e.message), 422);
     throw e;
@@ -196,6 +197,25 @@ app.put("/admin/narrators/:author", small, async c => {
     throw e;
   }
 });
+// The text of a story, for a person to correct and approve before anything is recorded.
+const page = bodyLimit({ maxSize: 32_768, onError: c => c.json(error("too_large", "That's too long."), 413) });
+app.get("/admin/reviews", async c => c.json({ reviews: await listReviews(c.env) }, 200, fresh));
+app.get("/admin/reviews/:id", async c => {
+  const r = await readReview(c.env, c.req.param("id"));
+  return r ? c.json(r, 200, fresh) : c.json(error("not_found", "There is no text to check for that story."), 404, fresh);
+});
+const reviewing = async (c: Context<{ Bindings: Env }>, work: (id: string, body: Record<string, unknown>) => Promise<unknown>) => {
+  const body = await readJson(c), id = c.req.param("id")!;
+  if (typeof body !== "object" || body === null || Array.isArray(body)) return c.json(error("bad_request", "Send JSON."), 400);
+  try { return c.json((await work(id, body as Record<string, unknown>)) as object); } catch (e) {
+    if (e instanceof Fatal || e instanceof Paused) return c.json(error("cannot_change", e.message), 422);
+    if (e instanceof NotCharged) return c.json(error("busy", "The writing service is busy. Try again in a minute."), 503);
+    throw e;
+  }
+};
+app.put("/admin/reviews/:id", page, c => reviewing(c, (id, b) => changeDraft(c.env, id, b.version, b.change)));
+app.post("/admin/reviews/:id/rewrite", page, c => reviewing(c, (id, b) => rewrite(c.env, id, b)));
+app.post("/admin/reviews/:id/approve", page, c => reviewing(c, (id, b) => approve(c.env, id, b.version)));
 app.get("/admin/stories/:id", async c => {
   const p = await runDetails(c.env, c.req.param("id"));
   return p ? c.json(p) : c.json(error("not_found", "No such story."), 404);

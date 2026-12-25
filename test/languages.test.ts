@@ -16,7 +16,7 @@ import { MemoryFileStore } from "../src/worker/storage.ts";
 import { runSeed, visitor } from "./setup.ts";
 
 /** The title, 9 scenes with a heading each, and 5 cards with 4 texts each. */
-const TEXTS = 1 + 9 * 2 + 5 * 4;
+const TEXTS = 1 + 9 * 2 + 5 * 4 - 1; // the teaser has the title of its scene, which is translated once
 const files = new MemoryFileStore();
 
 async function make(language: string, change: (p: Providers) => void = () => {}, limits = {}, wrap: (run: RunUnit) => RunUnit = r => r) {
@@ -101,7 +101,7 @@ describe("translating a story", () => {
       p.translator.translate = async r => (r.mode === "formal" ? real(r) : "Sorry, I cannot do that.");
     });
     expect(t.error).toBeNull();
-    expect(t.calls.translate).toHaveBeenCalledTimes(TEXTS * 2);
+    expect(t.calls.translate).toHaveBeenCalledTimes(TEXTS * 2 + 1); // the shared title is tried again, because a bad answer is never saved
     expect(JSON.stringify(t.manifest)).not.toContain("Sorry");
   });
   it("stops with a reason after two bad translations, and a later try asks again", async () => {
@@ -111,7 +111,7 @@ describe("translating a story", () => {
     expect(bad.error!.message).toMatch(/Bengali translation of scene 7 failed twice: not written in Bengali/);
     const ok = await make("bn-IN");
     expect(ok.error).toBeNull();
-    expect(ok.calls.translate).toHaveBeenCalledTimes(2 * 3 + 5 * 4); // scenes 7 and 8, the teaser, and the cards
+    expect(ok.calls.translate).toHaveBeenCalledTimes(2 * 3 + 5 * 4 - 1); // scenes 7 and 8, the teaser without its title, and the cards
   });
   it("will not translate an unfinished original", async () => expect((await make("bn-IN")).error!.message).toContain("Hindi original isn't finished"));
   it("uses a woman's voice and grammar for Jane Austen, and tells her book in English", async () => {
@@ -228,7 +228,7 @@ describe("progress", () => {
     const percents = seen.map(s => s.percent);
     expect(percents).toEqual([...percents].sort((a, b) => a - b));
     expect(percents.at(-1)).toBeGreaterThan(90);
-    expect([...new Set(seen.map(s => s.step))]).toEqual(language === "hi-IN" ? ["reading", "writing", "drawing", "cards", "recording"] : ["translating", "recording"]);
+    expect([...new Set(seen.map(s => s.step))]).toEqual(language === "hi-IN" ? ["reading", "writing", "cards", "drawing", "recording"] : ["translating", "recording"]);
     expect(await progress(running, "godaan", language)).toMatchObject({ state: "ready", percent: 100 });
   });
   it("explains a pause, a bad translation and a dead run without internal details", async () => {

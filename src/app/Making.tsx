@@ -7,7 +7,7 @@ import { PROMISE } from "./RequestBook.tsx";
 import { LoadError } from "./ui.tsx";
 
 const STEPS: Record<Step, string> = {
-  waiting: "Getting started", reading: "Reading the book", writing: "Writing the script", drawing: "Drawing the pictures",
+  waiting: "Getting started", reading: "Reading the book", writing: "Writing the script", checking: "Waiting for a person to check the text", drawing: "Drawing the pictures",
   translating: "Translating the story", cards: "Writing the flashcards", recording: "Recording the narration", finishing: "Putting it together",
 };
 const EVERY_MS = 2_000, WHILE_PAUSED_MS = 60_000;
@@ -31,7 +31,7 @@ export function Making({ book, language, onReady }: { book: string; language: st
       if (next === "offline") return again(EVERY_MS * 3); // the server keeps working, so keep asking
       if (next === "missing") return;
       if (next.state === "ready") timer = window.setTimeout(() => ready.current(), 600);
-      else if (next.state === "making") again(next.resumesAt ? WHILE_PAUSED_MS : EVERY_MS);
+      else if (next.state === "making") again(next.resumesAt || next.step === "checking" ? WHILE_PAUSED_MS : EVERY_MS);
     };
     void ask();
     return () => { over = true; clearTimeout(timer); };

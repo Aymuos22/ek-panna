@@ -4,6 +4,7 @@ import { Admin } from "./Admin.tsx";
 import { BookPage } from "./BookPage.tsx";
 import { Library } from "./Library.tsx";
 import { Listen } from "./Listen.tsx";
+import { ReviewPage, Reviews } from "./Review.tsx";
 import { RequestPage } from "./RequestBook.tsx";
 import { Requests } from "./Requests.tsx";
 import { Bell } from "./notifications.tsx";
@@ -17,7 +18,7 @@ export function App() {
   return <><Bell path={path} /><div ref={page} tabIndex={-1} className="outline-none"><Crash key={path}><Page path={path} /></Crash></div></>;
 }
 
-const TITLES: Record<string, string> = { "/request": "Request a book", "/requests": "My requests", "/admin": "Feedback and clicks" };
+const TITLES: Record<string, string> = { "/request": "Request a book", "/requests": "My requests", "/admin": "Feedback and clicks", "/review": "Texts to approve" };
 function Page({ path }: { path: string }) {
   useTitle(TITLES[path] ?? null);
   const [, page, book, language, part] = path.split("/").map(decodeURIComponent);
@@ -26,6 +27,7 @@ function Page({ path }: { path: string }) {
     return <Listen key={path} book={book} language={language} part={which} />;
   }
   if (page === "book" && book) return <BookPage key={book} id={book} />;
+  if (page === "review") return book ? <ReviewPage key={book} id={book} /> : <Reviews />;
   if (path === "/request") return <RequestPage />;
   if (path === "/requests") return <Requests />;
   if (path === "/admin") return <Admin />;

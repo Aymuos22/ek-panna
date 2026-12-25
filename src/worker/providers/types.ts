@@ -1,7 +1,7 @@
 export type Media = { data: Uint8Array; contentType: string };
 export type LlmRequest = {
-  task: "extract" | "bible" | "script" | "factcheck" | "cards" | "cardcheck";
-  system: string; prompt: string; jsonSchema: object; maxTokens: number;
+  task: "extract" | "bible" | "plan" | "scene" | "teaser" | "cards" | "cardcheck";
+  system: string; prompt: string; /** Without one, the answer is plain text. */ jsonSchema?: object; maxTokens: number;
   /** Part of the cache key only. A new number asks afresh. */
   variant?: number;
 };
