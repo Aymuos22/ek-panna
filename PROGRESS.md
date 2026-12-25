@@ -556,3 +556,10 @@ screen readers. The phone header is tighter, so it also fits 320 px.
 Brown instead of blue (26 Dec 2026, deployed and checked live, version b0e3e7a8-2b10-4904-95e4-8a9acc93ee62): the owner found the blue out of place. Links, buttons and icons are now bookcloth brown #6b3a1e (night #e0b684), the front cover and the tab icon #5a301a.
 Only the colours in `index.css` and the tab icon in `index.html` changed. Verified: 371 tests, build, 72 screen checks by day, 12 by day and night, all clean (contrast 7.5:1 or more).
 Open: the home-screen icons (`public/icon-*.png`) are still the old green.
+
+Turning on what was off (26 Dec 2026, asked for by the user):
+- **Phone notifications are on** on the live site, with a key pair of its own saved as Wrangler secrets (nobody has a copy; a new pair would only mean asking devices again). Free.
+  A real test notification was sent through Google's push service and arrived in Chrome on a laptop. Not tried on a phone, nor with a real finished request.
+- Still off, each waiting for the user: conversations (organisation, workspace and version of the agent), Google sign-in (client id and secret),
+  new reading plans (Sarvam's docs still give no price for an agent run, read again today; the balance before and after the trials would show it).
+- `LLM_PRICE_UNTIL` stops all new writing after 31 Dec 2026, until the new prices are entered.
