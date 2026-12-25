@@ -156,9 +156,11 @@
 
 /* Flashcards: both sides share one grid cell, so the card is as tall as its longer side */
 .card { perspective: 1400px }
-.card-face { grid-area: 1 / 1; backface-visibility: hidden; transition: transform 450ms ease, visibility 0s 225ms }
+.card-face { display: flex; flex-direction: column; min-width: 0; grid-area: 1 / 1; border: 1px solid var(--color-muted); background: var(--color-paper); box-shadow: 0 2px 8px var(--color-fold); backface-visibility: hidden; transition: transform 450ms ease, visibility 0s 225ms }
 .card-back, .card[data-flipped="true"] > .card-face:first-child { visibility: hidden }
 .card-back { transform: rotateY(180deg) }
 .card[data-flipped="true"] > .card-face:first-child { transform: rotateY(-180deg) }
 .card[data-flipped="true"] > .card-back { transform: none; visibility: visible }
+/* Ruled like a card: one line under each line of the question, at least five */
+.card-lines { min-height: 5lh; background: linear-gradient(transparent calc(1lh - 1px), var(--color-shade) 0) 0 0 / 100% 1lh }
 @media (prefers-reduced-motion: reduce) { .card-face { transition: none } }

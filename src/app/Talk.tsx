@@ -16,7 +16,7 @@ export function Talk({ book, manifest }: Props) {
   if (state.kind === "loading" || state.kind === "missing") return null; // most books have none, so nothing is promised
   return (
     <section aria-labelledby="talk-title">
-      <h2 id="talk-title" className="font-serif text-2xl font-semibold">Talk about this book</h2>
+      <h2 id="talk-title" className="text-xl font-semibold">Talk about this book</h2>
       {state.kind === "error" ? <div className="mt-4"><LoadError what="the conversation" retry={retry} /></div> : <Conversation url={url} minutes={state.data.minutes} book={book} manifest={manifest} />}
     </section>
   );
@@ -66,20 +66,20 @@ function Conversation({ url, minutes, book, manifest }: Props & { url: string; m
 
   return (
     <>
-      <p className="mt-1">Tell an AI what you think of {book.title}, out loud and in {languageName(language)}, for up to {minutes} minutes. It knows the story you just heard. It isn't {book.author.name}.</p>
-      <p className="mt-2 text-sm text-muted">{sample ? "This is a sample, made of the cards above. Nobody is listening." : "The call goes to Sarvam, which records it. Please don't share personal details."}</p>
+      <p className="mt-2 text-base">Tell an AI what you think of {book.title}, out loud and in {languageName(language)}, for up to {minutes} minutes. It knows the story you just heard. It isn't {book.author.name}.</p>
+      <p className="mt-2 font-sans text-sm text-muted">{sample ? "This is a sample, made of the cards above. Nobody is listening." : "The call goes to Sarvam, which records it. Please don't share personal details."}</p>
       {busy && (
         <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2">
           <button onClick={end} className="btn-danger">End</button>
           {live && !sample && <button aria-pressed={muted} onClick={() => { call.current?.mute(!muted); setMuted(!muted); }} className="link">{muted ? "Unmute me" : "Mute me"}</button>}
-          {live && <span role="timer" className="tabular-nums text-muted">{clock(left)} left</span>}
+          {live && <span role="timer" className="font-sans text-base tabular-nums text-muted">{clock(left)} left</span>}
         </div>
       )}
       <p role="status" className={state ? "mt-4" : "sr-only"}>{state && (muted && state === "listening" ? "You are muted" : SAYS[state])}</p>
       {lines.length > 0 && (
         <ul ref={scroller} tabIndex={0} aria-label="What was said" className="mt-3 max-h-96 space-y-3 overflow-y-auto border-y border-gold py-4">
           {lines.map((l, i) => (
-            <li key={i}><span className="block text-sm text-muted">{l.who === "ai" ? "AI" : "You"}</span><span lang={htmlLang(language)} className="font-serif text-lg">{l.text}</span></li>
+            <li key={i}><span className="block font-sans text-sm text-muted">{l.who === "ai" ? "AI" : "You"}</span><span lang={htmlLang(language)} className="font-serif text-lg">{l.text}</span></li>
           ))}
         </ul>
       )}

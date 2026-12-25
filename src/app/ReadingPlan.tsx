@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react";
 import type { Book, PlanAnswer, PlanDay, PlanOptions } from "../shared/api.ts";
 import { htmlLang, languageName, originalStoryLanguage } from "../shared/languages.ts";
+import { Ruled } from "./book.tsx";
 import { countClick } from "./EndScreen.tsx";
 import { send } from "./send.ts";
 import { LoadError, useApi } from "./ui.tsx";
 
-const chip = "choice";
 type Props = { book: Book; language: string; sample: boolean };
 
 /** Divides the real book over the days the reader has. Hidden when there is nothing to offer. */
@@ -16,8 +16,8 @@ export function ReadingPlan(props: Props) {
   if (state.kind === "missing" || (state.kind === "ready" && !options.length)) return null;
   return (
     <section aria-labelledby="plan-title">
-      <h2 id="plan-title" className="font-serif text-2xl font-semibold">Read it a little every day</h2>
-      {state.kind === "loading" && <div role="status" className="mt-4 h-28 rounded bg-shade"><span className="sr-only">Loading the reading plans</span></div>}
+      <h3 id="plan-title" className="text-xl font-semibold">Read it a little every day</h3>
+      {state.kind === "loading" && <div className="mt-4"><Ruled lines={3} label="Loading the reading plans" /></div>}
       {state.kind === "error" && <div className="mt-4"><LoadError what="the reading plans" retry={retry} /></div>}
       {state.kind === "ready" && <Picker {...props} url={url} chapters={state.data.chapters} options={options} />}
     </section>
@@ -40,12 +40,12 @@ function Picker({ url, chapters, options, ...props }: Props & { url: string; cha
   const ready = options.find(o => o.days === days)!.state !== "can-make";
   return (
     <>
-      <p className="mt-1">The book has {chapters} chapters. How many days would you like to take?</p>
+      <p className="mt-2 text-base">The book has {chapters} chapters. How many days would you like to take?</p>
       <fieldset className="mt-4">
         <legend className="sr-only">Number of days</legend>
         <div className="flex flex-wrap gap-2">
           {options.map(o => (
-            <label key={o.days} className={chip}><input type="radio" name="plan-days" checked={days === o.days} disabled={busy} onChange={() => { setDays(o.days); setProblem(""); setShown(null); }} className="sr-only" />{o.days} days</label>
+            <label key={o.days} className="choice"><input type="radio" name="plan-days" checked={days === o.days} disabled={busy} onChange={() => { setDays(o.days); setProblem(""); setShown(null); }} className="sr-only" />{o.days} days</label>
           ))}
         </div>
       </fieldset>
@@ -79,9 +79,9 @@ function Plan({ url, again, ...props }: Props & { url: string; again: () => void
     </div>
   );
   if (answer?.state !== "ready") return (
-    <div role="status" className="mt-6">
-      <p>Dividing up the chapters. This can take a minute.</p>
-      <div className="mt-3 space-y-3">{[1, 2, 3].map(n => <div key={n} className="h-20 rounded bg-shade" />)}</div>
+    <div className="mt-6">
+      <p className="mb-4 text-base">Dividing up the chapters. This can take a minute.</p>
+      <Ruled lines={5} label="Making the plan" />
     </div>
   );
   return <Days days={answer.plan.days} {...props} />;
@@ -99,7 +99,7 @@ function Days({ days, book, language, sample }: Props & { days: PlanDay[] }) {
   );
   return (
     <div className="mt-6">
-      <p role="status" className="text-muted">
+      <p role="status" className="text-base text-muted">
         {sample ? "Sample plan. Only the first chapter's text is included, so only its day has a question." : "An AI agent planned the days and wrote the questions from the book's text."}
         {" "}The free chapters are in {languageName(original)} and open in a new tab.
       </p>
@@ -108,15 +108,15 @@ function Days({ days, book, language, sample }: Props & { days: PlanDay[] }) {
           const first = chapters[0]!, last = chapters.at(-1)!;
           return (
             <li key={i} className="py-4">
-              <h3 className="font-semibold">Day {i + 1}</h3>
-              <p className="text-sm text-muted">{chapters.length === 1 ? "1 chapter" : `${chapters.length} chapters`}{minutes !== null && `, about ${time(minutes)}`}</p>
+              <div className="flex items-baseline gap-2"><h4 className="font-semibold">Day {i + 1}</h4><span aria-hidden className="leader" />
+              <p className="font-sans text-sm text-muted">{chapters.length === 1 ? "1 chapter" : `${chapters.length} chapters`}{minutes !== null && `, about ${time(minutes)}`}</p></div>
               {chapters.length === 1 || single ? link(first.url, chapters.length === 1 ? first.label : `${first.label} – ${last.label}`) : (
                 <details>
-                  <summary className="min-h-11 cursor-pointer py-2 text-cover"><span lang={htmlLang(original)} className="font-serif text-lg">{first.label} – {last.label}</span></summary>
+                  <summary className="min-h-12 cursor-pointer py-2 text-cover"><span lang={htmlLang(original)} className="font-serif text-lg">{first.label} – {last.label}</span></summary>
                   <ul className="flex flex-wrap gap-x-5">{chapters.map(c => <li key={c.url}>{link(c.url, c.label)}</li>)}</ul>
                 </details>
               )}
-              {question && <p className="mt-1"><span className="block text-sm text-muted">To think about</span><span lang={htmlLang(language)} className="font-serif text-lg">{question}</span></p>}
+              {question && <p className="mt-1"><span className="block font-sans text-sm text-muted">To think about</span><span lang={htmlLang(language)} className="font-serif text-lg">{question}</span></p>}
             </li>
           );
         })}

@@ -3,7 +3,7 @@ import type { Book as BookInfo, BookDetails, Manifest, ManifestScene, Part, Stor
 import { htmlLang } from "../shared/languages.ts";
 import { Author } from "./Author.tsx";
 import { Book, Entry, Page, Plate, RibbonBar, Ruled } from "./book.tsx";
-import { Arrive, BookLinks, EndScreen } from "./EndScreen.tsx";
+import { Arrive, EndScreen, TeaserEnd } from "./EndScreen.tsx";
 import { LanguageSelect, requestStory } from "./LanguagePicker.tsx";
 import { Making } from "./Making.tsx";
 import { useReaderNav } from "./notifications.tsx";
@@ -125,17 +125,8 @@ function StoryPlayer({ head, manifest, part, book, first, onScene }: { head: Hea
       </div>
 
       {atEnd && (
-        <div inert={full} className="lg:bg-shade lg:px-6 lg:pb-6">
-          <div className="mx-auto max-w-3xl bg-paper px-5 pb-16 lg:px-18">
-            <Arrive>
-              {part === "story" ? <EndScreen manifest={manifest} book={book} /> : (
-                <div className="space-y-12 pt-8">
-                  <Link to={base} className="btn">Play the full story</Link>
-                  {book && <BookLinks book={book} language={manifest.language} />}
-                </div>
-              )}
-            </Arrive>
-          </div>
+        <div inert={full}>
+          <Arrive>{part === "story" ? <EndScreen manifest={manifest} book={book} /> : <TeaserEnd manifest={manifest} book={book} to={base} />}</Arrive>
         </div>
       )}
     </main>

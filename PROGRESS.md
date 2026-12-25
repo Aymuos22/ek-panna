@@ -504,4 +504,13 @@ Verified: 368 tests, types, build; 12 states with Godaan's live text and picture
 by day and night: no overflow, clipping, words under the controls, control under 44 px or axe finding. By keyboard: play, slider, scenes, full screen, Escape, the end.
 Lighthouse mobile, on this computer: 97 performance, 100 accessibility.
 Open: not tried on a real iPhone. The split subtitles have not been watched with the real voice.
-Next: flashcards, then requests, Afterword, the remaining screens, and the page turn last.
+
+Step 5, flashcards and Afterword, done:
+- `EndScreen.tsx` is a spread after the story: ruled index cards and the conversation on the left; "Afterword" on the right with feedback, "Get this book" and the reading plan.
+  With no cards the left page shows the book's title. The teaser ends on its own spread.
+- At the first and last card, Previous and Next stay focusable, so the keyboard's place isn't lost.
+Verified: 368 tests, types, build; 13 states at 4 sizes, by day and night (72 checks, long Tamil included): no overflow, clipping, control under 44 px or axe finding.
+By hand-written script: turning a card by keyboard, dictation, sending feedback and finding it again after a reload, the sample talk, the links, the 7-day plan.
+Player (75) and other screens (48) checked again. Lighthouse mobile, on this computer: 96 performance, 100 accessibility.
+Open: a real talk and real dictation were not run (mock mode only).
+Next: Request and My requests, then the remaining screens, and the page turn last.

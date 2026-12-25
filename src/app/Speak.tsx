@@ -61,15 +61,15 @@ export function Speak({ url, onText }: { url: string; onText: (text: string) => 
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
           <button type="button" onClick={() => finish(true)} className="btn-danger">Stop and use it</button>
           <button type="button" onClick={() => finish(false)} className={quiet}>Cancel</button>
-          <span role="timer" className="tabular-nums text-muted">Listening, {left} seconds left</span>
+          <span role="timer" className="font-sans text-base tabular-nums text-muted">Listening, {left} seconds left</span>
         </div>
       ) : (
         <button type="button" onClick={() => void start()} disabled={state !== "idle"} className={`${quiet} disabled:cursor-default disabled:no-underline`}>
           {state === "writing" ? "Writing it down…" : state === "asking" ? "Waiting for the microphone…" : "Speak instead"}
         </button>
       )}
-      <p className="text-sm text-muted">Up to {SPOKEN_SECONDS} seconds, in any of our languages. Sarvam's AI writes it down. We don't keep the recording.</p>
-      <p role="status" className={note ? "mt-1" : "sr-only"}>{note}</p>
+      <p className="font-sans text-sm text-muted">Up to {SPOKEN_SECONDS} seconds, in any of our languages. Sarvam's AI writes it down. We don't keep the recording.</p>
+      <p role="status" className={note ? "mt-1 text-base" : "sr-only"}>{note}</p>
     </div>
   );
 }
