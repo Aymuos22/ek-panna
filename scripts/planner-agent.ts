@@ -1,5 +1,5 @@
 // node --env-file=.dev.vars scripts/planner-agent.ts [--update <id>] [--yes]
-// Creates the reading-plan agent on Sarvam's Managed Agents and makes it live. Run it once. --update changes the instructions of one that exists. Without --yes it only shows what it would create.
+// Creates the reading-plan agent on Sarvam's Managed Agents and makes it live. Run it once. --update changes the instructions and settings of one that exists. Without --yes it only shows what it would create.
 import { AGENTS_API, PLANNER_AGENT, agentHeaders } from "../src/worker/providers/planner.ts";
 
 const at = process.argv.indexOf("--update"), existing = at > 0 ? process.argv[at + 1] : undefined;
@@ -16,7 +16,10 @@ try {
   } else {
     if (!key) throw new Error("SARVAM_API_KEY is not set");
     if (at > 0 && (!existing || existing.startsWith("-"))) throw new Error("--update needs the agent's id");
-    if (existing) await call(`/v1/agents/${existing}/instructions`, { data: PLANNER_AGENT.instructions }, "PUT");
+    if (existing) {
+      await call(`/v1/agents/${existing}/instructions`, { data: PLANNER_AGENT.instructions }, "PUT");
+      await call(`/v1/agents/${existing}/settings`, PLANNER_AGENT.settings, "PATCH");
+    }
     const id = existing ?? (await call("/v2/agents", PLANNER_AGENT)).id;
     if (!id) throw new Error("Sarvam gave no agent id");
     console.log(`[planner] ${existing ? "Updated" : "Created"} ${id}`);

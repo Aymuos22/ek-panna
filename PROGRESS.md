@@ -349,7 +349,7 @@ Second version of the comparison (26 Dec 2026, deployed, Rs 2.97 with its trials
 - Devdas and Anandamath again: 3 findings instead of 66, all in Anandamath (scenes 2, 7, 8). Looked up in the book: all 3 are false alarms.
 - So it is a hint, not proof: no finding does not mean no mistake. A person still has to read the text.
 
-## Phase 9, step 2: reading plan (26 Dec 2026, sample mode only, not deployed)
+## Phase 9, step 2: reading plan (26 Dec 2026, deployed)
 Done:
 - After the book links, a reader picks 3, 7, 14, 21 or 30 days and gets the book's own chapters divided over them, each with a link to
   the free text, a rough reading time and one question. Made once per story and number of days, then free for everyone.
@@ -369,7 +369,6 @@ Open:
 - Live plans stay off (`PRICES.agentRun` is null) until the user has read the real cost of the trial below from their credits.
 - Whether Managed Agents counts as "Cowork" for the hackathon: ask on its Discord.
 - A question can't be checked by code for giving away later chapters. The agent is told not to, and each question is tied to an event of its own day.
-- On the live site migration 0011 has to be applied before the next deploy.
 
 Live trial (26 Dec 2026, approved: the agent created, one 7-day Hindi plan for Godaan, run from this computer; not in the ledger):
 - The agent is `01MAQ94WFV4Z8MSD7EFRJ9JJA3` on the user's Sarvam account. All calls worked as documented. The answer took 26 s.
@@ -394,3 +393,9 @@ Third live trial (26 Dec 2026, approved: the same plan once with each model, ins
 - Each has one small grammar slip (गहरी स्नेह; अपनी पुरानी भ्रष्टाचार), so a person should still read a plan before it goes live.
 - The agent on the account has the new instructions and is on `sarvam-105b`. Which model to keep is the user's decision.
 - All four runs: at most Rs 2.08 at list prices, outside the ledger. Any agent fee is still unknown.
+
+Live (26 Dec 2026, approved; version 8c286071-fbc8-4a0e-8378-bf609439e854):
+- The user chose DeepSeek for the agent; code and account agree. Migration 0011 applied.
+- Godaan's events put back from the provider cache: 102 of 118 passages, all 36 chapters.
+- One plan published: Godaan, Hindi, 7 days, from the trial, with one grammar slip corrected by hand. A fluent reader has not checked it.
+- No new live plans can be made while `PRICES.agentRun` is null and `SARVAM_PLANNER_ID` is not set.
