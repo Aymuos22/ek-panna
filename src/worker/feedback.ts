@@ -1,4 +1,5 @@
 import type { AdminReport, Feedback } from "../shared/api.ts";
+import { LIMITS } from "./config.ts";
 import { TARGETS, type Target } from "../shared/links.ts";
 
 export const COMMENT_LIMIT = 500;
@@ -17,26 +18,20 @@ export function parseFeedback(body: unknown): Feedback | string {
   return { stars: stars as number | null, wantsToRead: wantsToRead as Feedback["wantsToRead"], comment: text };
 }
 
-const addUser = (db: D1Database, user: string) => db.prepare("INSERT INTO users (id) VALUES (?) ON CONFLICT DO NOTHING").bind(user);
-
 export const readFeedback = (db: D1Database, user: string, storyId: string) =>
   db.prepare("SELECT stars, wants_to_read AS wantsToRead, comment FROM feedback WHERE user_id = ? AND story_id = ?").bind(user, storyId).first<Feedback>();
 
 /** One entry per person per story: sending again replaces it. */
 export async function saveFeedback(db: D1Database, user: string, storyId: string, f: Feedback) {
-  await db.batch([
-    addUser(db, user),
-    db.prepare(`INSERT INTO feedback (user_id, story_id, stars, wants_to_read, comment) VALUES (?, ?, ?, ?, ?)
+  await db.prepare(`INSERT INTO feedback (user_id, story_id, stars, wants_to_read, comment) VALUES (?, ?, ?, ?, ?)
       ON CONFLICT (user_id, story_id) DO UPDATE SET stars = excluded.stars, wants_to_read = excluded.wants_to_read, comment = excluded.comment,
-        updated_at = strftime('%Y-%m-%dT%H:%M:%SZ','now')`).bind(user, storyId, f.stars, f.wantsToRead, f.comment),
-  ]);
+        updated_at = strftime('%Y-%m-%dT%H:%M:%SZ','now')`).bind(user, storyId, f.stars, f.wantsToRead, f.comment).run();
 }
 
 export const isTarget = (x: unknown): x is Target => TARGETS.includes(x as Target);
-export const saveClick = (db: D1Database, user: string, bookId: string, language: string, target: Target) => db.batch([
-  addUser(db, user),
-  db.prepare("INSERT INTO link_clicks (book_id, user_id, language, target) VALUES (?, ?, ?, ?)").bind(bookId, user, language, target),
-]);
+export const saveClick = (db: D1Database, user: string, bookId: string, language: string, target: Target) =>
+  db.prepare(`INSERT INTO link_clicks (book_id, user_id, language, target) SELECT ?1, ?2, ?3, ?4
+    WHERE (SELECT count(*) FROM link_clicks WHERE user_id = ?2 AND created_at > strftime('%Y-%m-%dT%H:%M:%SZ','now','-1 day')) < ${LIMITS.clicksPerDay}`).bind(bookId, user, language, target).run();
 
 export async function report(db: D1Database): Promise<AdminReport> {
   const [rows, comments] = await db.batch([

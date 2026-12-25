@@ -38,7 +38,7 @@ describe("rights check", () => {
 
 const narayan: CatalogAuthor = { id: "narayan", name: "R. K. Narayan", nameNative: null, aliases: "", birthYear: 1906, deathYear: 2001, deathSourceUrl: "https://example.test", narratorGender: "male" };
 const swami: CatalogBook = {
-  id: "swami", authorId: "narayan", genreId: "social-novel", title: "Swami and Friends", titleNative: null, aliases: "", description: "x",
+  id: "swami", wikidataId: "Q1", authorId: "narayan", genreId: "social-novel", title: "Swami and Friends", titleNative: null, aliases: "", description: "x",
   originalLanguage: "en-IN", publishedYear: 1935, textLanguage: "en-IN", textSourceUrl: "https://example.test", textLicense: "none",
 };
 

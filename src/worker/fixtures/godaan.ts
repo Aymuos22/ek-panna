@@ -36,7 +36,7 @@ export const events = keys.map(k => ({ text: EVENTS[k][0], quote: EVENTS[k][1] }
 export const characters = [
   { name: "होरी", role: "पाँच बीघे का किसान" }, { name: "धनिया", role: "होरी की स्त्री" }, { name: "भोला", role: "ग्वाला" },
 ];
-export const bible = { summary: "होरी को एक गाय की साध है, पर वह संकट में पड़े भोला की गाय नहीं लेता।", tone: "सरल, करुण, हल्का हास्य", characters, eventIds: ids(...keys) };
+export const bible = { summary: "होरी को एक गाय की साध है, पर वह संकट में पड़े भोला की गाय नहीं लेता।", tone: "सरल, करुण, हल्का हास्य", setting: "A farming village in India", characters, eventIds: ids(...keys) };
 
 export const script: Script = {
   title: "गोदान: पहला अध्याय",

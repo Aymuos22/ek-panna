@@ -26,7 +26,7 @@ function Details({ details }: { details: BookDetails }) {
       <div className="mt-5 min-w-0 sm:mt-0">
         <h1 className="font-serif text-3xl font-semibold">{book.title}</h1>
         <p className="mt-1 text-lg">{author.name} {author.birthYear && author.deathYear && <span className="whitespace-nowrap">({author.birthYear}–{author.deathYear})</span>}</p>
-        <p className="mt-4 max-w-prose text-lg leading-relaxed">{book.description}</p>
+        {book.description && <p className="mt-4 max-w-prose text-lg leading-relaxed">{book.description}</p>}
         <LanguageChoice details={details} />
         <dl className="mt-8 grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 border-t border-rule pt-5">
           <dt className="text-muted">First published</dt><dd>{book.publishedYear}</dd>

@@ -7,7 +7,7 @@ type Text = { title: string; narration: string };
 type Card = [string, string, string, string];
 type Translation = { title: string; scenes: Text[]; teaser: Text[]; cards: Card[] };
 
-const TRANSLATIONS: Record<string, Translation> = {
+export const TRANSLATIONS: Record<string, Translation> = {
   "en-IN": {
     title: "Godaan: Chapter One",
     scenes: [
@@ -51,9 +51,6 @@ const TRANSLATIONS: Record<string, Translation> = {
     teaser: [{ title: "এক ঝলক", narration: "এক চাষি, আর বহু বছরের পুরোনো একটি সাধ। দরজায় বাঁধা একটি গাই। হোরির কাছে টাকা নেই, কিন্তু আজ সেই গাই তার সামনে দাঁড়িয়ে। সে কি তাকে ঘরে আনতে পারবে?" }],
   },
 };
-
-/** What can be played without live providers: Hindi is written in godaan.ts, the rest here. */
-export const SAMPLE_LANGUAGES: Record<string, string[]> = { godaan: ["hi-IN", ...Object.keys(TRANSLATIONS)] };
 
 const lines = (s: Omit<Translation, "cards">, cards: Card[]) => [s.title, ...[...s.scenes, ...s.teaser].flatMap(x => [x.title, x.narration]), ...cards.flat()];
 const HINDI = lines(script, cards.map(c => [c.question, c.answer, c.reasoning, c.quote]));

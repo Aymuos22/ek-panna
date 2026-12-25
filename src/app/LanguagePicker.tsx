@@ -1,6 +1,8 @@
 import { useState } from "react";
 import type { BookDetails, StoryLanguage } from "../shared/api.ts";
 import { findLanguage, htmlLang, languageName, originalStoryLanguage } from "../shared/languages.ts";
+import { rememberAsked } from "./notifications.tsx";
+import { type Answer, send } from "./send.ts";
 import { Link, go } from "./ui.tsx";
 
 const minutes = (ms: number) => `${Math.max(1, Math.round(ms / 60_000))} min`;
@@ -8,9 +10,10 @@ export const native = (code: string) => findLanguage(code)?.native ?? code;
 export const missingNote = (sample: boolean) => (sample ? "Not available in the sample version" : "Not available yet");
 
 /** Asks for a language that isn't ready. Asking twice is harmless: everyone shares one run. */
-export async function requestStory(book: string, language: string): Promise<boolean> {
-  const r = await fetch(`/api/stories/${encodeURIComponent(book)}/${encodeURIComponent(language)}`, { method: "POST" }).catch(() => null);
-  return r?.ok ?? false;
+export async function requestStory(book: string, language: string): Promise<Answer<unknown>> {
+  const r = await send<unknown>("POST", `/api/stories/${encodeURIComponent(book)}/${encodeURIComponent(language)}`);
+  if (r.ok) rememberAsked();
+  return r;
 }
 
 export function LanguageChoice({ details: { book, languages, sample } }: { details: BookDetails }) {
@@ -43,6 +46,7 @@ export function LanguageChoice({ details: { book, languages, sample } }: { detai
 
 function Action({ book, choice: { language, state, durationMs }, isOriginal }: { book: string; choice: StoryLanguage; isOriginal: boolean }) {
   const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState("");
   const to = `/listen/${book}/${language}`, name = languageName(language);
   const button = "inline-flex min-h-12 items-center rounded bg-leaf px-6 text-white";
   if (state === "ready") {
@@ -53,11 +57,19 @@ function Action({ book, choice: { language, state, durationMs }, isOriginal }: {
       </div>
     );
   }
+  const make = async () => {
+    setBusy(true);
+    const r = await requestStory(book, language);
+    if (r.ok) return go(to);
+    setProblem(r.message);
+    setBusy(false);
+  };
   if (state === "making") return <div className="mt-4"><Link to={to} className={button}>See the progress in {name}</Link></div>;
   return (
     <div className="mt-4">
-      <button disabled={busy} onClick={async () => { setBusy(true); await requestStory(book, language); go(to); }} className={`${button} cursor-pointer disabled:opacity-70`}>Make it in {name}</button>
+      <button disabled={busy} onClick={make} className={`${button} cursor-pointer disabled:opacity-70`}>Make it in {name}</button>
       <p className="mt-2 text-muted">{isOriginal ? "This story hasn't been made yet." : "We'll translate the story and record it again. The pictures stay the same."}</p>
+      {problem && <p role="alert" className="mt-2">{problem}</p>}
     </div>
   );
 }

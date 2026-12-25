@@ -121,6 +121,35 @@ Not done
 - Nobody has looked at the Amazon results: the test browser could not open Amazon.
 - No checked shop links are stored yet, so both shops open a search.
 
+## Phase 6: On-demand books - PARTIAL, live stories deferred
+Done
+- A search with no match, and `/request`, offer "Request a book": title, author, story language, then a list to pick
+  from. The visitor sends only a Wikidata number. The server looks up every fact again and runs the rights check.
+- The text must be on Wikisource in the original language, name the author and have no missing chapter. Each page's
+  proofreading grade is checked when it is read, before anything is spent.
+- People asking for the same story share one run, and each is told once when it ends.
+- "My requests" with queued, checking, writing, illustrating, narrating, delayed, ready and stopped. A bell with an
+  unread count on every page, only on devices that have asked. Phone notifications (Web Push), offered after a request.
+- Limits: 1 new book a day and 3 unfinished stories per person, 50 counted clicks a day, Rs 500 in total.
+- Turnstile guards requests, new languages, feedback, clicks and push. A passed check lasts an hour.
+- Hand-written Hindi sample from chapter 1 of Nirmala. Other allowed books say they can't be made in the sample version.
+- A plain narrator drawing for authors other than Premchand.
+
+Verified
+- 166 tests pass; types and build are clean. Push encryption matches the example in RFC 8291.
+- At 375 px, with the real Wikidata, Wikisource and Turnstile test keys: asked for Nirmala with the picture quota nearly
+  used up. It showed "Delayed". Closed the tab, freed the quota and resumed the run by hand. It made only the 3
+  missing pictures, the cards and the narration. A new tab showed the bell, which opened the story.
+- Played the story to the end screen (desktop width).
+- Real refusals, each with its reason: Midnight's Children, Aranyak, Chandrakanta Santati, The Alchemist, and an unknown title.
+- An existing local database upgraded and kept its three stories.
+
+Not done
+- No real push has arrived on a device yet: someone has to click "Allow".
+- Stories for requested books need the live providers. `text-source.ts` is written but not connected.
+- The plain narrator has not been seen in a story, because both samples are by Premchand.
+- Waking by itself after a daily limit has not been watched for real; the resume was started by hand.
+
 ## Decisions
 - 2026-12-25: No API keys until all phases are built (user). Everything runs on mocks.
 - KV instead of R2, because R2 needs a subscription checkout.
@@ -128,8 +157,11 @@ Not done
 - `@cloudflare/vite-plugin` stays on 1.x. Version 2 ignores wrangler.jsonc and needs the new `cf` CLI config.
 - `@cloudflare/vitest-plugin` replaces vitest-pool-workers, which does not support Vitest 5.
 
-- In live mode visitors can play finished languages, but only the admin can start a new one, until Phase 6 adds
-  per-user limits and Turnstile (user approved).
+- Visitors may start new stories in live mode, within the limits above and Rs 500 in total (user approved).
+- Project Gutenberg forbids automated downloads, so its script was removed. The app ships a stored copy of Pride and
+  Prejudice.
+- Facts about requested books come only from Wikidata. Missing or conflicting facts mean no.
+- `npm run db:setup` makes this copy's push keys in `.dev.vars`, which is not in git.
 - mayura:v1 runs in classic-colloquial mode, then formal. Modern-colloquial leaves English words in Latin letters.
 - Pride and Prejudice is told in Sarvam's Indian English (en-IN).
 
@@ -137,7 +169,10 @@ Not done
   full-length translation under Rs 60.
 
 ## Open issues
-- Feedback and clicks have no per-visitor limit until Phase 6, so counts could be inflated.
+- At launch: a free Turnstile key pair (`TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET`), the push keys as secrets, and
+  `SITE_URL`. Wikimedia allows 10 requests a minute without a contact address and 200 with one; a request takes about 7.
+- Wrong Wikidata facts can refuse a book we could use. Aranyak is listed as published in 1976, after its author died.
+- An iPhone may treat the home-screen app as a new visitor, so a request made in Safari may not show there. Test it.
 - Flipkart's Bengali search for Godaan shows other Premchand books. It may not sell a Bengali edition.
 - Rs 100 a day covers about one new full-length novel plus one extra language. Raise `inrPerDay` if that is too slow.
 - Number checks cover digits, not numbers written as words.

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { Book, Feedback, Flashcard, Manifest } from "../shared/api.ts";
 import { htmlLang, languageName, originalStoryLanguage } from "../shared/languages.ts";
 import { type Target, bookLinks } from "../shared/links.ts";
+import { send as sendToServer } from "./send.ts";
 import { LoadError, useApi } from "./ui.tsx";
 
 const heading = "font-serif text-2xl font-semibold";
@@ -85,15 +86,16 @@ function Form({ url, saved }: { url: string; saved: Feedback | null }) {
   const [wants, setWants] = useState(saved?.wantsToRead ?? null);
   const [comment, setComment] = useState(saved?.comment ?? "");
   const [sent, setSent] = useState(saved !== null);
-  const [status, setStatus] = useState<"idle" | "busy" | "saved" | "failed">("idle");
-  const edit = <T,>(set: (v: T) => void) => (v: T) => { set(v); setStatus("idle"); };
+  const [status, setStatus] = useState<"idle" | "busy" | "saved">("idle");
+  const [problem, setProblem] = useState("");
+  const edit = <T,>(set: (v: T) => void) => (v: T) => { set(v); setStatus("idle"); setProblem(""); };
   const empty = stars === null && wants === null && !comment.trim();
   const send = async () => {
     setStatus("busy");
-    const body = JSON.stringify({ stars, wantsToRead: wants, comment });
-    const r = await fetch(url, { method: "PUT", headers: { "content-type": "application/json" }, body }).catch(() => null);
-    setStatus(r?.ok ? "saved" : "failed");
-    if (r?.ok) setSent(true);
+    const r = await sendToServer("PUT", url, { stars, wantsToRead: wants, comment });
+    setStatus(r.ok ? "saved" : "idle");
+    setProblem(r.ok ? "" : r.message);
+    if (r.ok) setSent(true);
   };
   return (
     <form className="mt-4 space-y-6" onSubmit={e => { e.preventDefault(); void send(); }}>
@@ -124,7 +126,7 @@ function Form({ url, saved }: { url: string; saved: Feedback | null }) {
         <button disabled={empty || status === "busy"} className="min-h-12 cursor-pointer rounded bg-leaf px-6 text-white disabled:cursor-default disabled:opacity-50">{sent ? "Update feedback" : "Send feedback"}</button>
         <p role="status" className="mt-2 min-h-6">
           {status === "saved" && "Thank you. You can come back and change this on this device."}
-          {status === "failed" && "We couldn't save that. Check your connection and send it again."}
+          {problem}
         </p>
       </div>
     </form>
@@ -134,9 +136,7 @@ function Form({ url, saved }: { url: string; saved: Feedback | null }) {
 export function BookLinks({ book, language }: { book: Book; language: string }) {
   const links = bookLinks(book, language);
   // Counting must never hold up the link, so nothing waits for this.
-  const count = (target: Target) => void fetch(`/api/books/${encodeURIComponent(book.id)}/clicks`, {
-    method: "POST", keepalive: true, headers: { "content-type": "application/json" }, body: JSON.stringify({ target, language }),
-  }).catch(() => {});
+  const count = (target: Target) => void sendToServer("POST", `/api/books/${encodeURIComponent(book.id)}/clicks`, { target, language }, { quiet: true });
   const link = (target: Target, label: string, style: string) => (
     <a href={links[target]} target="_blank" rel="noopener noreferrer" onClick={() => count(target)} onAuxClick={e => { if (e.button === 1) count(target); }}
       className={`flex min-h-12 items-center justify-center rounded px-6 ${style}`}>{label}</a>

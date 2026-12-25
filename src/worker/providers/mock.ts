@@ -1,6 +1,9 @@
 import godaanHtml from "../fixtures/godaan-1.html?raw";
 import * as godaan from "../fixtures/godaan.ts";
 import { translateSample } from "../fixtures/godaan-translations.ts";
+import nirmalaHtml from "../fixtures/nirmala-1.html?raw";
+import * as nirmala from "../fixtures/nirmala.ts";
+import { NIRMALA } from "../fixtures/samples.ts";
 import { Fatal } from "../pipeline/errors.ts";
 import { cleanWikisource } from "../sources.ts";
 import { drawPlaceholder } from "./mock-image.ts";
@@ -24,12 +27,16 @@ function hum(text: string): { data: Uint8Array; durationMs: number } {
   return { data, durationMs: Math.round((size / RATE) * 1000) };
 }
 
+const TEXTS: Record<string, string> = { godaan: godaanHtml, [NIRMALA]: nirmalaHtml };
 function answer({ task, prompt }: LlmRequest): unknown {
+  const words = prompt.replace(/\s+/g, " ");
+  // The prompt itself shows which sample book it is about: the passage has the quotes, later steps have the events.
+  const story = nirmala.events.some(e => words.includes(e.quote.normalize("NFC")) || words.includes(e.text)) ? nirmala : godaan;
   switch (task) {
-    case "extract": return { events: godaan.events.filter(e => prompt.replace(/\s+/g, " ").includes(e.quote.normalize("NFC"))), characters: godaan.characters };
-    case "bible": return godaan.bible;
-    case "script": return godaan.script;
-    case "cards": return { cards: godaan.cards };
+    case "extract": return { events: story.events.filter(e => words.includes(e.quote.normalize("NFC"))), characters: story.characters };
+    case "bible": return story.bible;
+    case "script": return story.script;
+    case "cards": return { cards: story.cards };
     case "factcheck": case "cardcheck": return { problems: [] };
   }
 }
@@ -37,7 +44,7 @@ function answer({ task, prompt }: LlmRequest): unknown {
 /** Deterministic, offline and free. delayMs makes progress and interruptions visible. */
 export function mockProviders(delayMs = 0): Providers {
   const wait = () => (delayMs ? new Promise<void>(r => setTimeout(r, delayMs)) : undefined);
-  const known = (bookId: string) => { if (bookId !== "godaan") throw new Fatal(`No sample text for "${bookId}"`); };
+  const known = (bookId: string) => { if (!TEXTS[bookId]) throw new Fatal(`No sample text for "${bookId}"`); };
   return {
     llm: {
       async complete(request) {
@@ -56,7 +63,7 @@ export function mockProviders(delayMs = 0): Providers {
     },
     source: {
       async pages(bookId) { known(bookId); return [{ id: "1", chars: 16_000 }]; },
-      async text(bookId) { known(bookId); return cleanWikisource(godaanHtml).text; },
+      async text(bookId) { known(bookId); return cleanWikisource(TEXTS[bookId]!).text; },
     },
   };
 }

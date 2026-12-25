@@ -1,6 +1,7 @@
 import { useDeferredValue, useEffect, useState } from "react";
 import type { Book, Library as LibraryData } from "../shared/api.ts";
 import { Cover } from "./Cover.tsx";
+import { RequestBook } from "./RequestBook.tsx";
 import { languageName } from "../shared/languages.ts";
 import { Link, LoadError, replaceQuery, useApi } from "./ui.tsx";
 
@@ -63,7 +64,9 @@ export function Library() {
                 {data.books.length ? `${data.books.length} ${data.books.length === 1 ? "book" : "books"}` : filtered ? "No books match your search." : "No books here yet."}
               </p>
               {data.books.length === 0 && filtered && <button onClick={() => setFilters(NONE)} className="mt-4 min-h-11 cursor-pointer rounded bg-leaf px-5 text-white">Show all books</button>}
+              {data.books.length === 0 && query && <div className="mt-10 border-t border-rule pt-6"><RequestBook key={query} initial={query} /></div>}
               <ul className={`divide-y divide-rule ${dim ? "opacity-60" : ""}`}>{data.books.map(b => <BookItem key={b.id} book={b} />)}</ul>
+              {data.books.length > 0 && <p className="mt-6 border-t border-rule pt-4">Can't find a book? <Link to="/request" className="inline-flex min-h-11 items-center text-leaf underline underline-offset-2">Request it</Link></p>}
             </>
           )}
         </div>

@@ -59,7 +59,7 @@ function StoryPlayer({ manifest, part, book, first, onScene }: { manifest: Manif
       <Stage scenes={scenes} index={p.index} playing={p.playing} />
       <div className="mt-4 flex items-start gap-4">
         <figure className="w-28 shrink-0 sm:w-36">
-          <div className="overflow-hidden rounded"><Author level={p.level} label={manifest.narratorLabel} /></div>
+          <div className="overflow-hidden rounded"><Author name={manifest.author.name} level={p.level} label={manifest.narratorLabel} /></div>
           <figcaption className="mt-1 text-xs leading-snug text-muted">{manifest.narratorLabel}</figcaption>
         </figure>
         <p lang={htmlLang(manifest.language)} data-testid="subtitle" className="min-h-36 font-serif text-xl leading-relaxed sm:text-2xl sm:leading-relaxed">{line?.text}</p>

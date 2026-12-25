@@ -4,6 +4,7 @@ import { Fatal, Paused } from "./pipeline/errors.ts";
 import { type RunUnit, unit } from "./pipeline/jobs.ts";
 import { makeStory } from "./pipeline/story.ts";
 import { translateStory } from "./pipeline/translate.ts";
+import { notifyRequesters, pushWaiting } from "./notify.ts";
 import { pipelineDeps, releaseWaiting, storyContext } from "./stories.ts";
 
 const RETRY = { retries: { limit: 4, delay: "10 seconds", backoff: "exponential" }, timeout: "5 minutes" } as const;
@@ -32,15 +33,22 @@ export class StoryWorkflow extends WorkflowEntrypoint<Env, { storyId: string }> 
     const story = await step.do("load", () => storyContext(this.env, storyId));
     const isOriginal = story.language === story.original;
     const release = (ok: boolean) => step.do(ok ? "start waiting translations" : "stop waiting translations", RETRY, () => releaseWaiting(this.env, story.bookId, story.original, ok));
+    /** Everyone who asked hears about it, in the app first and then on their phones. */
+    const tell = async () => {
+      await step.do("notify", RETRY, () => notifyRequesters(this.env, storyId));
+      for (let i = 1; await step.do(`push ${i}`, RETRY, () => pushWaiting(this.env, storyId)); i++);
+    };
     try {
       await (isOriginal ? makeStory : translateStory)(story, { ...pipelineDeps(this.env, storyId), run });
     } catch (e) {
       await step.do("mark failed", async () => {
         await this.env.DB.prepare("UPDATE stories SET status = 'failed' WHERE id = ? AND run_id = ?").bind(storyId, event.instanceId).run();
       });
+      await tell();
       if (isOriginal) await release(false);
       throw e;
     }
     if (isOriginal) await release(true);
+    await tell();
   }
 }

@@ -17,7 +17,7 @@ import type { LlmRequest, Providers } from "../src/worker/providers/types.ts";
 import { cleanWikisource } from "../src/worker/sources.ts";
 import { storyContext } from "../src/worker/stories.ts";
 import { MemoryFileStore } from "../src/worker/storage.ts";
-import { runSeed } from "./setup.ts";
+import { runSeed, visitor } from "./setup.ts";
 
 const text = cleanWikisource(html).text;
 const events = sample.events.map((e, i) => ({ id: `e${i + 1}`, ...e }));
@@ -108,15 +108,14 @@ const call = async (path: string, { method = "GET", body, cookie, headers = {}, 
 const FEEDBACK = "/stories/godaan/hi-IN/feedback";
 
 describe("feedback", () => {
-  const send = (body: unknown, cookie?: string) => call(FEEDBACK, { method: "PUT", body, cookie });
+  const send = async (body: unknown, cookie?: string) => call(FEEDBACK, { method: "PUT", body, cookie: cookie ?? (await visitor()).cookie });
   const total = () => env.DB.prepare("SELECT count(*) AS n FROM feedback").first("n");
   beforeEach(async () => { await make("hi-IN"); });
 
   it("keeps one entry per person per story, and lets them edit it", async () => {
     expect((await call(FEEDBACK)).json).toEqual({ feedback: null });
-    const first = await send({ stars: 3, wantsToRead: "maybe", comment: "  ठीक है  " });
-    expect(first.cookie).toMatch(/^reader=[0-9a-f-]{36};.*HttpOnly.*SameSite=Lax/);
-    const me = first.cookie!.split(";")[0]!;
+    const me = (await visitor()).cookie;
+    await send({ stars: 3, wantsToRead: "maybe", comment: "  ठीक है  " }, me);
     expect((await call(FEEDBACK, { cookie: me })).json.feedback).toEqual({ stars: 3, wantsToRead: "maybe", comment: "ठीक है" });
     await send({ stars: 5, wantsToRead: "yes" }, me);
     expect((await call(FEEDBACK, { cookie: me })).json.feedback).toEqual({ stars: 5, wantsToRead: "yes", comment: null });
@@ -134,8 +133,8 @@ describe("feedback", () => {
   ])("refuses %s", async (_, body) => { expect((await send(body)).status).toBe(400); expect(await total()).toBe(0); });
   it("refuses huge bodies, other formats, and stories that don't exist", async () => {
     expect((await send({ stars: 5, comment: "x".repeat(5_000) })).status).toBe(413);
-    expect((await call(FEEDBACK, { method: "PUT", body: '{"stars":5}', headers: { "content-type": "text/plain" } })).status).toBe(400);
-    for (const path of ["/stories/godaan/ta-IN/feedback", "/stories/nope/hi-IN/feedback"]) expect((await call(path, { method: "PUT", body: { stars: 5 } })).status).toBe(404);
+    expect((await call(FEEDBACK, { method: "PUT", cookie: (await visitor()).cookie, body: '{"stars":5}', headers: { "content-type": "text/plain" } })).status).toBe(400);
+    for (const path of ["/stories/godaan/ta-IN/feedback", "/stories/nope/hi-IN/feedback"]) expect((await call(path, { method: "PUT", body: { stars: 5 }, cookie: (await visitor()).cookie })).status).toBe(404);
     expect(await total()).toBe(0);
   });
 });
@@ -166,10 +165,10 @@ describe("book links", () => {
 });
 
 describe("clicks and the admin report", () => {
-  const click = (body: unknown, book = "godaan") => call(`/books/${book}/clicks`, { method: "POST", body });
+  const click = async (body: unknown, book = "godaan", cookie?: string) => call(`/books/${book}/clicks`, { method: "POST", body, cookie: cookie ?? (await visitor()).cookie });
   it("shows feedback and clicks by book and language", async () => {
     await make("hi-IN"); await make("bn-IN");
-    for (const body of [{ stars: 5, wantsToRead: "yes", comment: "<b>अच्छा</b>" }, { stars: 2, wantsToRead: "no" }, { wantsToRead: "maybe" }]) await call(FEEDBACK, { method: "PUT", body });
+    for (const body of [{ stars: 5, wantsToRead: "yes", comment: "<b>अच्छा</b>" }, { stars: 2, wantsToRead: "no" }, { wantsToRead: "maybe" }]) await call(FEEDBACK, { method: "PUT", body, cookie: (await visitor()).cookie });
     for (const target of ["amazon", "amazon", "free"]) expect((await click({ target, language: "hi-IN" })).status).toBe(204);
     await click({ target: "flipkart", language: "en-IN" }); // clicks but no feedback
     vi.stubEnv("DEV", true);
@@ -180,6 +179,12 @@ describe("clicks and the admin report", () => {
       { book: "Godaan", language: "hi-IN", answers: 3, rated: 2, stars: 3.5, yes: 1, maybe: 1, no: 1, amazon: 2, flipkart: 0, free: 1 },
     ]);
     expect(comments).toEqual([expect.objectContaining({ book: "Godaan", language: "hi-IN", stars: 5, comment: "<b>अच्छा</b>" })]);
+  });
+  it("stops counting one person's clicks at the daily limit", async () => {
+    const me = await visitor();
+    await env.DB.batch(Array.from({ length: 49 }, () => env.DB.prepare("INSERT INTO link_clicks (book_id, user_id, language, target) VALUES ('godaan', ?, 'hi-IN', 'free')").bind(me.id)));
+    for (let i = 0; i < 3; i++) await click({ target: "free", language: "hi-IN" }, "godaan", me.cookie);
+    expect(await env.DB.prepare("SELECT count(*) AS n FROM link_clicks").first("n")).toBe(50);
   });
   it("refuses unknown shops, languages and books", async () => {
     for (const body of [{ target: "ebay", language: "hi-IN" }, { target: "amazon", language: "xx" }, { target: "amazon" }, {}, null]) expect((await click(body)).status).toBe(400);

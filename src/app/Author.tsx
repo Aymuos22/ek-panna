@@ -1,7 +1,8 @@
 import { type RefObject, useEffect, useRef } from "react";
 
-/** Placeholder drawing of the narrator. The mouth and head follow the loudness of the audio. */
-export function Author({ level, label }: { level: RefObject<number>; label: string }) {
+/** Placeholder drawing of the narrator: Premchand's own, and a plain figure for everyone else. The mouth and head follow the loudness of the audio. */
+export function Author({ name, level, label }: { name: string; level: RefObject<number>; label: string }) {
+  const own = name === "Premchand";
   const mouth = useRef<SVGEllipseElement>(null), head = useRef<SVGGElement>(null);
   useEffect(() => {
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -34,9 +35,10 @@ export function Author({ level, label }: { level: RefObject<number>; label: stri
         </g>
         <path d="M100 100L94 121Q100 126 107 121" fill="none" />
         <ellipse ref={mouth} cx="100" cy="140" rx="11" ry="1.2" fill="#5c2a22" strokeWidth="1.8" />
-        <path d="M72 135Q82 123 100 127Q118 123 128 135Q114 135 100 132Q86 135 72 135Z" fill="#2b2118" />
-        <path d="M50 78Q54 34 66 30Q100 20 134 30Q146 34 150 78Q100 62 50 78Z" fill="#8d8067" />
-        <path d="M50 78Q100 62 150 78" fill="none" />
+        {own && <path d="M72 135Q82 123 100 127Q118 123 128 135Q114 135 100 132Q86 135 72 135Z" fill="#2b2118" />}
+        {own
+          ? <><path d="M50 78Q54 34 66 30Q100 20 134 30Q146 34 150 78Q100 62 50 78Z" fill="#8d8067" /><path d="M50 78Q100 62 150 78" fill="none" /></>
+          : <path d="M53 96Q46 34 100 30Q154 34 147 96Q142 70 122 62Q92 74 66 66Q56 76 53 96Z" fill="#3a2f28" />}
       </g>
     </svg>
   );

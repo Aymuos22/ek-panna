@@ -2,7 +2,7 @@
 // Reads every chapter once, slowly, into .sources/ and checks it. Free. Reruns use the saved copies.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { SOURCES, cleanGutenberg, cleanWikisource } from "../src/worker/sources.ts";
+import { SOURCES, cleanWikisource } from "../src/worker/sources.ts";
 
 const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
 async function download(url: string): Promise<string> {
@@ -31,8 +31,8 @@ for (const id of wanted) {
   const dir = join(".sources", id);
   mkdirSync(dir, { recursive: true });
   let texts: string[], lowestGrade: number | null = null;
-  if (source.kind === "gutenberg") {
-    texts = cleanGutenberg(await saved(join(dir, "book.raw.txt"), () => download(source.url)), source.chapters);
+  if (source.kind === "stored") {
+    texts = Array.from({ length: source.chapters }, (_, i) => readFileSync(join("public/texts", id, `${i + 1}.txt`), "utf8"));
   } else {
     texts = [];
     for (const [i, page] of source.pages.entries()) {

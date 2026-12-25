@@ -31,12 +31,14 @@ export function createStudio({ db, files, providers, mode, storyId, limits }: De
     const perDay = money ? max.inrPerDay : max.neuronsPerDay;
     const spent = (where: string) => `(SELECT coalesce(sum(amount), 0) FROM usage WHERE provider = ?1 AND unit = ?3 AND ${where})`;
     const row = await db.prepare(`INSERT INTO usage (provider, operation, unit, amount, story_id)
-      SELECT ?1, ?2, ?3, ?4, ?5 WHERE ${spent("day = date('now')")} + ?4 <= ?6 AND (?7 IS NULL OR ${spent("story_id = ?5")} + ?4 <= ?7) RETURNING id`)
-      .bind(mode, operation, unit, amount, storyId, perDay, money ? max.inrPerStory : null).first<{ id: number }>();
+      SELECT ?1, ?2, ?3, ?4, ?5 WHERE ${spent("day = date('now')")} + ?4 <= ?6 AND (?7 IS NULL OR (${spent("story_id = ?5")} + ?4 <= ?7 AND ${spent("true")} + ?4 <= ?8)) RETURNING id`)
+      .bind(mode, operation, unit, amount, storyId, perDay, money ? max.inrPerStory : null, max.inrTotal).first<{ id: number }>();
     if (!row) {
       // Waiting for tomorrow cannot help a story that has used its own budget, so check that first.
-      const story = money && await db.prepare("SELECT coalesce(sum(amount), 0) AS n FROM usage WHERE provider = ? AND unit = 'inr' AND story_id = ?").bind(mode, storyId).first<number>("n");
-      if (money && (story || 0) + amount > max.inrPerStory) throw new Paused(`Story budget of ₹${max.inrPerStory} would be exceeded`, null);
+      const used = money && await db.prepare("SELECT coalesce(sum(amount), 0) AS total, coalesce(sum(iif(story_id = ?2, amount, 0)), 0) AS story FROM usage WHERE provider = ?1 AND unit = 'inr'")
+        .bind(mode, storyId).first<{ total: number; story: number }>();
+      if (used && used.total + amount > max.inrTotal) throw new Paused(`Total limit of ₹${max.inrTotal} reached`, null);
+      if (used && used.story + amount > max.inrPerStory) throw new Paused(`Story budget of ₹${max.inrPerStory} would be exceeded`, null);
       throw new Paused(money ? `Daily limit of ₹${perDay} reached` : "Daily image quota used up", nextUtcMidnight());
     }
     return { settle: (real: number) => db.prepare("UPDATE usage SET amount = ? WHERE id = ?").bind(real, row.id).run() };

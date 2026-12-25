@@ -30,11 +30,12 @@ export function seedStatements(books = BOOKS, authors = AUTHORS, now?: Date): st
     ...authors.map(a => upsert("authors", {
       id: a.id, name: a.name, name_native: a.nameNative, aliases: a.aliases, birth_year: a.birthYear, death_year: a.deathYear,
       death_source_url: a.deathSourceUrl, portrait_source_url: a.portraitSourceUrl, portrait_license: a.portraitLicense, voice: a.voice, narrator_gender: a.narratorGender,
+      wikidata_id: a.deathSourceUrl.split("/").at(-1),
     })),
     ...books.map(b => {
       const size = (sources as Record<string, { chapters: number; chars: number }>)[b.id];
       return upsert("books", {
-        id: b.id, author_id: b.authorId, genre_id: b.genreId, title: b.title, title_native: b.titleNative, aliases: b.aliases,
+        id: b.id, wikidata_id: b.wikidataId, requested: 0, author_id: b.authorId, genre_id: b.genreId, title: b.title, title_native: b.titleNative, aliases: b.aliases,
         description: b.description, original_language: b.originalLanguage, published_year: b.publishedYear,
         text_language: b.textLanguage, text_source_url: b.textSourceUrl, text_license: b.textLicense,
         translator: b.translator, translator_death_year: b.translatorDeathYear, text_chapters: size?.chapters, text_chars: size?.chars,

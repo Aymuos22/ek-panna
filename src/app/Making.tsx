@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import type { Progress, Step } from "../shared/api.ts";
 import { languageName } from "../shared/languages.ts";
 import { requestStory } from "./LanguagePicker.tsx";
+import { NotifyMe, hasAsked } from "./notifications.tsx";
+import { PROMISE } from "./RequestBook.tsx";
 import { LoadError } from "./ui.tsx";
 
 const STEPS: Record<Step, string> = {
@@ -14,7 +16,7 @@ const EVERY_MS = 2_000, WHILE_PAUSED_MS = 60_000;
 export function Making({ book, language, onReady }: { book: string; language: string; onReady: () => void }) {
   const [progress, setProgress] = useState<Progress | "missing" | "offline" | null>(null);
   const [attempt, setAttempt] = useState(0);
-  const [start, setStart] = useState<"idle" | "busy" | "refused">("idle");
+  const [start, setStart] = useState<{ busy?: boolean; problem?: string }>({});
   const ready = useRef(onReady);
   ready.current = onReady;
 
@@ -41,15 +43,15 @@ export function Making({ book, language, onReady }: { book: string; language: st
   if (progress === "offline") return <div className="mt-4"><LoadError what="the progress" retry={() => setAttempt(n => n + 1)} /></div>;
 
   const begin = async () => {
-    setStart("busy");
-    const ok = await requestStory(book, language);
-    setStart(ok ? "idle" : "refused");
-    if (ok) setAttempt(n => n + 1);
+    setStart({ busy: true });
+    const r = await requestStory(book, language);
+    setStart(r.ok ? {} : { problem: r.message });
+    if (r.ok) setAttempt(n => n + 1);
   };
   const button = (label: string) => (
     <>
-      <button onClick={begin} disabled={start === "busy"} className="mt-5 min-h-12 cursor-pointer rounded bg-leaf px-6 text-white disabled:opacity-70">{label}</button>
-      {start === "refused" && <p role="alert" className="mt-3">We couldn't start it. Check your connection and try again.</p>}
+      <button onClick={begin} disabled={start.busy} className="mt-5 min-h-12 cursor-pointer rounded bg-leaf px-6 text-white disabled:opacity-70">{label}</button>
+      {start.problem && <p role="alert" className="mt-3">{start.problem}</p>}
     </>
   );
   const { state, step, percent, original, resumesAt, reason, canStart } = progress;
@@ -77,7 +79,8 @@ export function Making({ book, language, onReady }: { book: string; language: st
       <p className="mt-1 text-sm tabular-nums text-muted">{percent}%</p>
       {resumesAt
         ? <p className="mt-5">Today's limit is used up. Work continues by itself after {new Date(resumesAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}.</p>
-        : <p className="mt-5">You can leave this page. The work carries on, and this link will open the story when it's done.</p>}
+        : <p className="mt-5">{hasAsked() ? PROMISE : "You can leave this page. The work carries on, and this link will open the story when it's done."}</p>}
+      {hasAsked() && <NotifyMe />}
     </main>
   );
 }

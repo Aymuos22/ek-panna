@@ -35,7 +35,7 @@ const toBook = (r: Row, freeSince: number): Book => ({
 
 /** The rights check runs on every read, so a row added by any other route still never appears. */
 export async function listBooks(db: D1Database, { q = "", genre = "", language = "" } = {}): Promise<Library> {
-  const { results } = await db.prepare(`${SELECT} ORDER BY b.title LIMIT 500`).all<Row>();
+  const { results } = await db.prepare(`${SELECT} WHERE b.requested = 0 OR EXISTS (SELECT 1 FROM stories WHERE book_id = b.id AND status = 'ready') ORDER BY b.title LIMIT 500`).all<Row>();
   const cleared = results.flatMap(row => {
     const rights = rightsOf(row);
     return rights.allowed ? [{ row, book: toBook(row, rights.freeSince) }] : [];

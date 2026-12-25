@@ -2,12 +2,15 @@ import { type Context, Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { getCookie, setCookie } from "hono/cookie";
 import { findLanguage } from "../shared/languages.ts";
-import type { ApiError, BookDetails, Health } from "../shared/api.ts";
+import type { ApiError, BookDetails, Config, Health } from "../shared/api.ts";
 import { findBook, listBooks } from "./books.ts";
 import { isTarget, parseFeedback, readFeedback, report, saveClick, saveFeedback } from "./feedback.ts";
 import { createProviders } from "./providers/index.ts";
 import { Fatal } from "./pipeline/errors.ts";
-import { estimate, isSample, progress, readManifest, runDetails, startStory, storyId, storyLanguages, visitorCanStart } from "./stories.ts";
+import { estimate, isSample, progress, readManifest, runDetails, startStory, storyId, storyLanguages } from "./stories.ts";
+import { isHuman, passesTurnstile, rememberHuman, turnstileKeys } from "./human.ts";
+import { listNotifications, markRead, parseSubscription, pushKeys, saveSubscription } from "./notify.ts";
+import { type Outcome, findCandidates, listRequests, requestBook, requestStory } from "./requests.ts";
 import { KvFileStore } from "./storage.ts";
 
 export { StoryWorkflow } from "./workflow.ts";
@@ -38,20 +41,12 @@ app.get("/stories/:book/:language/progress", async c => {
   const p = await progress(c.env, c.req.param("book"), c.req.param("language"));
   return p ? c.json(p, 200, { "cache-control": "no-store" }) : c.json(error("not_found", "We don't have that story."), 404);
 });
-// A visitor asks for a language. Refused before anything else happens if it would cost money.
-app.post("/stories/:book/:language", async c => {
-  const { book, language } = c.req.param();
-  if (!visitorCanStart(c.env, book, language)) return c.json(error("not_available", "This language isn't available yet."), 403);
-  try {
-    return c.json(await startStory(c.env, book, language), 202);
-  } catch (e) {
-    if (e instanceof Fatal) return c.json(error("cannot_generate", e.message), 422);
-    throw e;
-  }
-});
-// A random ID, made only when someone sends feedback or opens a book link. It says nothing about who they are.
+// A random ID, made only when someone sends or asks for something. It says nothing about who they are.
 const READER = "reader";
 const reader = (c: Context) => { const id = getCookie(c, READER); return id && /^[0-9a-f-]{36}$/.test(id) ? id : null; };
+/** The visitor, if they passed a bot check in the last hour. The app answers "check_needed" with a check and tries again. */
+const person = async (c: Context<{ Bindings: Env }>) => { const id = reader(c); return id && await isHuman(c.env.DB, id) ? id : null; };
+const checkNeeded = (c: Context) => c.json(error("check_needed", "Please confirm you're a person."), 403);
 function readerOrNew(c: Context) {
   const id = reader(c) ?? crypto.randomUUID();
   setCookie(c, READER, id, { path: "/api", httpOnly: true, sameSite: "Lax", secure: new URL(c.req.url).protocol === "https:", maxAge: 365 * 86_400 });
@@ -66,6 +61,65 @@ const playable = async (c: Context<{ Bindings: Env }>, book: string, language: s
   return !!found && "book" in found && found.book.stories.some(s => s.language === language);
 };
 
+app.get("/config", c => c.json<Config>({ sample: isSample(c.env), turnstileKey: turnstileKeys(c.env)?.site ?? null, pushKey: pushKeys(c.env)?.publicKey ?? null }));
+app.post("/verify", small, async c => {
+  const { token } = ((await readJson(c)) ?? {}) as { token?: unknown };
+  if (!(await passesTurnstile(c.env, token))) return c.json(error("check_failed", "We couldn't confirm that you're a person."), 403);
+  await rememberHuman(c.env.DB, readerOrNew(c));
+  return c.json({ ok: true });
+});
+
+const answer = (c: Context, o: Outcome) => "refused" in o
+  ? c.json(error(o.refused === "limit" ? "limit" : o.refused === "rights" ? "cannot_use" : "not_available", o.reasons.join(" ")), o.refused === "limit" ? 429 : o.refused === "rights" ? 422 : 403)
+  : c.json(o, 202);
+/** Someone asks for a language of a book we have. */
+app.post("/stories/:book/:language", async c => {
+  const user = await person(c);
+  if (!user) return checkNeeded(c);
+  try {
+    return answer(c, await requestStory(c.env, user, c.req.param("book"), c.req.param("language")));
+  } catch (e) {
+    if (e instanceof Fatal) return c.json(error("cannot_use", e.message), 422);
+    throw e;
+  }
+});
+const LOOKUP_DOWN = "We couldn't reach Wikidata or Wikisource. Please try again in a minute.";
+app.post("/requests/search", small, async c => {
+  if (!(await person(c))) return checkNeeded(c);
+  const { title, author } = ((await readJson(c)) ?? {}) as { title?: unknown; author?: unknown };
+  if (typeof title !== "string" || !title.trim() || title.length > 100 || (author !== undefined && (typeof author !== "string" || author.length > 100)))
+    return c.json(error("bad_request", "Type the book's title."), 400);
+  try { return c.json({ books: await findCandidates(c.env, title, (author as string | undefined) ?? "") }); } catch (e) {
+    console.warn(JSON.stringify({ lookup: (e as Error).message }));
+    return c.json(error("lookup_failed", LOOKUP_DOWN), 502);
+  }
+});
+app.post("/requests", small, async c => {
+  const user = await person(c);
+  if (!user) return checkNeeded(c);
+  const { id, language } = ((await readJson(c)) ?? {}) as { id?: unknown; language?: unknown };
+  if (typeof id !== "string" || !/^Q\d{1,12}$/.test(id) || typeof language !== "string") return c.json(error("bad_request", "Choose a book and a language."), 400);
+  try { return answer(c, await requestBook(c.env, user, id, language)); } catch (e) {
+    console.warn(JSON.stringify({ request: id, error: (e as Error).message }));
+    return e instanceof Fatal ? c.json(error("cannot_use", e.message), 422) : c.json(error("lookup_failed", LOOKUP_DOWN), 502);
+  }
+});
+const fresh = { "cache-control": "no-store" };
+app.get("/requests", async c => { const id = reader(c); return c.json({ requests: id ? await listRequests(c.env, id) : [] }, 200, fresh); });
+app.get("/notifications", async c => { const id = reader(c); return c.json(id ? await listNotifications(c.env.DB, id) : { unread: 0, items: [] }, 200, fresh); });
+app.put("/notifications/read", small, async c => {
+  const id = reader(c), { bookId, language } = ((await readJson(c)) ?? {}) as { bookId?: unknown; language?: unknown };
+  if (id) await markRead(c.env.DB, id, typeof bookId === "string" && typeof language === "string" ? storyId(bookId, language) : null);
+  return c.body(null, 204);
+});
+app.post("/push", small, async c => {
+  const user = await person(c), subscription = parseSubscription(await readJson(c));
+  if (!user) return checkNeeded(c);
+  if (!subscription) return c.json(error("bad_subscription", "This browser's notifications aren't supported."), 400);
+  await saveSubscription(c.env.DB, user, subscription);
+  return c.body(null, 204);
+});
+
 app.get("/stories/:book/:language/feedback", async c => {
   const id = reader(c);
   return c.json({ feedback: id && await readFeedback(c.env.DB, id, storyId(c.req.param("book"), c.req.param("language"))) }, 200, { "cache-control": "no-store" });
@@ -74,7 +128,9 @@ app.put("/stories/:book/:language/feedback", small, async c => {
   const { book, language } = c.req.param(), feedback = parseFeedback(await readJson(c));
   if (typeof feedback === "string") return c.json(error("bad_feedback", feedback), 400);
   if (!(await playable(c, book, language))) return c.json(error("not_found", "We don't have that story."), 404);
-  await saveFeedback(c.env.DB, readerOrNew(c), storyId(book, language), feedback);
+  const user = await person(c);
+  if (!user) return checkNeeded(c);
+  await saveFeedback(c.env.DB, user, storyId(book, language), feedback);
   return c.json({ feedback });
 });
 app.post("/books/:book/clicks", small, async c => {
@@ -82,7 +138,9 @@ app.post("/books/:book/clicks", small, async c => {
   if (!isTarget(body?.target) || typeof body.language !== "string" || !findLanguage(body.language)) return c.json(error("bad_click", "Unknown link."), 400);
   const found = await findBook(c.env.DB, book);
   if (!found || "rejected" in found) return c.json(error("not_found", "We don't have that book."), 404);
-  await saveClick(c.env.DB, readerOrNew(c), book, body.language, body.target);
+  const user = await person(c);
+  if (!user) return checkNeeded(c);
+  await saveClick(c.env.DB, user, book, body.language, body.target);
   return c.body(null, 204);
 });
 // Only generated media is public. Keys are content hashes, so files never change.

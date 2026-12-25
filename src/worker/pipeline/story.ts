@@ -1,5 +1,5 @@
 import type { Flashcard, Manifest, ManifestScene, Part } from "../../shared/api.ts";
-import { IMAGE, LIMITS } from "../config.ts";
+import { IMAGE, LIMITS, estimateRun } from "../config.ts";
 import type { TextSource } from "../providers/types.ts";
 import type { Gender } from "../voices.ts";
 import type { FileStore } from "../storage.ts";
@@ -22,7 +22,7 @@ export type Deps = { db: D1Database; files: FileStore; source: TextSource; studi
 type Character = { name: string; role: string };
 type Extract = { events: { text: string; quote: string }[]; characters: Character[] };
 export type Event = { id: string; text: string; quote: string };
-export type Bible = { summary: string; tone: string; characters: Character[]; events: Event[] };
+export type Bible = { summary: string; tone: string; setting: string; characters: Character[]; events: Event[] };
 export type ScriptScene = { title: string; narration: string; eventIds: string[]; visual: string };
 export type Script = { title: string; scenes: ScriptScene[]; teaser: (Omit<ScriptScene, "visual"> & { imageFromScene: number })[] };
 
@@ -32,7 +32,7 @@ const characters = list(object({ name: s, role: s }));
 const scene = { title: s, narration: s, eventIds: list(s) };
 export const SCHEMA = {
   extract: object({ events: list(object({ text: s, quote: s })), characters }),
-  bible: object({ summary: s, tone: s, characters, eventIds: list(s) }),
+  bible: object({ summary: s, tone: s, setting: s, characters, eventIds: list(s) }),
   script: object({ title: s, scenes: list(object({ ...scene, visual: s })), teaser: list(object({ ...scene, imageFromScene: { type: "integer" } })) }),
   cards: object({ cards: list(object({ question: s, answer: s, reasoning: s, quote: s, eventIds: list(s) })) }),
   cardcheck: object({ problems: list(object({ card: { type: "integer" }, problem: s })) }),
@@ -77,6 +77,8 @@ export async function makeStory(story: StoryContext, deps: Deps): Promise<Manife
     chunks.push(...await run(`ingest:${page.id}`, async () => chunk(await source.text(story.bookId, page.id), LIMITS.chunkChars)));
   }
   const text = chunks.join("");
+  // Reading is free, so an over-long book is turned down here, before the first paid call.
+  if (estimateRun(text.length).inr > LIMITS.inrPerStory) await run("ingest:size", async () => { throw new Fatal(`A book of ${text.length} characters would cost more than ₹${LIMITS.inrPerStory}`); });
 
   const extracts: Extract[] = [];
   for (const [i, passage] of chunks.entries()) {
@@ -96,11 +98,11 @@ export async function makeStory(story: StoryContext, deps: Deps): Promise<Manife
   const bible = await run("bible", async (): Promise<Bible> => {
     const b = parse<Omit<Bible, "events"> & { eventIds: string[] }>(await studio.llm({
       task: "bible", system: RULES, jsonSchema: SCHEMA.bible, maxTokens: 8_000,
-      prompt: `Build a story bible: summary, the author's tone, the key characters, and the ids of the events that carry the main arc and turning points.\n\n${JSON.stringify({ events: events.map(({ id, text }) => ({ id, text })), characters: extracts.flatMap(e => e.characters) })}`,
+      prompt: `Build a story bible: summary, the author's tone, the place and period in a few English words (as 'setting', only what the text shows), the key characters, and the ids of the events that carry the main arc and turning points.\n\n${JSON.stringify({ events: events.map(({ id, text }) => ({ id, text })), characters: extracts.flatMap(e => e.characters) })}`,
     }));
     const keep = new Set(b.eventIds);
-    const { summary, tone, characters } = b;
-    return { summary, tone, characters, events: events.filter(e => keep.has(e.id)) };
+    const { summary, tone, setting, characters } = b;
+    return { summary, tone, setting, characters, events: events.filter(e => keep.has(e.id)) };
   });
 
   // Write, check, and allow one correction.
@@ -125,7 +127,7 @@ export async function makeStory(story: StoryContext, deps: Deps): Promise<Manife
 
   const images: StoredMedia[] = [];
   for (const [i, x] of script.scenes.entries())
-    images.push(await run(`image:${i + 1}`, () => studio.image({ prompt: `${x.visual}. ${IMAGE.style}`, width: IMAGE.width, height: IMAGE.height })));
+    images.push(await run(`image:${i + 1}`, () => studio.image({ prompt: `${x.visual}. ${bible.setting}. ${IMAGE.style}`, width: IMAGE.width, height: IMAGE.height })));
 
   const cards = await optional(() => makeCards(story, { bible, events, text }, deps), []);
   return publish(story, {

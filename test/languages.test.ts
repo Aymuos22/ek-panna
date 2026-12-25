@@ -13,7 +13,7 @@ import { mockProviders } from "../src/worker/providers/mock.ts";
 import type { Providers } from "../src/worker/providers/types.ts";
 import { progress, releaseWaiting, startStory, storyContext } from "../src/worker/stories.ts";
 import { MemoryFileStore } from "../src/worker/storage.ts";
-import { runSeed } from "./setup.ts";
+import { runSeed, visitor } from "./setup.ts";
 
 /** The title, 9 scenes with a heading each, and 5 cards with 4 texts each. */
 const TEXTS = 1 + 9 * 2 + 5 * 4;
@@ -38,7 +38,7 @@ async function make(language: string, change: (p: Providers) => void = () => {},
 const status = (language: string) => env.DB.prepare("SELECT status FROM stories WHERE id = ?").bind(`godaan-${language}`).first("status");
 
 beforeEach(async () => {
-  await env.DB.batch(["jobs", "scenes", "usage", "provider_cache", "stories"].map(t => env.DB.prepare(`DELETE FROM ${t}`)));
+  await env.DB.batch(["notifications", "requests", "jobs", "scenes", "usage", "provider_cache", "stories"].map(t => env.DB.prepare(`DELETE FROM ${t}`)));
   await runSeed();
 });
 
@@ -162,15 +162,14 @@ describe("requests", () => {
     return { env: { ...env, STORY } as unknown as Env, started: () => [...runs.values()].map(r => r.storyId) };
   }
   const finishHindi = () => env.DB.prepare("UPDATE stories SET status = 'ready' WHERE id = 'godaan-hi-IN'").run();
-  const post = (e: Env, path: string) => app.request(`/api/stories/${path}`, { method: "POST" }, e);
+  const post = async (e: Env, path: string) => app.request(`/api/stories/${path}`, { method: "POST", headers: { cookie: (await visitor()).cookie } }, e);
 
   it("shares one run between people asking at the same moment", async () => {
     const w = workflows();
     await make("hi-IN");
     const answers = await Promise.all(Array.from({ length: 6 }, async () => (await post(w.env, "godaan/bn-IN")).json() as any));
     expect(w.started()).toEqual(["godaan-bn-IN"]);
-    expect(answers.filter(a => a.state === "started")).toHaveLength(1);
-    expect(answers.filter(a => a.state === "running")).toHaveLength(5);
+    expect(answers.every(a => a.state === "making")).toBe(true);
   });
   it("makes the original first, once, then starts everything that waited for it", async () => {
     const w = workflows();
@@ -194,9 +193,10 @@ describe("requests", () => {
     expect(await (await post(w.env, "godaan/bn-IN")).json()).toMatchObject({ state: "ready" });
     expect(w.started()).toEqual([]);
   });
-  it("lets visitors start only the free samples, and nothing at all in live mode", async () => {
+  it("lets visitors start only the free samples, and nothing in live mode without a bot check set up", async () => {
     const w = workflows();
-    for (const path of ["godaan/ta-IN", "gora/bn-IN", "godaan/xx", "nope/hi-IN"]) expect((await post(w.env, path)).status, path).toBe(403);
+    for (const path of ["godaan/ta-IN", "gora/bn-IN", "godaan/xx"]) expect((await post(w.env, path)).status, path).toBe(403);
+    expect((await post(w.env, "nope/hi-IN")).status).toBe(422);
     const live = { ...w.env, PROVIDER_MODE: "live" } as unknown as Env;
     expect((await post(live, "godaan/bn-IN")).status).toBe(403);
     expect((await (await app.request("/api/books/godaan", {}, live)).json() as any).languages.every((l: any) => l.state === "unavailable")).toBe(true);

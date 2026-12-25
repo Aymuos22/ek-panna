@@ -3,6 +3,10 @@ export const LIMITS = {
   neuronsPerDay: 10_000, // Workers AI free allocation, resets at 00:00 UTC
   inrPerStory: 60, // each language of a book counts as its own story
   inrPerDay: 100, // whole app, resets at 00:00 UTC
+  inrTotal: 500, // everything ever spent, the last line of defence for the credits
+  newBooksPerDay: 1, // per person
+  openRequests: 3, // per person
+  clicksPerDay: 50, // per person
   translateChars: 1_000, // mayura:v1 limit per request
   chunkChars: 8_000,
   narrationCharsPerScene: 2_500, // bulbul REST limit
@@ -22,7 +26,7 @@ export const PRICES = {
   neuronsPerReference: 5.7,
 };
 
-export const IMAGE = { width: 1024, height: 576, style: "2D storybook illustration, clean ink outlines, warm muted colours, rural north India in the 1930s, no text" };
+export const IMAGE = { width: 1024, height: 576, style: "2D storybook illustration, clean ink outlines, warm muted colours, no text" };
 
 /** Upper-bound cost of a full run, shown before anything is generated. */
 export function estimateRun(sourceChars: number) {

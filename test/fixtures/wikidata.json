@@ -1,0 +1,304 @@
+{
+ "Q17012527": {
+  "id": "Q17012527",
+  "labels": {
+   "en": {
+    "language": "en",
+    "value": "Nirmala"
+   },
+   "hi": {
+    "language": "hi",
+    "value": "निर्मला"
+   },
+   "bn": {
+    "language": "bn",
+    "value": "নির্মলা"
+   }
+  },
+  "aliases": {
+   "hi": [
+    {
+     "language": "hi",
+     "value": "The Second Wife"
+    }
+   ],
+   "en": [
+    {
+     "language": "en",
+     "value": "Second Wife"
+    },
+    {
+     "language": "en",
+     "value": "The Second Wife"
+    }
+   ]
+  },
+  "descriptions": {
+   "en": {
+    "language": "en",
+    "value": "1926 novel by Munshi Premchand"
+   },
+   "hi": {
+    "language": "hi",
+    "value": "प्रेमचन्द का उपन्यास 'निर्मला' नारी प्रधान रचना है। यही कारण है कि इसका नामांकन लेखक ने प्रमुख नारी पात्र निर्मला के नाम पर किया है। इस उपन्यास में नारी पात्रों को स्थान दिया है, उनमें अधिकांश दुःखी चिन्तित और दुर्दशास्त हैं"
+   }
+  },
+  "sitelinks": {},
+  "claims": {
+   "P31": [
+    {
+     "mainsnak": {
+      "snaktype": "value",
+      "datavalue": {
+       "value": {
+        "entity-type": "item",
+        "numeric-id": 7725634,
+        "id": "Q7725634"
+       },
+       "type": "wikibase-entityid"
+      }
+     },
+     "rank": "normal"
+    }
+   ],
+   "P50": [
+    {
+     "mainsnak": {
+      "snaktype": "value",
+      "datavalue": {
+       "value": {
+        "entity-type": "item",
+        "numeric-id": 174152,
+        "id": "Q174152"
+       },
+       "type": "wikibase-entityid"
+      }
+     },
+     "rank": "normal"
+    }
+   ],
+   "P407": [
+    {
+     "mainsnak": {
+      "snaktype": "value",
+      "datavalue": {
+       "value": {
+        "entity-type": "item",
+        "numeric-id": 1568,
+        "id": "Q1568"
+       },
+       "type": "wikibase-entityid"
+      }
+     },
+     "rank": "normal"
+    }
+   ],
+   "P577": [
+    {
+     "mainsnak": {
+      "snaktype": "value",
+      "datavalue": {
+       "value": {
+        "time": "+1926-00-00T00:00:00Z",
+        "timezone": 0,
+        "before": 0,
+        "after": 0,
+        "precision": 9,
+        "calendarmodel": "http://www.wikidata.org/entity/Q1985727"
+       },
+       "type": "time"
+      }
+     },
+     "rank": "normal"
+    }
+   ]
+  }
+ },
+ "Q174152": {
+  "id": "Q174152",
+  "labels": {
+   "bn": {
+    "language": "bn",
+    "value": "মুন্সি প্রেমচাঁদ"
+   },
+   "en": {
+    "language": "en",
+    "value": "Premchand"
+   },
+   "hi": {
+    "language": "hi",
+    "value": "प्रेमचंद"
+   }
+  },
+  "aliases": {
+   "hi": [
+    {
+     "language": "hi",
+     "value": "नवाब राय"
+    },
+    {
+     "language": "hi",
+     "value": "नवाबराय"
+    },
+    {
+     "language": "hi",
+     "value": "प्रेमचन्‍द"
+    },
+    {
+     "language": "hi",
+     "value": "मुंशी प्रेमचंद"
+    },
+    {
+     "language": "hi",
+     "value": "मुंशी प्रेमचन्द"
+    },
+    {
+     "language": "hi",
+     "value": "प्रेम चन्द"
+    },
+    {
+     "language": "hi",
+     "value": "धनपत राय"
+    },
+    {
+     "language": "hi",
+     "value": "प्रेम चंद"
+    }
+   ],
+   "en": [
+    {
+     "language": "en",
+     "value": "Munshi Premchand"
+    },
+    {
+     "language": "en",
+     "value": "Dhanpat Rai"
+    },
+    {
+     "language": "en",
+     "value": "Premacanda"
+    },
+    {
+     "language": "en",
+     "value": "Premtschand"
+    },
+    {
+     "language": "en",
+     "value": "Dhanpat Rai Shrivastava"
+    },
+    {
+     "language": "en",
+     "value": "Premcand"
+    }
+   ]
+  },
+  "descriptions": {
+   "en": {
+    "language": "en",
+    "value": "Indian writer of Hindi and Urdu fiction (1880–1936); pioneer of social realism in Hindustani literature"
+   },
+   "hi": {
+    "language": "hi",
+    "value": "भारतीय हिन्दुस्तानी लेखक (1880–1936)"
+   },
+   "bn": {
+    "language": "bn",
+    "value": "ভারতীয় হিন্দি ভাষার লেখক"
+   }
+  },
+  "sitelinks": {
+   "enwikisource": {
+    "site": "enwikisource",
+    "title": "Author:Dhanpat Rai Srivastav",
+    "badges": []
+   },
+   "hiwikisource": {
+    "site": "hiwikisource",
+    "title": "लेखक:प्रेमचंद",
+    "badges": []
+   },
+   "huwikisource": {
+    "site": "huwikisource",
+    "title": "Szerző:Prémcsand",
+    "badges": []
+   },
+   "pawikisource": {
+    "site": "pawikisource",
+    "title": "ਲੇਖਕ:ਪ੍ਰੇਮਚੰਦ",
+    "badges": []
+   }
+  },
+  "claims": {
+   "P31": [
+    {
+     "mainsnak": {
+      "snaktype": "value",
+      "datavalue": {
+       "value": {
+        "entity-type": "item",
+        "numeric-id": 5,
+        "id": "Q5"
+       },
+       "type": "wikibase-entityid"
+      }
+     },
+     "rank": "normal"
+    }
+   ],
+   "P569": [
+    {
+     "mainsnak": {
+      "snaktype": "value",
+      "datavalue": {
+       "value": {
+        "time": "+1880-07-31T00:00:00Z",
+        "timezone": 0,
+        "before": 0,
+        "after": 0,
+        "precision": 11,
+        "calendarmodel": "http://www.wikidata.org/entity/Q1985727"
+       },
+       "type": "time"
+      }
+     },
+     "rank": "normal"
+    }
+   ],
+   "P570": [
+    {
+     "mainsnak": {
+      "snaktype": "value",
+      "datavalue": {
+       "value": {
+        "time": "+1936-10-08T00:00:00Z",
+        "timezone": 0,
+        "before": 0,
+        "after": 0,
+        "precision": 11,
+        "calendarmodel": "http://www.wikidata.org/entity/Q1985727"
+       },
+       "type": "time"
+      }
+     },
+     "rank": "normal"
+    }
+   ],
+   "P21": [
+    {
+     "mainsnak": {
+      "snaktype": "value",
+      "datavalue": {
+       "value": {
+        "entity-type": "item",
+        "numeric-id": 6581097,
+        "id": "Q6581097"
+       },
+       "type": "wikibase-entityid"
+      }
+     },
+     "rank": "normal"
+    }
+   ]
+  }
+ }
+}

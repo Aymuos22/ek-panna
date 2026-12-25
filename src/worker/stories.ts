@@ -1,8 +1,9 @@
 import type { Manifest, Progress, Step, StoryLanguage, StoryState } from "../shared/api.ts";
 import { LANGUAGES, findLanguage, originalStoryLanguage } from "../shared/languages.ts";
 import { findBook } from "./books.ts";
-import { estimateRun, estimateTranslation } from "./config.ts";
-import { SAMPLE_LANGUAGES } from "./fixtures/godaan-translations.ts";
+import { LIMITS, estimateRun, estimateTranslation } from "./config.ts";
+import { SAMPLE_LANGUAGES } from "./fixtures/samples.ts";
+import { notifyRequesters } from "./notify.ts";
 import { Fatal } from "./pipeline/errors.ts";
 import type { StoryContext } from "./pipeline/story.ts";
 import { createStudio } from "./pipeline/studio.ts";
@@ -119,7 +120,11 @@ export async function startStory(env: Env, bookId: string, language: string, { r
 /** Called when an original is finished or has failed. */
 export async function releaseWaiting(env: Env, bookId: string, original: string, ok: boolean) {
   const { results } = await env.DB.prepare("SELECT id, language FROM stories WHERE book_id = ? AND language != ? AND status = 'pending'").bind(bookId, original).all<{ id: string; language: string }>();
-  for (const { id, language } of results) await (ok ? startStory(env, bookId, language) : setStatus(env, id, "failed"));
+  for (const { id, language } of results) {
+    if (ok) { await startStory(env, bookId, language); continue; }
+    await setStatus(env, id, "failed");
+    await notifyRequesters(env, id);
+  }
 }
 
 /** Everything about a run, for the admin. */
@@ -132,18 +137,27 @@ export async function runDetails(env: Env, id: string) {
   return { status: story.status, jobs, spend };
 }
 
-/** Free in sample mode. Otherwise a new story spends credits, so only the admin endpoint may start one. */
-export const visitorCanStart = (env: Env, bookId: string, language: string) =>
-  isSample(env) && (SAMPLE_LANGUAGES[bookId]?.includes(language) ?? false);
+/**
+ * What a visitor may start. The sample version is free but has few stories. Otherwise a new story spends credits, so
+ * it needs a working bot check and enough left of the total for one full story.
+ */
+export async function visitorStarts(env: Env): Promise<(bookId: string, language: string) => boolean> {
+  if (isSample(env)) return (bookId, language) => SAMPLE_LANGUAGES[bookId]?.includes(language) ?? false;
+  if (!(env as { TURNSTILE_SECRET?: string }).TURNSTILE_SECRET) return () => false;
+  const spent = await env.DB.prepare("SELECT coalesce(sum(amount), 0) AS n FROM usage WHERE provider = ? AND unit = 'inr'").bind(env.PROVIDER_MODE).first<number>("n");
+  const open = spent! + LIMITS.inrPerStory <= LIMITS.inrTotal;
+  return (_, language) => open && findLanguage(language) !== undefined;
+}
 
 const stateOf = (status: Row["status"] | undefined, canStart: boolean): StoryState =>
   status === "ready" ? "ready" : status === "generating" || status === "pending" ? "making" : status === "failed" ? "failed" : canStart ? "can-make" : "unavailable";
 
 export async function storyLanguages(env: Env, bookId: string): Promise<StoryLanguage[]> {
   const { results } = await env.DB.prepare("SELECT language, status, duration_ms FROM stories WHERE book_id = ?").bind(bookId).all<{ language: string; status: Row["status"]; duration_ms: number | null }>();
+  const canStart = await visitorStarts(env);
   return LANGUAGES.map(({ code }) => {
     const row = results.find(r => r.language === code);
-    return { language: code, state: stateOf(row?.status, visitorCanStart(env, bookId, code)), durationMs: row?.status === "ready" ? row.duration_ms : null };
+    return { language: code, state: stateOf(row?.status, canStart(bookId, code)), durationMs: row?.status === "ready" ? row.duration_ms : null };
   });
 }
 
@@ -174,7 +188,7 @@ function measure(jobs: Job[], translation: boolean): { step: Step; percent: numb
 export async function progress(env: Env, bookId: string, language: string): Promise<Progress | null> {
   const found = await findBook(env.DB, bookId);
   if (!found || "rejected" in found || !findLanguage(language)) return null;
-  const canStart = visitorCanStart(env, bookId, language), original = originalStoryLanguage(found.book.originalLanguage);
+  const canStart = (await visitorStarts(env))(bookId, language), original = originalStoryLanguage(found.book.originalLanguage);
   const base: Progress = { state: "can-make", original: null, step: "waiting", percent: 0, resumesAt: null, reason: null, canStart };
   const row = await readRow(env, storyId(bookId, language));
   const state = stateOf(row?.status, canStart);
@@ -195,6 +209,7 @@ export async function progress(env: Env, bookId: string, language: string): Prom
   if (state === "failed") {
     const stopped = jobs.findLast(j => j.status === "failed" || j.status === "paused");
     const reason = stopped?.stage.startsWith("translate") ? "The translation didn't pass our checks."
+      : /^(source|ingest)/.test(stopped?.stage ?? "") ? "We can't use its text on Wikisource. It may be missing pages, not yet proofread, or too long."
       : stopped?.status === "paused" ? "It reached its spending limit." : "Something went wrong while making it.";
     return { ...shown, state, reason };
   }

@@ -76,3 +76,14 @@ export type AdminReport = {
   }[];
   comments: { book: string; language: string; stars: number | null; comment: string; at: string }[];
 };
+
+/** A book found on Wikidata. bookId is set when it is already in the library. */
+export type Candidate = { id: string; title: string; titleNative: string | null; author: string; year: number | null; bookId: string | null };
+export type RequestStatus = "queued" | "checking" | "writing" | "illustrating" | "narrating" | "delayed" | "ready" | "failed";
+export type BookRequest = {
+  id: string; bookId: string; title: string; author: string; language: string; status: RequestStatus;
+  percent: number | null; resumesAt: string | null; reason: string | null; at: string;
+};
+export type Notification = { id: string; message: string; at: string; read: boolean; ready: boolean; bookId: string; language: string };
+/** Public keys only. */
+export type Config = { sample: boolean; turnstileKey: string | null; pushKey: string | null };
