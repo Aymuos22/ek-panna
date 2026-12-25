@@ -88,7 +88,7 @@ async function writeTranslation(story: StoryContext, deps: Deps) {
         title: heading!, narration: narration!, visual: null, image: line.image, imageFromScene: null, source: line.narration, before: "", notes: [],
         problems: checkNarration(narration!, null, story.language, LIMITS.narrationCharsPerScene),
       };
-      parts[part].push(part === "story" ? { ...scene, ...(await compare(i + 1, scene)) } : scene);
+      parts[part].push(part === "story" ? { ...scene, ...(await compare(i + 1, scene.narration, async () => scene.source)) } : scene);
     }
   }
   const cards: Flashcard[] = [];

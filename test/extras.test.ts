@@ -5,7 +5,7 @@ import type { Draft, Manifest, Review } from "../src/shared/api.ts";
 import { LIMITS, PRICES, estimateRun } from "../src/worker/config.ts";
 import html from "../src/worker/fixtures/godaan-1.html?raw";
 import app from "../src/worker/index.ts";
-import { askPrism, askSecond } from "../src/worker/pipeline/compare.ts";
+import { askPrism, askSecond, bookAround, relevant } from "../src/worker/pipeline/compare.ts";
 import { Fatal, NotCharged, Paused, Unproofread } from "../src/worker/pipeline/errors.ts";
 import { type RunUnit, unit } from "../src/worker/pipeline/jobs.ts";
 import { checkScanned, joinPages } from "../src/worker/pipeline/scans.ts";
@@ -99,28 +99,48 @@ describe("subtitles from the recording", () => {
 });
 
 describe("a second pair of eyes", () => {
-  const pair = { passage: "धनिया ने होरी को लाठी दी और वह चल पड़ा।", earlier: "", narration: "होरी ने धनिया को लाठी दी और वह चल पड़ी।" };
-  const mistake = { retelling: "होरी ने धनिया को लाठी दी", passage: "धनिया ने होरी को लाठी दी", why: "Dhaniya gives the stick." };
+  const pair = { book: "सुबह हुई। धनिया ने होरी को लाठी दी और वह चल पड़ा। रास्ते में भोला मिला।", narration: "होरी ने धनिया को लाठी दी और वह चल पड़ी।" };
+  const mistake = { retelling: "होरी ने धनिया को लाठी दी", book: "धनिया ने होरी को लाठी दी", why: "Dhaniya gives the stick.", contradicted: true };
+  const finding = { ...mistake, near: pair.book };
   const second = (mistakes: unknown) => setup(p => { p.second.complete = async () => ({ text: JSON.stringify({ mistakes }), inputTokens: 10, outputTokens: 10 }); }).studio;
-  it("asks Prism the way its docs say, and tells only what it finds likely", async () => {
-    const f = answering(() => Response.json({ model: "sarvam-prism", answers: { who: { type: "noul", noul: 0.91 }, against: { type: "noul", noul: 0.5 }, added: { type: "noul", noul: 0.1 }, inside: { type: "noul", noul: 0 }, hurtful: { type: "noul", noul: 0.02 } }, usage: { input_tokens: 1_000, output_tokens: 0 } }));
+  it("asks Prism, the way its docs say, whether each finding holds up beside the book", async () => {
+    const noul = (n: number) => ({ type: "noul", noul: n });
+    const f = answering(() => Response.json({ model: "sarvam-prism", answers: { inside: noul(0.1), hurtful: noul(0.7), f0: noul(0.55), f1: noul(0.65) }, usage: { input_tokens: 1_000, output_tokens: 0 } }));
     const { studio } = setup(p => { p.decider = sarvam("key", f).decider; });
-    expect(await askPrism(studio, pair)).toEqual(["May mix up who says or does something (Sarvam Prism, 91% sure)"]);
+    expect(await askPrism(studio, pair.narration, [finding, { ...finding, why: "Not really." }])).toEqual(["“होरी ने धनिया को लाठी दी”: Dhaniya gives the stick. The book says “धनिया ने होरी को लाठी दी”.", "May demean a community"]);
     const [url, init] = f.mock.calls[0]!, body = JSON.parse(init.body as string);
-    expect([url, body.model, body.state.passage, body.questions.who.type]).toEqual(["https://api.sarvam.ai/v2/systemone", "sarvam-prism", pair.passage, "noul"]);
+    expect([url, body.model, body.state.retelling]).toEqual(["https://api.sarvam.ai/v2/systemone", "sarvam-prism", pair.narration]);
+    expect(body.questions.f0).toEqual({ type: "noul", instructions: { question: expect.any(String), book: pair.book, sentence: mistake.retelling } });
     expect(Object.keys(body).sort()).toEqual(["model", "questions", "state"]); // anything else is refused
     expect(await spent("decide")).toBeCloseTo(1_000 * PRICES.decideInput);
   });
   it("asks another company's model through Token Factory, at that model's price", async () => {
     const f = answering(() => Response.json({ choices: [{ finish_reason: "stop", message: { content: JSON.stringify({ mistakes: [mistake] }) } }], usage: { prompt_tokens: 1_000, completion_tokens: 100 } }));
     const { studio } = setup(p => { p.second = sarvam("key", f).second; });
-    expect(await askSecond(studio, pair)).toEqual([expect.stringContaining("Dhaniya gives the stick.")]);
+    expect(await askSecond(studio, pair)).toEqual([{ retelling: mistake.retelling, book: mistake.book, why: mistake.why, near: pair.book }]);
     expect(JSON.parse(f.mock.calls[0]![1].body as string)).toMatchObject({ model: "deepseekv4.1-flash-1214", reasoning_effort: "none" });
     expect(await spent("second compare")).toBeCloseTo(1_000 * PRICES.secondInput + 100 * PRICES.secondOutput);
   });
-  it("believes the second model only if it shows both places", async () => {
-    expect(await askSecond(second([{ ...mistake, passage: "धनिया ने गाय बेच दी थी" }, { ...mistake, retelling: "होरी राजा बन गया था" }, { ...mistake, why: " " }]), pair)).toEqual([]);
-    await expect(askSecond(second("none"), { ...pair, earlier: "x" })).rejects.toThrow("no list");
+  it("believes the second model only if it shows both places, and they contradict", async () => {
+    expect(await askSecond(second([{ ...mistake, book: "धनिया ने गाय बेच दी थी" }, { ...mistake, retelling: "होरी राजा बन गया था" }, { ...mistake, why: " " }, { ...mistake, contradicted: false }]), pair)).toEqual([]);
+    await expect(askSecond(second("none"), { ...pair, book: "x" })).rejects.toThrow("no list");
+  });
+  it("picks the parts of a long text that a scene is about, in the book's order", () => {
+    const filler = (n: number) => `वह दिन भी बीत गया और कुछ नहीं हुआ ${n}। `.repeat(40), book = `${filler(1)}\nधनिया ने लाठी उठाई।\n${filler(2)}${filler(3)}${filler(4)}\nभोला गाय लेकर आया।\n${filler(5)}`;
+    const some = relevant(book, "भोला गाय लाया, धनिया ने लाठी दी।", 4_000);
+    expect(some.length).toBeLessThanOrEqual(4_000);
+    expect(some.indexOf("धनिया ने लाठी")).toBeGreaterThan(-1);
+    expect(some.indexOf("भोला गाय")).toBeGreaterThan(some.indexOf("धनिया ने लाठी"));
+    expect(relevant("छोटा", "x", 100)).toBe("छोटा");
+  });
+  it("reads the book from the scene before to the scene after, chapters in number order", async () => {
+    const add = (page: string, n: number, text: string) => env.DB.prepare("INSERT INTO passages VALUES (?, ?, ?, ?)").bind(ID, page, n, text);
+    await env.DB.batch([add("10", 0, "दसवाँ अंत"), add("1", 0, "पहला अ"), add("2", 0, "दूसरा ब"), add("2", 1, "तीसरा स"), add("9/10", 0, "नौ दस"), add("9/2", 0, "नौ दो")]);
+    const read = (sources: string[], i: number) => bookAround(env.DB, ID, sources, i);
+    expect(await read(["पहला", "तीसरा", "नौ दस"], 1)).toBe("पहला अ\nदूसरा ब\nतीसरा स\nनौ दो\nनौ दस");
+    expect(await read(["दूसरा", "नौ दो"], 0)).toBe("पहला अ\nदूसरा ब\nतीसरा स\nनौ दो");
+    expect(await read(["दूसरा", "नौ दो"], 1)).toBe("दूसरा ब\nतीसरा स\nनौ दो\nनौ दस\nदसवाँ अंत");
+    expect(await read(["दूसरा", "कहीं नहीं"], 1)).toBe("कहीं नहीं");
   });
   it("marks every scene as compared, and changes nothing itself", async () => {
     const plain = setup(), a = await plain.go();
@@ -128,7 +148,7 @@ describe("a second pair of eyes", () => {
     expect((await draft()).parts.teaser[0]!.flags).toBeUndefined();
     await env.DB.batch([...["jobs", "provider_cache"].map(t => env.DB.prepare(`DELETE FROM ${t}`)), env.DB.prepare("UPDATE stories SET draft = NULL")]);
     const b = await setup(p => { p.decider.decide = async ({ questions }) => ({ yes: Object.fromEntries(Object.keys(questions).map(q => [q, 1])), inputTokens: 1 }); }).go();
-    expect((await draft()).parts.story[0]!.flags).toHaveLength(5);
+    expect((await draft()).parts.story[0]!.flags).toEqual(["May speak as a person in the story", "May demean a community"]);
     expect(b.parts.story.map(x => x.title)).toEqual(a.parts.story.map(x => x.title));
   });
   it("goes on with one checker when the other is down, and says so when both are", async () => {
@@ -153,8 +173,8 @@ describe("a second pair of eyes", () => {
     expect((await call("", "PUT", { version: 2, change: { ...scene, narration: `${narration} यह नमूने का बदला हुआ रूप है।` } })).json.draft.parts.story[0]).not.toHaveProperty("flags");
     const r = await call("/compare", "POST", { version: 3, part: "story", position: 1 });
     expect(r).toMatchObject({ status: 200, json: { version: 4 } });
-    expect(r.json.draft.parts.story[0]!.flags).toEqual([expect.stringMatching(/Prism, 90% sure/), expect.stringMatching(/not in the passage.*Token Factory/)]);
-    expect((await draft()).parts.story[0]!.flags).toHaveLength(2);
+    expect(r.json.draft.parts.story[0]!.flags).toEqual([expect.stringContaining("The book begins in another way.")]);
+    expect((await draft()).parts.story[0]!.flags).toHaveLength(1);
     for (const bad of [{ version: 1, part: "story", position: 1 }, { version: 4, part: "teaser", position: 1 }, { version: 4, part: "story", position: 99 }]) expect((await call("/compare", "POST", bad)).status).toBe(422);
   }, 15_000);
 });

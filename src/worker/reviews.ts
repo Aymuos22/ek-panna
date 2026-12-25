@@ -5,8 +5,7 @@ import { findBook } from "./books.ts";
 import { checkCard } from "./pipeline/cards.ts";
 import { PARTS, blockers, charsOf, checkNarration, sceneRequest } from "./pipeline/draft.ts";
 import { Fatal } from "./pipeline/errors.ts";
-import { askPrism, askSecond } from "./pipeline/compare.ts";
-import { pairOf } from "./pipeline/story.ts";
+import { askPrism, askSecond, bookAround, relevant } from "./pipeline/compare.ts";
 import { isSample, pipelineDeps, startStory } from "./stories.ts";
 
 type Row = { id: string; bookId: string; language: string; review: ReviewState; version: number; draft: string; variant: number; book: string; author: string; originalLanguage: string };
@@ -107,12 +106,13 @@ export async function rewrite(env: Env, id: string, body: Record<string, unknown
   return { narration: answer.trim().slice(0, LIMITS.narrationCharsPerScene), problems: recheck(row, "story", answer.trim(), x) };
 }
 
-/** Has the two other models compare a saved scene with its source, and keeps what they find. */
+/** Has the two other models compare a saved scene with the book, or a translation with its original, and keeps what they find. */
 export async function compare(env: Env, id: string, body: Record<string, unknown>): Promise<Review> {
   const { row, draft } = await open(env, id, body.version);
   if (body.part !== "story") throw new Fatal("Only story scenes can be compared.");
   const x = sceneAt(draft, body.part, body.position), { studio } = pipelineDeps(env, id);
-  x.flags = (await Promise.all([askPrism(studio, pairOf(x)), askSecond(studio, pairOf(x))])).flat();
+  const book = row.language === originalStoryLanguage(row.originalLanguage) ? await bookAround(env.DB, id, draft.parts.story.map(s => s.source), (body.position as number) - 1) : x.source;
+  x.flags = await askPrism(studio, x.narration, await askSecond(studio, { book: relevant(book, x.narration), narration: x.narration }));
   return present(env, row, draft, await save(env, row, draft));
 }
 

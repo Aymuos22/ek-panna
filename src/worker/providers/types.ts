@@ -22,7 +22,7 @@ export type ListenRequest = { audio: Media; language: string; sample: { text: st
 /** Hears a recording of up to 30 seconds. */
 export interface Listener { listen(request: ListenRequest): Promise<Word[]> }
 /** Answers yes-or-no questions about a text. The answers are how likely "yes" is, from 0 to 1. */
-export type DecideRequest = { state: Record<string, string>; questions: Record<string, string> };
+export type DecideRequest = { state: Record<string, string>; questions: Record<string, string | Record<string, string>> };
 export interface Decider { decide(request: DecideRequest): Promise<{ yes: Record<string, number>; inputTokens: number }> }
 /** Reads pictures of printed pages. It works in the background: start, then ask until it is done. */
 export interface PageReader {

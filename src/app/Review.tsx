@@ -200,10 +200,10 @@ function Scene({ part, position, scene, review, locked, version, url, save, comp
         {problems.length > 0 && !locked && <ul aria-label={`Look at this in ${name}`} className="mt-2 list-disc pl-5 text-brick">{problems.map(p => <li key={p}>{p}</li>)}</ul>}
         {part === "story" && !locked && (
           <div className="mt-3" aria-live="polite">
-            {flags && flags.length > 0 && <><p className="text-sm font-semibold text-muted">Two other models compared this scene with the text beside it. They can be wrong.</p>
+            {flags && flags.length > 0 && <><p className="text-sm font-semibold text-muted">Two other models compared this scene with {fromBook ? "this part of the book" : "the original"}. They are often wrong, so look it up before you change anything.</p>
               <ul aria-label={`Found in ${name}`} className="mt-1 list-disc pl-5 text-brick">{flags.map(x => <li key={x}>{x}</li>)}</ul></>}
-            {flags && !flags.length && <p className="text-sm text-muted">Two other models compared this scene with the text beside it and found nothing wrong. They can miss things.</p>}
-            {!flags && <button disabled={f.changed || comparing.busy} onClick={runCompare} className={quiet}>{comparing.busy ? "Comparing…" : f.changed ? "Save first to compare it" : `Compare it with the ${fromBook ? "book" : "original"}${review.sample ? "" : " (up to ₹0.15)"}`}</button>}
+            {flags && !flags.length && <p className="text-sm text-muted">Two other models compared this scene with {fromBook ? "this part of the book" : "the original"} and found nothing wrong. They can miss things.</p>}
+            {!flags && <button disabled={f.changed || comparing.busy} onClick={runCompare} className={quiet}>{comparing.busy ? "Comparing…" : f.changed ? "Save first to compare it" : `Compare it with the ${fromBook ? "book" : "original"}${review.sample ? "" : " (up to ₹0.35)"}`}</button>}
             {comparing.problem && <p role="alert" className="mt-2 text-brick">{comparing.problem}</p>}
           </div>
         )}

@@ -21,6 +21,7 @@ export const LIMITS = {
   cardsPerStory: 5,
   minCards: 3, // fewer good ones than this and the story goes without
   listenSeconds: 28, // Saaras hears 30 seconds at a time
+  compareChars: 14_000, // of the book, shown to the models that compare a scene with it
   scansPerRead: 10, // files in one Document AI job
   cardChars: 500, // keeps a full-length translation within inrPerStory
 };
@@ -48,7 +49,7 @@ export const IMAGE = { width: 1024, height: 576, style: "2D storybook illustrati
 /** Voice at its slowest, about 12 characters a second. */
 const listening = (chars: number) => (chars / 12) * PRICES.listenSecond;
 /** Each scene is compared with its passage by two models, and once more after a correction. */
-const checking = 2 * LIMITS.moments[1]! * (6_000 * PRICES.decideInput + 5_000 * PRICES.secondInput + 1_000 * PRICES.secondOutput);
+const checking = 2 * LIMITS.moments[1]! * (18_000 * PRICES.decideInput + 18_000 * PRICES.secondInput + 1_000 * PRICES.secondOutput);
 
 /** Listening and comparing are extras: they get what the rest leaves of the budget, and are left out when nothing is left. */
 const withExtras = (needed: number, extras: number) => Math.ceil(Math.max(needed, Math.min(needed + extras, LIMITS.inrPerStory)) * 100) / 100;

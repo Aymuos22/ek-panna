@@ -71,15 +71,15 @@ export function mockProviders(delayMs = 0): Providers {
     second: {
       async complete({ prompt }) {
         await wait();
-        const passage = /<passage>\s*(\S+(?:\s+\S+){3,8})/.exec(prompt)?.[1] ?? "";
-        const text = JSON.stringify({ mistakes: prompt.includes(ADDED) ? [{ retelling: ADDED, passage, why: "This sentence is not in the passage." }] : [] });
+        const book = /<book>\s*(\S+(?:\s+\S+){3,8})/.exec(prompt)?.[1] ?? "";
+        const text = JSON.stringify({ mistakes: prompt.includes(ADDED) ? [{ retelling: ADDED, book, why: "The book begins in another way.", contradicted: true }] : [] });
         return { text, inputTokens: Math.ceil(prompt.length / 3), outputTokens: Math.ceil(text.length / 3) };
       },
     },
     decider: {
-      async decide({ state, questions }) {
+      async decide({ questions }) {
         await wait();
-        return { yes: Object.fromEntries(Object.keys(questions).map(id => [id, id === "added" && state.retelling!.includes(ADDED) ? 0.9 : 0.1])), inputTokens: Math.ceil(JSON.stringify(state).length / 3) };
+        return { yes: Object.fromEntries(Object.keys(questions).map(id => [id, 0.1])), inputTokens: Math.ceil(JSON.stringify(questions).length / 3) };
       },
     },
     listener: { async listen({ audio, sample }) { await wait(); return wordsOf(sample.text, sample.fromMs, ((audio.data.length - 44) / RATE) * 1_000); } },

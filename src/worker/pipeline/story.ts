@@ -6,7 +6,7 @@ import type { Gender } from "../voices.ts";
 import type { FileStore } from "../storage.ts";
 import { makeCards, optional } from "./cards.ts";
 import { around, beginning, blockers, checkNarration, foreignWords, readDraft, saveDraft, teaserRequest, writeScene } from "./draft.ts";
-import { type Pair, askPrism, askSecond, extra } from "./compare.ts";
+import { type Finding, askPrism, askSecond, bookAround, extra, relevant, tellOf } from "./compare.ts";
 import { Fatal, Unproofread } from "./errors.ts";
 import type { RunUnit } from "./jobs.ts";
 import { subtitler } from "./listen.ts";
@@ -167,7 +167,7 @@ async function writeStory(story: StoryContext, deps: Deps) {
   const byId = new Map(bible.events.map((e, i) => [e.id, { ...e, i }])), people = [...new Set(bible.characters.map(c => c.name))].slice(0, 25);
   const scenes: DraftScene[] = [], compare = comparer(deps);
   for (const [i, { eventId, title, visual }] of plan.moments.entries()) {
-    const scene = await run(`scene:${i + 1}`, async (): Promise<DraftScene> => {
+    scenes.push(await run(`scene:${i + 1}`, async (): Promise<DraftScene> => {
       const event = byId.get(eventId)!, { page, n, scanned } = passages[event.at!]!;
       const text = await deps.db.prepare("SELECT text FROM passages WHERE story_id = ? AND page = ? AND n = ?").bind(story.storyId, page, n).first<string>("text");
       const beside = (k: number) => { const e = plan.moments[k] && byId.get(plan.moments[k]!.eventId); return e && e.at === event.at ? e.quote : undefined; };
@@ -177,9 +177,10 @@ async function writeStory(story: StoryContext, deps: Deps) {
       const notes = bible.events.slice(last + 1, event.i).filter(e => !appearsIn(place.text, e.quote)).slice(-4).map(e => e.text);
       const { narration, problems } = await writeScene(studio, { ...story, language: story.original }, { title, passage: place.text, before: place.before, notes, people, first: i === 0, last: i === plan.moments.length - 1 });
       return { title: title.trim(), narration, visual: visual.trim(), image: null, imageFromScene: null, source: place.text, before: place.before, notes, problems, ...(scanned && { scanned }) };
-    });
-    scenes.push({ ...scene, ...(await compare(i + 1, scene)) });
+    }));
   }
+  const sources = scenes.map(x => x.source);
+  for (const [i, x] of scenes.entries()) Object.assign(x, await compare(i + 1, x.narration, () => bookAround(deps.db, story.storyId, sources, i)));
   // Only how each scene begins: given all of it, the model copies all of it.
   const opening = scenes.slice(0, 3).map(({ title, narration }) => ({ title, narration: beginning(narration, LIMITS.teaserChars / 4) }));
   const teaser = await run("teaser", async (): Promise<DraftScene[]> => {
@@ -191,15 +192,14 @@ async function writeStory(story: StoryContext, deps: Deps) {
   await run("draft", () => saveDraft(deps.db, story.storyId, { title: plan.title, originalTitle: null, setting: bible.setting, people, parts: { story: scenes, teaser }, cards }));
 }
 
-export const pairOf = (x: Pick<DraftScene, "source" | "before" | "notes" | "narration">): Pair => ({ passage: x.source, earlier: [x.before, ...x.notes].filter(Boolean).join("\n"), narration: x.narration });
-
-/** Has two other models compare each scene with its source. What they find is for the person who approves the text: nothing is changed or stopped. */
+/** One model looks for mistakes in each scene and another throws out what doesn't hold up. What is left is for the person who approves the text: nothing is changed or stopped. */
 export function comparer({ studio, run }: Pick<Deps, "studio" | "run">) {
   const prism = extra("prism"), second = extra("second opinion");
-  return async (position: number, scene: DraftScene): Promise<Pick<DraftScene, "flags">> => {
-    const found = [await prism(() => run(`prism:${position}`, () => askPrism(studio, pairOf(scene)))), await second(() => run(`second:${position}`, () => askSecond(studio, pairOf(scene))))];
-    const missing = found.filter(f => f === null).length;
-    return missing === 2 ? {} : { flags: [...found.flatMap(f => f ?? []), ...(missing ? ["Only one of the two models could compare this scene"] : [])] };
+  return async (position: number, narration: string, book: () => Promise<string>): Promise<Pick<DraftScene, "flags">> => {
+    const found: Finding[] | null = await second(() => run(`second:${position}`, async () => askSecond(studio, { book: relevant(await book(), narration), narration })));
+    const kept = await prism(() => run(`prism:${position}`, () => askPrism(studio, narration, found ?? [])));
+    if (!found && !kept) return {};
+    return { flags: [...(kept ?? found!.map(tellOf)), ...(found && kept ? [] : ["Only one of the two models could compare this scene"])] };
   };
 }
 
