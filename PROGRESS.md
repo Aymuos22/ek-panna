@@ -387,3 +387,10 @@ Second live trial (26 Dec 2026, approved: new instructions, the same plan again)
   ("तुमने होरी की जगह हीरा पर शक क्यों नहीं किया?"). Cause: the words "what you would have done in their place" in the instructions.
 - The instructions now ask only why a named person acts as they do, with a Hindi example, and the checks refuse this pattern. Not yet on the account or tried.
 - Lesson: the checks can't tell whether a question makes sense. A person has to read the plans before they go live.
+
+Third live trial (26 Dec 2026, approved: the same plan once with each model, instructions that ask only about people in the book):
+- `sarvam-105b`: 11 s, 15,322 tokens in, 5,095 out, at most Rs 0.28. The questions make sense, but most only put "why" into the event's own sentence.
+- `deepseekv4.1-flash-1017`: 15 s, 21,487 in, 4,182 out, at most Rs 0.53. More varied questions, about stronger moments.
+- Each has one small grammar slip (गहरी स्नेह; अपनी पुरानी भ्रष्टाचार), so a person should still read a plan before it goes live.
+- The agent on the account has the new instructions and is on `sarvam-105b`. Which model to keep is the user's decision.
+- All four runs: at most Rs 2.08 at list prices, outside the ledger. Any agent fee is still unknown.
