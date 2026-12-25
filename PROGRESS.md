@@ -399,3 +399,19 @@ Live (26 Dec 2026, approved; version 8c286071-fbc8-4a0e-8378-bf609439e854):
 - Godaan's events put back from the provider cache: 102 of 118 passages, all 36 chapters.
 - One plan published: Godaan, Hindi, 7 days, from the trial, with one grammar slip corrected by hand. A fluent reader has not checked it.
 - No new live plans can be made while `PRICES.agentRun` is null and `SARVAM_PLANNER_ID` is not set.
+
+## Phase 9, step 3: trailer (26 Dec 2026, deployed; version a1ad01c7-5372-45f2-af76-437a5e711261)
+Done:
+- `/trailer/:book/:language`: at most 30 seconds cut from the teaser, with its pictures, subtitles, the labelled narrator and a share button. Linked from the book page.
+- The book's own language is only cut, for free. Others are dubbed by Content Studio's Dubbing API in a preset voice (`voice_cloning: false`, Shubh or Ishita).
+  The code stops before starting if Sarvam answers that it would clone.
+- `npm run trailer -- <book> <language>` shows the price, `--yes` makes it, `--publish` makes it public. `--clips` picks the sentences.
+- Live: Godaan in Hindi, English and Bengali, 29 seconds each. Rs 19.33 for each dub, Rs 38.67 in all. The ledger stands at Rs 76.29.
+Decisions:
+- A trailer isn't part of a story's Rs 60, because each is limited by its length. The daily and total limits hold.
+- Sarvam sends 24-bit WAV of 7.5 MB. `--publish` turns it into M4A of 0.28 MB on the admin's computer (ffmpeg or macOS), since a free Worker has too little CPU time.
+Verified: 335 tests, types, live build; the sample version at 375 px and the English one live in a real browser, played to the end. Levels of all three recordings
+measured: speech throughout, no clipping.
+Open:
+- Nobody has listened to them yet, and the Bengali text needs a fluent reader.
+- The first sentences are the teaser's and not very gripping. A better teaser would make a better trailer.

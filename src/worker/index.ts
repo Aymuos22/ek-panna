@@ -17,7 +17,7 @@ import { approve, changeDraft, compare, listReviews, readReview, rewrite } from 
 import { loginFor, mayTry, passwordSignIn, recover, replaceCode, signUp } from "./passwords.ts";
 import { isKey, loginOf } from "../shared/password.ts";
 import { planOptions, readPlan, startPlan } from "./plans.ts";
-import { type Clip, makeTrailer, publishTrailer, readTrailer, trailerLanguages, trailerState } from "./trailers.ts";
+import { type Clip, makeTrailer, publishTrailer, readTrailer, trailerLanguages, trailerState, useSmallerAudio } from "./trailers.ts";
 import { R2FileStore } from "./storage.ts";
 
 export { StoryWorkflow } from "./workflow.ts";
@@ -331,6 +331,11 @@ app.post("/admin/trailers/:book/:language", small, c => trailer(c, async (b, l) 
   if (clips !== undefined && !Array.isArray(clips)) throw new Fatal("clips is a list");
   return confirm === true ? makeTrailer(c.env, b, l, { clips, again: again === true }) : trailerState(c.env, b, l, clips);
 }));
+const recording = bodyLimit({ maxSize: 1_000_000, onError: c => c.json(error("too_large", "That recording is too big."), 413) });
+app.put("/admin/trailers/:book/:language/audio", recording, async c => {
+  if (c.req.header("content-type") !== "audio/mp4") return c.json(error("bad_request", "Send the recording as audio/mp4."), 400); // another website's form can't send this
+  return trailer(c, async (b, l) => { await useSmallerAudio(c.env, b, l, new Uint8Array(await c.req.arrayBuffer())); return { state: "check" }; });
+});
 app.post("/admin/trailers/:book/:language/publish", small, c => trailer(c, async (b, l) => {
   if (!(await publishTrailer(c.env, b, l))) throw new Fatal("There is no finished trailer to publish");
   return { state: "ready" };

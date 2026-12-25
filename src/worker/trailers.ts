@@ -119,6 +119,16 @@ export async function makeTrailer(env: Env, book: Book, language: string, { clip
   return trailerState(env, book, language, clips);
 }
 
+/** Puts a smaller file of the same recording in place of Sarvam's, which is studio sound of 7 MB. A Worker has no time to compress it itself. */
+export async function useSmallerAudio(env: Env, book: Book, language: string, data: Uint8Array): Promise<void> {
+  const row = await readRow(env, book.id, language), kind = String.fromCharCode(...data.subarray(4, 8));
+  if (row?.status !== "check") throw new Fatal("There is no trailer waiting to be published");
+  if (kind !== "ftyp") throw new Fatal("Send the recording as M4A");
+  const hash = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", data as Uint8Array<ArrayBuffer>)), b => b.toString(16).padStart(2, "0")).join(""), key = `media/${hash}`;
+  await new R2FileStore(env.FILES).put(key, data, "audio/mp4");
+  await env.DB.prepare("UPDATE trailers SET data = json_set(data, '$.audio.key', ?, '$.audio.contentType', 'audio/mp4') WHERE book_id = ? AND language = ? AND status = 'check'").bind(key, book.id, language).run();
+}
+
 /** A person has watched it. */
 export async function publishTrailer(env: Env, book: Book, language: string): Promise<boolean> {
   const row = await env.DB.prepare("UPDATE trailers SET status = 'ready' WHERE book_id = ? AND language = ? AND status IN ('check', 'ready') RETURNING status").bind(book.id, language).first();

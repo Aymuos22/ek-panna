@@ -125,6 +125,18 @@ describe("a trailer", () => {
     expect(json.pictures[0].startMs).toBe(0);
     expect((await app.request(`/api/files/${json.audio}`, {}, env)).headers.get("content-type")).toBe("audio/wav");
   });
+  it("can have its recording replaced by a smaller one until it is public", async () => {
+    const put = async (body: Uint8Array, type = "audio/mp4") => (await app.request("/api/admin/trailers/godaan/en-IN/audio", { method: "PUT", headers: { "content-type": type }, body: body as Uint8Array<ArrayBuffer> }, env)).status;
+    const m4a = new Uint8Array([0, 0, 0, 8, 0x66, 0x74, 0x79, 0x70, 1, 2, 3]);
+    expect(await put(m4a)).toBe(422);
+    await call("/admin/trailers/godaan/en-IN", "POST", { confirm: true });
+    expect([await put(m4a, "text/plain"), await put(new Uint8Array(20)), await put(new Uint8Array(1_000_001)), await put(m4a)]).toEqual([400, 422, 413, 200]);
+    await call("/admin/trailers/godaan/en-IN/publish", "POST");
+    expect(await put(m4a)).toBe(422);
+    const { audio, durationMs } = (await call("/trailers/godaan/en-IN")).json;
+    expect(durationMs).toBeGreaterThan(1_000);
+    expect((await app.request(`/api/files/${audio}`, {}, env)).headers.get("content-type")).toBe("audio/mp4");
+  });
   it("in the book's own language is only cut, for free", async () => {
     const { json } = await call("/admin/trailers/godaan/hi-IN", "POST", { confirm: true });
     expect([json.state, json.inr, (await spent())!.n]).toEqual(["check", 0, 0]);

@@ -96,3 +96,4 @@ In four steps, each approved, built and checked by itself:
 4. Dictate for spoken feedback and a voice agent to talk about the book, both with short time limits. Needs the Turnstile keys.
 Check for step 1: tests for each part and its failure, the sample version runs all of them, nothing spent.
 Check for step 2: every chapter is in a plan once and in order whatever the agent answers, questions pass their checks, links come only from the stored source, no live call without a known price, the screen works on a phone with its loading, failed and offline states, nothing spent.
+Check for step 3: a preset voice and never a clone, priced before it starts, never paid twice, public only when a person publishes it, plays on a phone.

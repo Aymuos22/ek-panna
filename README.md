@@ -106,6 +106,7 @@ in `wrangler.jsonc` turns it on. Without its keys the app refuses to start a sto
 npm run generate -- godaan hi-IN         # shows the highest cost and starts nothing
 npm run generate -- godaan hi-IN --yes   # writes the text, then waits for approval at /review
 npm run generate -- godaan hi-IN --fresh --review   # tries the approval page on the sample story, for free
+npm run trailer -- godaan en-IN          # the price of a dubbed trailer; --yes makes it, --publish makes it public
 npm run narrator -- premchand            # draws the author from a public-domain portrait, for a person to approve
 ```
 
