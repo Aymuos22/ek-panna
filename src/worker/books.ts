@@ -5,12 +5,12 @@ import { type Rights, checkRights } from "./rights.ts";
 type Row = Record<
   "id" | "title" | "aliases" | "original_language" | "text_language" | "text_source_url" | "text_license"
   | "author_id" | "author_name" | "author_aliases" | "stories", string
-> & Record<"title_native" | "buy_links" | "description" | "genre_id" | "genre" | "author_native" | "translator", string | null>
+> & Record<"title_native" | "narrator" | "buy_links" | "description" | "genre_id" | "genre" | "author_native" | "translator", string | null>
   & Record<"published_year" | "birth_year" | "death_year" | "translator_death_year", number | null>;
 
 const SELECT = `SELECT b.id, b.title, b.title_native, b.aliases, b.description, b.original_language, b.published_year,
     b.text_language, b.text_source_url, b.text_license, b.translator, b.translator_death_year, b.buy_links, b.genre_id, g.name AS genre,
-    a.id AS author_id, a.name AS author_name, a.name_native AS author_native, a.aliases AS author_aliases, a.birth_year, a.death_year,
+    a.id AS author_id, a.name AS author_name, a.name_native AS author_native, a.aliases AS author_aliases, a.birth_year, a.death_year, a.narrator,
     (SELECT json_group_array(json_object('language', language, 'durationMs', duration_ms))
       FROM stories WHERE book_id = b.id AND status = 'ready') AS stories
   FROM books b JOIN authors a ON a.id = b.author_id LEFT JOIN genres g ON g.id = b.genre_id`;
@@ -27,7 +27,7 @@ const toBook = (r: Row, freeSince: number): Book => ({
   originalLanguage: r.original_language,
   publishedYear: r.published_year,
   genre: r.genre_id && r.genre ? { id: r.genre_id, name: r.genre } : null,
-  author: { id: r.author_id, name: r.author_name, nameNative: r.author_native, birthYear: r.birth_year, deathYear: r.death_year },
+  author: { id: r.author_id, name: r.author_name, nameNative: r.author_native, birthYear: r.birth_year, deathYear: r.death_year, narrator: r.narrator ? JSON.parse(r.narrator) : null },
   source: { url: r.text_source_url, license: r.text_license, freeSince },
   stories: JSON.parse(r.stories),
   buyLinks: r.buy_links ? JSON.parse(r.buy_links) : {},

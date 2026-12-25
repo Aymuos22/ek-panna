@@ -1,0 +1,116 @@
+# Ek Panna
+
+Great novels, told in your language. Pick a novel and a language, and an animated likeness of its author tells you the
+whole story, with illustrated scenes and subtitles. Then it sends you to the book.
+
+Built for the Sarvam year-end hackathon with Sarvam's models and Cloudflare's free tier.
+
+## Run it
+
+You need Node 22.18 or later.
+
+```sh
+npm start
+```
+
+This installs everything, sets up a local database and opens the app at http://localhost:5173. It needs no keys or
+accounts and costs nothing: it runs in **sample mode**, with hand-written samples from the first chapters of *Godaan*
+(Hindi, English, Bengali) and *Nirmala* (Hindi), placeholder pictures and a tone in place of the voice.
+
+To see a request from start to finish, search for "Nirmala", request it in Hindi and watch the bell. Requests need an
+internet connection, because the book is really looked up on Wikidata and Wikisource.
+
+```sh
+npm test            # all tests, offline
+npm run typecheck
+npm run build
+```
+
+## How a story is made
+
+```mermaid
+flowchart TD
+  R[Someone asks for a book or a language] --> B{Person?<br/>Turnstile}
+  B --> F[Facts from Wikidata<br/>text from Wikisource]
+  F --> C{Out of copyright in India?<br/>Text complete and proofread?}
+  C -- no --> N[A clear reason]
+  C -- yes --> E[Extract events, each with an exact quote<br/>sarvam-105b]
+  E --> S[Story bible, then the script<br/>sarvam-105b]
+  S --> K{Every scene cites known events?<br/>Quotes in the book? Facts right?}
+  K -- no, up to 3 tries --> S
+  K -- yes --> I[Pictures<br/>FLUX.2 klein on Workers AI]
+  I --> Q[Flashcards<br/>sarvam-105b]
+  Q --> A[Narration<br/>bulbul:v4-flash]
+  A --> P[Story ready: bell and phone notification]
+  P -. another language .-> T[Translate script and cards<br/>mayura:v1]
+  T -- same pictures --> A
+```
+
+## What runs where
+
+```mermaid
+flowchart LR
+  App[React app<br/>player, library, requests] <--> W[Worker API<br/>Hono]
+  W <--> D[(D1<br/>books, jobs, spending)]
+  W <--> KV[(KV<br/>pictures, audio)]
+  W --> WF[Workflow<br/>one step per unit of work]
+  WF <--> D
+  WF --> KV
+  WF --> SV[Sarvam<br/>language model, translation, voice]
+  WF --> AI[Workers AI<br/>pictures]
+  WF --> WS[Wikisource]
+  W --> WD[Wikidata]
+  WF --> PU[Push services]
+```
+
+- **Nothing is done twice.** Each unit of work and each provider answer is saved, so a story that stops carries on where
+  it was. A run hands over to a new one before it reaches Cloudflare's limit on outside calls.
+- **Nothing is overspent.** Every paid call is booked first against limits of ₹60 a story, ₹100 a day and ₹500 in all.
+  When the free pictures for the day run out, the story waits for the next day.
+- **Nothing is made up.** The language model sees only the book's own text. Events must carry quotes that are found in
+  the book word for word, and scenes may only use those events.
+
+## Content rules
+
+- Only books first written in an Indian language or English, and out of copyright in India: 60 full years after the year
+  the author died. The check runs when a book is added, on every read and before any spending.
+- The narrator is always labelled "AI portrayal of" the author, and speaks with a stock voice. No voice is cloned.
+- Flashcards offer one possible reading and credit no critic.
+- Shop links are built in code or checked by a person. A model never writes a link.
+
+Book texts come from Wikisource, and *Pride and Prejudice* from Project Gutenberg. Portraits come from Wikimedia
+Commons. `catalog/books.ts` lists the source and the rights evidence for each.
+
+## Real stories
+
+Sample mode is the default. Live mode needs a Sarvam key and a free Cloudflare account, and only the `live` environment
+in `wrangler.jsonc` turns it on. Without its keys the app refuses to start a story.
+
+| Secret | For |
+|---|---|
+| `SARVAM_API_KEY` | Script, translation and voice |
+| `ADMIN_TOKEN` | Starting stories and reading the report. Any long random text |
+| `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET` | The bot check. Without them visitors can only play finished stories |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | Phone notifications. `npm run db:setup` makes a pair in `.dev.vars` |
+| `SITE_URL` | The site's address, sent to Wikimedia so that it allows more lookups |
+
+```sh
+npm run generate -- godaan hi-IN         # shows the highest cost and starts nothing
+npm run generate -- godaan hi-IN --yes   # spends it
+npm run narrator -- premchand            # draws the author from a public-domain portrait, for a person to approve
+```
+
+Set `APP_URL` and `ADMIN_TOKEN` to run these against the deployed site.
+
+## Find your way around
+
+| Folder | What is in it |
+|---|---|
+| `src/app` | The React app |
+| `src/worker` | The API and the Workflow. `pipeline/` makes stories, `providers/` holds the real and the sample services |
+| `src/shared` | Types, languages and links used by both |
+| `catalog` | The books, their rights evidence and their sources |
+| `migrations` | The database |
+| `test` | Tests |
+
+`PHASES.md` is the build plan, `PROGRESS.md` says what is done and what is still open, and `DEMO.md` is the demo script.

@@ -1,4 +1,5 @@
-// node scripts/generate.mjs [book] [language] [--yes] [--rerun] [--takeover]
+// node scripts/generate.mjs [book] [language] [--yes] [--rerun] [--fresh] [--takeover]
+// --rerun uses saved answers and costs nothing new. --fresh has the script written again, which costs.
 // Shows the estimate first. Live runs start only with --yes.
 const [book = "godaan", language = "hi-IN"] = process.argv.slice(2).filter(a => !a.startsWith("--"));
 const flag = f => process.argv.includes(f);
@@ -16,7 +17,7 @@ try {
   if (providerMode !== "mock" && !flag("--yes")) {
     console.log("[story] Nothing started. Add --yes to spend this.");
   } else {
-    const { id, state } = await call(`${book}/${language}?confirm=yes${flag("--rerun") ? "&rerun=yes" : ""}${flag("--takeover") ? "&takeover=yes" : ""}`, "POST");
+    const { id, state } = await call(`${book}/${language}?confirm=yes${flag("--rerun") ? "&rerun=yes" : ""}${flag("--fresh") ? "&fresh=yes" : ""}${flag("--takeover") ? "&takeover=yes" : ""}`, "POST");
     let seen = 0, p;
     for (;;) {
       p = await call(id);

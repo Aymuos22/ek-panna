@@ -39,7 +39,7 @@ export function Making({ book, language, onReady }: { book: string; language: st
 
   const name = languageName(language);
   if (progress === null) return <p role="status" className="mt-4 text-muted">Checking this story…</p>;
-  if (progress === "missing") return <p className="mt-4">We don't have that story.</p>;
+  if (progress === "missing") return <main className="mt-4"><h1>We don't have that story.</h1></main>;
   if (progress === "offline") return <div className="mt-4"><LoadError what="the progress" retry={() => setAttempt(n => n + 1)} /></div>;
 
   const begin = async () => {

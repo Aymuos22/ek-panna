@@ -1,8 +1,17 @@
+import { textSource } from "../text-source.ts";
+import { type Runner, flux } from "./flux.ts";
 import { mockProviders } from "./mock.ts";
+import { sarvam } from "./sarvam.ts";
 import type { Providers } from "./types.ts";
 
-export function createProviders(mode: string | undefined, mockDelayMs = 0): Providers {
-  if (mode === undefined || mode === "mock") return mockProviders(mockDelayMs);
-  if (mode === "live") throw new Error("PROVIDER_MODE=live is not available yet: the real providers have not been added.");
-  throw new Error(`Unknown PROVIDER_MODE "${mode}". Use "mock".`);
+type Live = { SARVAM_API_KEY?: string; AI?: Runner; MOCK_DELAY_MS?: string };
+
+/** Live only when asked for by name and fully set up. Anything unclear is an error, never a paid call. */
+export function createProviders(env: Env): Providers {
+  const { SARVAM_API_KEY, AI, MOCK_DELAY_MS } = env as Env & Live, mode: string | undefined = env.PROVIDER_MODE;
+  if (mode === undefined || mode === "mock") return mockProviders(Number(MOCK_DELAY_MS ?? 0));
+  if (mode !== "live") throw new Error(`Unknown PROVIDER_MODE "${mode}". Use "mock" or "live".`);
+  if (!SARVAM_API_KEY) throw new Error("PROVIDER_MODE=live needs the SARVAM_API_KEY secret.");
+  if (!AI) throw new Error('PROVIDER_MODE=live needs the AI binding. Use the "live" environment in wrangler.jsonc.');
+  return { ...sarvam(SARVAM_API_KEY), images: flux(AI), source: textSource(env.DB, env.ASSETS) };
 }

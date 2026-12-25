@@ -34,12 +34,14 @@ export const AUTHORS: CatalogAuthor[] = [
   { id: "tagore", name: "Rabindranath Tagore", nameNative: "রবীন্দ্রনাথ ঠাকুর", aliases: "Rabindranath Thakur, Robindronath, रवींद्रनाथ टैगोर",
     birthYear: 1861, deathYear: 1941, deathSourceUrl: "https://www.wikidata.org/wiki/Q7241", narratorGender: "male" },
   { id: "sarat-chandra", name: "Sarat Chandra Chattopadhyay", nameNative: "শরৎচন্দ্র চট্টোপাধ্যায়", aliases: "Saratchandra Chatterjee, Sharat Chandra, Sharatchandra, शरतचंद्र चट्टोपाध्याय",
-    birthYear: 1876, deathYear: 1938, deathSourceUrl: "https://www.wikidata.org/wiki/Q404622", narratorGender: "male" },
+    birthYear: 1876, deathYear: 1938, deathSourceUrl: "https://www.wikidata.org/wiki/Q404622",
+    portraitSourceUrl: "https://commons.wikimedia.org/wiki/File:Sarat_Chandra_Chattopadhyay_portrait.jpg", portraitLicense: "PD-India, PD-1996", narratorGender: "male" },
   { id: "bankim-chandra", name: "Bankim Chandra Chattopadhyay", nameNative: "বঙ্কিমচন্দ্র চট্টোপাধ্যায়", aliases: "Bankimchandra Chatterjee, बंकिमचंद्र चट्टोपाध्याय",
     birthYear: 1838, deathYear: 1894, deathSourceUrl: "https://www.wikidata.org/wiki/Q377881", narratorGender: "male" },
   { id: "jane-austen", name: "Jane Austen", nameNative: null, aliases: "जेन ऑस्टेन, জেন অস্টেন",
     // Wikidata also carries a stray 1877. The check gives the same answer for either.
-    birthYear: 1775, deathYear: 1817, deathSourceUrl: "https://www.wikidata.org/wiki/Q36322", narratorGender: "female" },
+    birthYear: 1775, deathYear: 1817, deathSourceUrl: "https://www.wikidata.org/wiki/Q36322",
+    portraitSourceUrl: "https://commons.wikimedia.org/wiki/File:CassandraAusten-JaneAusten(c.1810)_hires.jpg", portraitLicense: "Public domain: drawn about 1810 by Cassandra Austen (died 1845)", narratorGender: "female" },
 ];
 
 const PD_TEXT = (author: string, year: number) => `Public domain in India (${author} died in ${year})`;

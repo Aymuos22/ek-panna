@@ -1,23 +1,65 @@
-import { type RefObject, useEffect, useRef } from "react";
+import { type RefObject, useEffect, useId, useRef, useState } from "react";
+import type { Narrator, Spot } from "../shared/api.ts";
 
-/** Placeholder drawing of the narrator: Premchand's own, and a plain figure for everyone else. The mouth and head follow the loudness of the audio. */
-export function Author({ name, level, label }: { name: string; level: RefObject<number>; label: string }) {
-  const own = name === "Premchand";
-  const mouth = useRef<SVGEllipseElement>(null), head = useRef<SVGGElement>(null);
+/** The narrator: an approved drawing from a portrait if there is one, else Premchand's sketch, else a plain figure. */
+export function Author({ name, narrator, level, label }: { name: string; narrator: Narrator | null; level: RefObject<number>; label: string }) {
+  const [broken, setBroken] = useState(false);
+  return narrator && !broken ? <Drawn onBroken={() => setBroken(true)} narrator={narrator} level={level} label={label} /> : <Plain name={name} level={level} label={label} />;
+}
+
+/** Calls draw on every frame with the loudness, and how much the speaker has been talking lately. */
+function useVoice(level: RefObject<number>, draw: (loud: number, energy: number, now: number) => void) {
+  const latest = useRef(draw);
+  latest.current = draw;
   useEffect(() => {
-    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
     let frame = 0, energy = 0;
     const tick = (now: number) => {
-      const loud = level.current;
-      energy += ((loud > 0.02 ? 1 : 0) - energy) * 0.03;
-      mouth.current?.setAttribute("ry", String(1.2 + loud * 7));
-      mouth.current?.setAttribute("rx", String(11 - loud * 2.5));
-      if (!still) head.current?.setAttribute("transform", `rotate(${(Math.sin(now / 900) * 2.4 + Math.sin(now / 370) * 0.9) * energy} 100 150) translate(0 ${Math.sin(now / 1300) * 1.2 - loud * 1.5})`);
+      energy += ((level.current > 0.02 ? 1 : 0) - energy) * 0.03;
+      latest.current(level.current, energy, now);
       frame = requestAnimationFrame(tick);
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
   }, [level]);
+}
+const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+const sway = (loud: number, energy: number, now: number) => (Math.sin(now / 900) * 2.4 + Math.sin(now / 370) * 0.9) * energy + loud * 0.4;
+
+/** The approved drawing. Only the mouth and the eyes of the other two frames show through, with soft edges. */
+function Drawn({ narrator: { closed, open, blink, mouth, eyes }, level, label, onBroken }: { narrator: Narrator; onBroken: () => void; level: RefObject<number>; label: string }) {
+  const id = useId(), lips = useRef<SVGGElement>(null), head = useRef<SVGGElement>(null);
+  useVoice(level, (loud, energy, now) => {
+    lips.current?.setAttribute("opacity", String(Math.min(1, loud * 2.2)));
+    if (!still()) head.current?.setAttribute("transform", `rotate(${sway(loud, energy, now) * 0.6} 50 100)`);
+  });
+  const picture = (key: string) => <image href={`/api/files/${key}`} width="100" height="100" preserveAspectRatio="xMidYMid slice" onError={onBroken} />;
+  const patch = (name: string, [x, y, rx, ry]: Spot) => <mask id={`${id}${name}`}><ellipse cx={x} cy={y} rx={rx} ry={ry} fill={`url(#${id}soft)`} /></mask>;
+  return (
+    <svg viewBox="0 0 100 100" role="img" aria-label={label} className="block w-full bg-[#f4ead5]">
+      <defs>
+        <radialGradient id={`${id}soft`}><stop offset="0.7" stopColor="#fff" /><stop offset="1" stopColor="#fff" stopOpacity="0" /></radialGradient>
+        {patch("mouth", mouth)}{patch("eyes", eyes)}
+      </defs>
+      <g ref={head}>
+        <g transform="translate(-3 -3) scale(1.06)">
+          {picture(closed)}
+          <g ref={lips} opacity="0"><g mask={`url(#${id}mouth)`}>{picture(open)}</g></g>
+          <g className="lids"><g mask={`url(#${id}eyes)`}>{picture(blink)}</g></g>
+        </g>
+      </g>
+    </svg>
+  );
+}
+
+/** Drawn by hand in code. The mouth and head follow the loudness of the audio. */
+function Plain({ name, level, label }: { name: string; level: RefObject<number>; label: string }) {
+  const own = name === "Premchand";
+  const mouth = useRef<SVGEllipseElement>(null), head = useRef<SVGGElement>(null);
+  useVoice(level, (loud, energy, now) => {
+    mouth.current?.setAttribute("ry", String(1.2 + loud * 7));
+    mouth.current?.setAttribute("rx", String(11 - loud * 2.5));
+    if (!still()) head.current?.setAttribute("transform", `rotate(${sway(loud, energy, now)} 100 150) translate(0 ${Math.sin(now / 1300) * 1.2 - loud * 1.5})`);
+  });
 
   return (
     <svg viewBox="0 0 200 220" role="img" aria-label={label} className="block w-full">

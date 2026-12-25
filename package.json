@@ -10,6 +10,8 @@
     "dev": "npm run db:setup && vite",
     "db:setup": "node scripts/push-keys.ts && node scripts/seed.ts && wrangler d1 migrations apply DB --local && wrangler d1 execute DB --local --file .wrangler/seed.sql",
     "generate": "node scripts/generate.mjs",
+    "narrator": "node scripts/narrator.mjs",
+    "deploy": "npm test && npm run typecheck && CLOUDFLARE_ENV=live vite build && wrangler deploy",
     "sources": "node scripts/fetch-sources.ts",
     "test": "vitest run",
     "types": "wrangler types",

@@ -6,11 +6,12 @@ import type { ApiError, BookDetails, Config, Health } from "../shared/api.ts";
 import { findBook, listBooks } from "./books.ts";
 import { isTarget, parseFeedback, readFeedback, report, saveClick, saveFeedback } from "./feedback.ts";
 import { createProviders } from "./providers/index.ts";
-import { Fatal } from "./pipeline/errors.ts";
+import { Fatal, Paused } from "./pipeline/errors.ts";
 import { estimate, isSample, progress, readManifest, runDetails, startStory, storyId, storyLanguages } from "./stories.ts";
 import { isHuman, passesTurnstile, rememberHuman, turnstileKeys } from "./human.ts";
 import { listNotifications, markRead, parseSubscription, pushKeys, saveSubscription } from "./notify.ts";
 import { type Outcome, findCandidates, listRequests, requestBook, requestStory } from "./requests.ts";
+import { FRAMES, type Frame, drawFrame, frameCost, useNarrator } from "./narrators.ts";
 import { KvFileStore } from "./storage.ts";
 
 export { StoryWorkflow } from "./workflow.ts";
@@ -19,7 +20,7 @@ const app = new Hono<{ Bindings: Env }>().basePath("/api");
 const error = (code: string, message: string): ApiError => ({ error: { code, message } });
 
 app.get("/health", async c => {
-  createProviders(c.env.PROVIDER_MODE); // throws on a bad mode
+  createProviders(c.env); // throws if the mode or its keys are wrong
   await c.env.DB.prepare("SELECT 1 FROM books LIMIT 1").run();
   return c.json<Health>({ ok: true, providerMode: c.env.PROVIDER_MODE ?? "mock" });
 });
@@ -170,9 +171,28 @@ app.post("/admin/stories/:book/:language", async c => {
   try {
     const cost = await estimate(c.env, book, language), providerMode = c.env.PROVIDER_MODE ?? "mock";
     if (c.req.query("confirm") !== "yes") return c.json({ providerMode, estimate: cost });
-    return c.json({ providerMode, estimate: cost, ...(await startStory(c.env, book, language, { rerun: c.req.query("rerun") === "yes", takeover: c.req.query("takeover") === "yes" })) }, 202);
+    return c.json({ providerMode, estimate: cost, ...(await startStory(c.env, book, language, { rerun: c.req.query("rerun") === "yes", takeover: c.req.query("takeover") === "yes", fresh: c.req.query("fresh") === "yes" })) }, 202);
   } catch (e) {
     if (e instanceof Fatal) return c.json(error("cannot_generate", e.message), 422);
+    throw e;
+  }
+});
+app.post("/admin/narrators/:author/:frame", async c => {
+  const { author, frame } = c.req.param(), providerMode = c.env.PROVIDER_MODE ?? "mock";
+  if (!FRAMES.includes(frame as Frame)) return c.json(error("not_found", "No such frame."), 404);
+  const neurons = frameCost(author, frame as Frame);
+  if (c.req.query("confirm") !== "yes") return c.json({ providerMode, neurons });
+  try {
+    return c.json({ providerMode, neurons, key: await drawFrame(c.env, author, frame as Frame, Number(c.req.query("seed")) || 7, c.req.query("closed")) });
+  } catch (e) {
+    if (e instanceof Fatal || e instanceof Paused) return c.json(error("cannot_generate", e.message), 422);
+    throw e;
+  }
+});
+app.put("/admin/narrators/:author", small, async c => {
+  const body = await readJson(c);
+  try { await useNarrator(c.env.DB, c.req.param("author"), body === undefined ? {} : body); return c.body(null, 204); } catch (e) {
+    if (e instanceof Fatal) return c.json(error("bad_request", e.message), 400);
     throw e;
   }
 });

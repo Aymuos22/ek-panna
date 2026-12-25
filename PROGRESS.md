@@ -150,6 +150,31 @@ Not done
 - The plain narrator has not been seen in a story, because both samples are by Premchand.
 - Waking by itself after a daily limit has not been watched for real; the resume was started by hand.
 
+## Phase 7: Demo polish - PART A done, Part B needs keys
+Done (Part A, no keys, nothing spent)
+- Real services behind the same interfaces: sarvam-105b, mayura:v1, bulbul:v4-flash and FLUX.2 klein. They run only in
+  the `live` environment and only with their keys. Tested with answers shaped like the ones in the docs, never for real.
+- Money: a call that was turned away frees its booking. An answer that was cut off is paid for but not used. No credits
+  left stops the story with a clear message. Script calls stop after 31 Dec 2026 until the new price is entered.
+- Full novels: the text and the quote check moved into the database. One quote check over Godaan took 15 ms in the
+  Worker, whose limit is 10 ms. A run hands over to a new one after 35 units, since a run may make 50 outside calls.
+- The script gets up to three tries, a length to aim for, and `--fresh` to have it written again.
+- Narrators: three frames drawn from a public-domain portrait (Premchand, Sarat Chandra, Jane Austen). The mouth follows
+  the sound and the eyes blink. A person approves the drawing first; until then the plain drawings stay.
+- Page titles, focus after a link, landmarks, layout with double-size text, and a message instead of a blank page.
+- README with diagrams, and DEMO.md.
+
+Verified
+- 188 tests pass; types and build are clean. A live build passes `wrangler deploy --dry-run`; nothing was uploaded.
+- axe-core found no problems on 13 screens at 375 px. Opened a story with the keyboard alone.
+- Watched a test narrator: its mouth followed the sound.
+
+Part B, in this order
+1. Keys, small trial (about Rs 5), narrator drawings.
+2. Deploy, then test the 10 ms limit on a real story. If it fails, the laptop makes the stories.
+3. Godaan in Hindi, for approval. Then its English and Bengali, Devdas, and Pride and Prejudice.
+4. Rehearse DEMO.md on a real phone.
+
 ## Decisions
 - 2026-12-25: No API keys until all phases are built (user). Everything runs on mocks.
 - KV instead of R2, because R2 needs a subscription checkout.
@@ -181,6 +206,7 @@ Not done
 - A call in progress during a crash is repeated, so it could be charged twice.
 - Subtitle times are estimated from sentence length. Check them against the real voice.
 - Script length is asked for in the prompt; only the maximum is enforced.
+- Cloudflare's docs don't say how its image quota error reaches the Worker. The code looks for error 3036 in the message.
 - Phase 0's chapter file had lost about a third of the text (fixed). Ingest now fails if text is lost.
 - Phases that need real output or a deployment cannot fully pass their checks until keys are added.
 - If the CPU test fails later, image and text steps move to the fallbacks in FINDINGS.md.

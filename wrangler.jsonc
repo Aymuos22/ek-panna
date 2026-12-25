@@ -8,6 +8,17 @@
   "d1_databases": [{ "binding": "DB", "database_name": "ek-panna", "migrations_dir": "migrations" }],
   "kv_namespaces": [{ "binding": "FILES" }],
   "workflows": [{ "name": "ek-panna-story", "binding": "STORY", "class_name": "StoryWorkflow" }],
-  // "mock" spends nothing. "live" is rejected until the real providers exist.
-  "vars": { "PROVIDER_MODE": "mock" }
+  // "mock" spends nothing and needs no account. It is the default everywhere.
+  "vars": { "PROVIDER_MODE": "mock" },
+  // The real services: `npm run deploy`. Wrangler does not copy bindings into an environment, so they are repeated.
+  "env": {
+    "live": {
+      "name": "ek-panna",
+      "vars": { "PROVIDER_MODE": "live" },
+      "ai": { "binding": "AI" },
+      "d1_databases": [{ "binding": "DB", "database_name": "ek-panna", "migrations_dir": "migrations" }],
+      "kv_namespaces": [{ "binding": "FILES" }],
+      "workflows": [{ "name": "ek-panna-story", "binding": "STORY", "class_name": "StoryWorkflow" }]
+    }
+  }
 }

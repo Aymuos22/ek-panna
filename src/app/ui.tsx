@@ -1,4 +1,4 @@
-import { type MouseEvent, type ReactNode, useCallback, useEffect, useState } from "react";
+import { Component, type MouseEvent, type ReactNode, useCallback, useEffect, useState } from "react";
 
 export function go(path: string) {
   history.pushState(null, "", path);
@@ -26,6 +26,27 @@ export function usePath() {
     return () => removeEventListener("popstate", update);
   }, []);
   return path;
+}
+
+/** Names the page in the browser tab and for screen readers. */
+export function useTitle(title: string | null) {
+  useEffect(() => { document.title = title ? `${title} · Ek Panna` : "Ek Panna"; }, [title]);
+}
+
+/** A crash in one page shows this instead of a blank screen. */
+export class Crash extends Component<{ children: ReactNode }, { failed: boolean }> {
+  override state = { failed: false };
+  static getDerivedStateFromError() { return { failed: true }; }
+  override render() {
+    if (!this.state.failed) return this.props.children;
+    return (
+      <main className="mx-auto max-w-3xl px-5 pt-16" role="alert">
+        <h1 className="font-serif text-2xl font-semibold">Something went wrong on this page</h1>
+        <p className="mt-2">Your stories and requests are safe.</p>
+        <button onClick={() => location.reload()} className="mt-4 min-h-11 cursor-pointer rounded bg-leaf px-5 text-white">Reload the page</button>
+      </main>
+    );
+  }
 }
 
 export type Loaded<T> = { kind: "loading" } | { kind: "missing" } | { kind: "error" } | { kind: "ready"; data: T };

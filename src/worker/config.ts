@@ -4,6 +4,7 @@ export const LIMITS = {
   inrPerStory: 60, // each language of a book counts as its own story
   inrPerDay: 100, // whole app, resets at 00:00 UTC
   inrTotal: 500, // everything ever spent, the last line of defence for the credits
+  unitsPerRun: 35, // a free Workflow run may make 50 outside calls; most units make one
   newBooksPerDay: 1, // per person
   openRequests: 3, // per person
   clicksPerDay: 50, // per person
@@ -11,6 +12,7 @@ export const LIMITS = {
   chunkChars: 8_000,
   narrationCharsPerScene: 2_500, // bulbul REST limit
   narrationCharsPerStory: 12_000,
+  storyChars: [7_500, 10_000], // asked for, without the teaser
   cardsPerStory: 5,
   minCards: 3, // fewer good ones than this and the story goes without
   cardChars: 500, // keeps a full-length translation within inrPerStory
@@ -26,13 +28,16 @@ export const PRICES = {
   neuronsPerReference: 5.7,
 };
 
+/** After this day the price above is no longer known, so live script calls stop until someone updates both. */
+export const LLM_PRICE_UNTIL = "2026-12-31";
+
 export const IMAGE = { width: 1024, height: 576, style: "2D storybook illustration, clean ink outlines, warm muted colours, no text" };
 
 /** Upper-bound cost of a full run, shown before anything is generated. */
 export function estimateRun(sourceChars: number) {
   const chunks = Math.ceil(sourceChars / LIMITS.chunkChars);
-  // At most one token per character in; one bible call, then up to two script and fact-check rounds.
-  const llm = sourceChars * PRICES.llmInput + chunks * 4_000 * PRICES.llmOutput + 5 * (30_000 * PRICES.llmInput + 8_000 * PRICES.llmOutput);
+  // At most one token per character in; one bible call, then up to three script and fact-check rounds.
+  const llm = sourceChars * PRICES.llmInput + chunks * 4_000 * PRICES.llmOutput + 7 * (30_000 * PRICES.llmInput + 8_000 * PRICES.llmOutput);
   const cards = 4 * (30_000 * PRICES.llmInput + 3_000 * PRICES.llmOutput); // written and checked, twice at most
   const tts = LIMITS.narrationCharsPerStory * PRICES.ttsChar;
   return { inr: Math.ceil((llm + cards + tts) * 100) / 100, neurons: Math.ceil(LIMITS.imagesPerStory * PRICES.neuronsPerImage) };

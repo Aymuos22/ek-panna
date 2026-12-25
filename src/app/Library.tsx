@@ -45,8 +45,8 @@ export function Library() {
                     className={`min-h-11 cursor-pointer rounded-full border px-4 ${filters.genre === g.id ? "border-leaf bg-leaf text-white" : "border-muted"}`}>{g.name}</button>
                 ))}
               </div>
-              <label className="mt-4 flex items-center gap-3"><span className="text-muted">Written in</span>
-                <select value={filters.language} onChange={e => change({ language: e.target.value })} className="min-h-11 cursor-pointer rounded border border-muted bg-white px-3">
+              <label className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1"><span className="text-muted">Written in</span>
+                <select value={filters.language} onChange={e => change({ language: e.target.value })} className="min-h-11 max-w-full cursor-pointer rounded border border-muted bg-white px-3">
                   <option value="">any language</option>
                   {data.languages.map(l => <option key={l} value={l}>{languageName(l)}</option>)}
                 </select>

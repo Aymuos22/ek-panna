@@ -82,7 +82,7 @@ export function LanguageSelect({ details, value, onPick }: { details: BookDetail
   const ready = of("ready"), other = of("making", "failed", "can-make"), rest = of("unavailable");
   return (
     <select aria-label="Story language" value={value} onChange={e => onPick(details.languages.find(l => l.language === e.target.value)!)}
-      className="h-11 max-w-48 cursor-pointer rounded border border-rule bg-page px-2">
+      className="h-11 max-w-[min(12rem,100%)] cursor-pointer rounded border border-rule bg-page px-2">
       {ready.length > 0 && <optgroup label="Ready to play">{ready.map(l => option(l))}</optgroup>}
       {other.length > 0 && <optgroup label="Not made yet">{other.map(l => option(l))}</optgroup>}
       {rest.length > 0 && <optgroup label={missingNote(details.sample)}>{rest.map(l => option(l, true))}</optgroup>}

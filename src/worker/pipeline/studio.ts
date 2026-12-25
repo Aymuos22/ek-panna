@@ -1,16 +1,16 @@
-import { LIMITS, PRICES } from "../config.ts";
+import { LIMITS, LLM_PRICE_UNTIL, PRICES } from "../config.ts";
 import type { ImageRequest, LlmRequest, Providers, TranslateRequest } from "../providers/types.ts";
 import type { FileStore } from "../storage.ts";
-import { Paused, Rejected } from "./errors.ts";
+import { NotCharged, Paused, Rejected } from "./errors.ts";
 
 export type StoredMedia = { key: string; contentType: string; durationMs?: number };
-type Deps = { db: D1Database; files: FileStore; providers: Providers; mode: string; storyId: string; limits?: Partial<typeof LIMITS> };
+type Deps = { db: D1Database; files: FileStore; providers: Providers; mode: string; storyId: string | null; limits?: Partial<typeof LIMITS> };
 
 async function sha256(value: unknown): Promise<string> {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify(value)));
   return Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, "0")).join("");
 }
-const nextUtcMidnight = () => { const d = new Date(); d.setUTCHours(24, 0, 0, 0); return d.toISOString(); };
+export const nextUtcMidnight = () => { const d = new Date(); d.setUTCHours(24, 0, 0, 0); return d.toISOString(); };
 
 /** The only way the pipeline reaches a provider: cache first, then quota, then the call. */
 export function createStudio({ db, files, providers, mode, storyId, limits }: Deps) {
@@ -41,7 +41,14 @@ export function createStudio({ db, files, providers, mode, storyId, limits }: De
       if (used && used.story + amount > max.inrPerStory) throw new Paused(`Story budget of ₹${max.inrPerStory} would be exceeded`, null);
       throw new Paused(money ? `Daily limit of ₹${perDay} reached` : "Daily image quota used up", nextUtcMidnight());
     }
-    return { settle: (real: number) => db.prepare("UPDATE usage SET amount = ? WHERE id = ?").bind(real, row.id).run() };
+    const settle = (real: number) => db.prepare("UPDATE usage SET amount = ? WHERE id = ?").bind(real, row.id).run();
+    return {
+      settle,
+      /** Frees the money again if the provider turned the call away. After any other failure it stays booked. */
+      async during<T>(call: Promise<T>): Promise<T> {
+        try { return await call; } catch (e) { if (e instanceof NotCharged || e instanceof Paused) await settle(0); throw e; }
+      },
+    };
   }
 
   const store = async (key: string, media: { data: Uint8Array; contentType: string }) => {
@@ -51,28 +58,31 @@ export function createStudio({ db, files, providers, mode, storyId, limits }: De
 
   return {
     llm: (request: LlmRequest) => cached("llm", request, async () => {
+      if (mode === "live" && new Date().toISOString().slice(0, 10) > LLM_PRICE_UNTIL) throw new Paused("Check sarvam-105b's new price in config.ts first", null);
       const held = await reserve(`llm ${request.task}`, "inr",
         (request.system.length + request.prompt.length) * PRICES.llmInput + request.maxTokens * PRICES.llmOutput);
-      const r = await providers.llm.complete(request);
+      const { variant: _, ...sent } = request;
+      const r = await held.during(providers.llm.complete(sent));
       await held.settle(r.inputTokens * PRICES.llmInput + r.outputTokens * PRICES.llmOutput);
+      if (r.finished === false) throw new Error("The model's answer was cut off");
       return r.text;
     }),
     /** An answer that fails its check is paid for but not saved, so trying again asks afresh. */
     translate: (request: TranslateRequest, check: (translated: string) => string[]) => cached("translate", request, async () => {
-      await reserve("translate", "inr", request.text.length * PRICES.translateChar);
-      const text = (await providers.translator.translate(request)).trim();
+      const held = await reserve("translate", "inr", request.text.length * PRICES.translateChar);
+      const text = (await held.during(providers.translator.translate(request))).trim();
       const problems = check(text);
       if (problems.length) throw new Rejected(problems.join("; "));
       return text;
     }),
     speak: (text: string, language: string, voice: string) => cached("tts", { text, language, voice }, async (key): Promise<StoredMedia> => {
-      await reserve("tts", "inr", text.length * PRICES.ttsChar);
-      const audio = await providers.tts.speak(text, language, voice);
+      const held = await reserve("tts", "inr", text.length * PRICES.ttsChar);
+      const audio = await held.during(providers.tts.speak(text, language, voice));
       return { ...(await store(key, audio)), durationMs: audio.durationMs };
     }),
-    image: (request: ImageRequest) => cached("image", request, async (key): Promise<StoredMedia> => {
-      await reserve("image", "neurons", PRICES.neuronsPerImage);
-      return store(key, await providers.images.generate(request));
+    image: (request: ImageRequest) => cached("image", { ...request, references: request.references?.map(r => r.id) }, async (key): Promise<StoredMedia> => {
+      const held = await reserve("image", "neurons", PRICES.neuronsPerImage + (request.references?.length ?? 0) * PRICES.neuronsPerReference);
+      return store(key, await held.during(providers.images.generate(request)));
     }),
   };
 }

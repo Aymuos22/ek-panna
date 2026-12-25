@@ -2,6 +2,9 @@
 import type { BuyLinks } from "./links.ts";
 
 export type Genre = { id: string; name: string };
+/** Three drawings of the same person. mouth and eyes are ellipses in percent: centre x, centre y, half width, half height. */
+export type Narrator = { closed: string; open: string; blink: string; mouth: Spot; eyes: Spot };
+export type Spot = [number, number, number, number];
 export type Book = {
   id: string;
   title: string;
@@ -10,7 +13,7 @@ export type Book = {
   originalLanguage: string;
   publishedYear: number | null;
   genre: Genre | null;
-  author: { id: string; name: string; nameNative: string | null; birthYear: number | null; deathYear: number | null };
+  author: { id: string; name: string; nameNative: string | null; birthYear: number | null; deathYear: number | null; narrator: Narrator | null };
   source: { url: string; license: string; freeSince: number };
   stories: { language: string; durationMs: number }[];
   buyLinks: BuyLinks;

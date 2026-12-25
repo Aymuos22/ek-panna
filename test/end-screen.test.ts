@@ -11,6 +11,7 @@ import { checkCard } from "../src/worker/pipeline/cards.ts";
 import { type RunUnit, unit } from "../src/worker/pipeline/jobs.ts";
 import { makeStory } from "../src/worker/pipeline/story.ts";
 import { createStudio } from "../src/worker/pipeline/studio.ts";
+import { appearsIn } from "../src/worker/pipeline/text.ts";
 import { translateStory } from "../src/worker/pipeline/translate.ts";
 import { mockProviders } from "../src/worker/providers/mock.ts";
 import type { LlmRequest, Providers } from "../src/worker/providers/types.ts";
@@ -43,8 +44,8 @@ beforeEach(async () => {
 });
 
 describe("flashcard checks", () => {
-  const card = sample.cards[0]!, why = (change: object) => checkCard({ ...card, ...change }, events, text).join();
-  it("passes every sample card", () => { for (const c of sample.cards) expect(checkCard(c, events, text), c.question).toEqual([]); });
+  const card = sample.cards[0]!, why = (change: object) => checkCard({ ...card, ...change }, events, q => appearsIn(text, q)).join();
+  it("passes every sample card", () => { for (const c of sample.cards) expect(checkCard(c, events, q => appearsIn(text, q)), c.question).toEqual([]); });
   it.each([
     ["a made-up quote", { quote: "होरी ने कहा कि वह राजा बनेगा" }, "not in the book"],
     ["invented words in quotation marks", { answer: "वह कहता है, “मैं राजा बनूँगा आज”" }, "words that are not in the book"],

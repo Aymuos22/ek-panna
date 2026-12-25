@@ -1,3 +1,4 @@
+import { env } from "cloudflare:workers";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createProviders } from "../src/worker/providers/index.ts";
 
@@ -7,7 +8,7 @@ describe("providers", () => {
   it("mocks by default and never uses the network", async () => {
     const network = vi.fn();
     vi.stubGlobal("fetch", network);
-    const p = createProviders(undefined);
+    const p = createProviders({ ...env, PROVIDER_MODE: undefined } as unknown as Env);
     expect(JSON.parse((await p.llm.complete({ task: "factcheck", system: "", prompt: "", jsonSchema: {}, maxTokens: 10 })).text)).toEqual({ problems: [] });
     const hindi = { text: "झलक", from: "hi-IN", speakerGender: "male", mode: "formal" } as const;
     expect(await p.translator.translate({ ...hindi, to: "bn-IN" })).toBe("এক ঝলক");
@@ -20,8 +21,11 @@ describe("providers", () => {
     await expect(p.source.pages("unknown")).rejects.toThrow(/No sample text/);
     expect(network).not.toHaveBeenCalled();
   });
-  it("refuses live and unknown modes", () => {
-    expect(() => createProviders("live")).toThrow(/not available yet/);
-    expect(() => createProviders("Mock")).toThrow(/Unknown/);
+  it("refuses unknown modes, and live without its keys", () => {
+    const mode = (PROVIDER_MODE: string, more = {}) => () => createProviders({ ...env, SARVAM_API_KEY: undefined, AI: undefined, PROVIDER_MODE, ...more } as unknown as Env);
+    expect(mode("Mock")).toThrow(/Unknown/);
+    expect(mode("live")).toThrow(/SARVAM_API_KEY/);
+    expect(mode("live", { SARVAM_API_KEY: "k" })).toThrow(/AI binding/);
+    expect(mode("live", { SARVAM_API_KEY: "k", AI: {} })).not.toThrow();
   });
 });

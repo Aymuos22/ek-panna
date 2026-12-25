@@ -16,7 +16,7 @@ type Stage =
   | { at: "asked"; title: string; bookId: string };
 
 /** Type a title, pick the right book, and the server decides. Every fact comes from Wikidata, not from the visitor. */
-export function RequestBook({ initial = "" }: { initial?: string }) {
+export function RequestBook({ initial = "", heading: H = "h2" }: { initial?: string; heading?: "h1" | "h2" }) {
   const [title, setTitle] = useState(initial), [author, setAuthor] = useState("");
   const [language, setLanguage] = useState<string>(deviceLanguage);
   const [stage, setStage] = useState<Stage>({ at: "form" });
@@ -41,7 +41,7 @@ export function RequestBook({ initial = "" }: { initial?: string }) {
   if (stage.at === "asked") {
     return (
       <section role="status">
-        <h2 className="font-serif text-2xl font-semibold">{stage.title} in {languageName(language)}</h2>
+        <H className="font-serif text-2xl font-semibold">{stage.title} in {languageName(language)}</H>
         <p className="mt-2 text-lg">{PROMISE}</p>
         <NotifyMe />
         <Link to="/requests" className="mt-4 inline-flex min-h-11 items-center text-leaf underline underline-offset-2">See my requests</Link>
@@ -52,7 +52,7 @@ export function RequestBook({ initial = "" }: { initial?: string }) {
     const { books, busy, problem } = stage;
     return (
       <section>
-        <h2 className="font-serif text-2xl font-semibold">{books.length === 1 ? "Is this the book?" : "Which book is it?"}</h2>
+        <H className="font-serif text-2xl font-semibold">{books.length === 1 ? "Is this the book?" : "Which book is it?"}</H>
         <ul className="mt-3 divide-y divide-rule border-y border-rule">
           {books.map(b => (
             <li key={b.id} className="py-4">
@@ -72,7 +72,7 @@ export function RequestBook({ initial = "" }: { initial?: string }) {
   }
   return (
     <section>
-      <h2 className="font-serif text-2xl font-semibold">Request a book</h2>
+      <H className="font-serif text-2xl font-semibold">Request a book</H>
       <p className="mt-1 text-muted">We can use Indian and English novels that are out of copyright in India and typed out in full on Wikisource.</p>
       <form onSubmit={find} className="mt-4 space-y-4">
         <label className="block">Title<input value={title} onChange={e => setTitle(e.target.value)} required maxLength={100} autoComplete="off" className={field} /></label>
@@ -93,7 +93,7 @@ export function RequestPage() {
   return (
     <main className="mx-auto max-w-3xl px-5 pb-16">
       <Link to="/" className="mb-4 inline-flex min-h-11 items-center py-3 text-leaf underline underline-offset-2">All books</Link>
-      <RequestBook />
+      <RequestBook heading="h1" />
     </main>
   );
 }

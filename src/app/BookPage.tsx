@@ -2,16 +2,16 @@ import type { BookDetails } from "../shared/api.ts";
 import { Cover } from "./Cover.tsx";
 import { languageName } from "../shared/languages.ts";
 import { LanguageChoice } from "./LanguagePicker.tsx";
-import { Link, LoadError, useApi } from "./ui.tsx";
+import { Link, LoadError, useApi, useTitle } from "./ui.tsx";
 
 export function BookPage({ id }: { id: string }) {
   const [state, retry] = useApi<BookDetails>(`/api/books/${encodeURIComponent(id)}`);
   return (
     <div className="mx-auto max-w-3xl px-5 pb-16">
-      <Link to="/" className="inline-flex min-h-11 items-center py-3 text-leaf underline underline-offset-2">All books</Link>
+      <nav aria-label="Library"><Link to="/" className="inline-flex min-h-11 items-center py-3 text-leaf underline underline-offset-2">All books</Link></nav>
       {state.kind === "loading" && <div role="status" className="motion-safe:animate-pulse"><span className="sr-only">Loading the book</span><div className="h-60 w-40 rounded bg-rule" /><div className="mt-5 h-9 w-1/2 rounded bg-rule" /></div>}
-      {state.kind === "missing" && <p>We don't have that book.</p>}
-      {state.kind === "error" && <LoadError what="this book" retry={retry} />}
+      {state.kind === "missing" && <main><p>We don't have that book.</p></main>}
+      {state.kind === "error" && <main><LoadError what="this book" retry={retry} /></main>}
       {state.kind === "ready" && <Details details={state.data} />}
     </div>
   );
@@ -20,6 +20,7 @@ export function BookPage({ id }: { id: string }) {
 function Details({ details }: { details: BookDetails }) {
   const { book } = details;
   const { author, source } = book;
+  useTitle(book.title);
   return (
     <main className="sm:flex sm:gap-8">
       <Cover book={book} large />
@@ -28,7 +29,7 @@ function Details({ details }: { details: BookDetails }) {
         <p className="mt-1 text-lg">{author.name} {author.birthYear && author.deathYear && <span className="whitespace-nowrap">({author.birthYear}–{author.deathYear})</span>}</p>
         {book.description && <p className="mt-4 max-w-prose text-lg leading-relaxed">{book.description}</p>}
         <LanguageChoice details={details} />
-        <dl className="mt-8 grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 border-t border-rule pt-5">
+        <dl className="mt-8 grid grid-cols-[auto_minmax(0,1fr)] wrap-anywhere gap-x-6 gap-y-2 border-t border-rule pt-5">
           <dt className="text-muted">First published</dt><dd>{book.publishedYear}</dd>
           <dt className="text-muted">Written in</dt><dd>{languageName(book.originalLanguage)}</dd>
           {book.genre && <><dt className="text-muted">Genre</dt><dd>{book.genre.name}</dd></>}

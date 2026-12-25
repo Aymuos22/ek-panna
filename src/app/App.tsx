@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import type { Part } from "../shared/api.ts";
 import { Admin } from "./Admin.tsx";
 import { BookPage } from "./BookPage.tsx";
@@ -6,14 +7,19 @@ import { Listen } from "./Listen.tsx";
 import { RequestPage } from "./RequestBook.tsx";
 import { Requests } from "./Requests.tsx";
 import { Bell } from "./notifications.tsx";
-import { Link, usePath } from "./ui.tsx";
+import { Crash, Link, usePath, useTitle } from "./ui.tsx";
 
 export function App() {
   const path = usePath();
-  return <><Bell path={path} /><Page path={path} /></>;
+  const page = useRef<HTMLDivElement>(null), first = useRef(true);
+  // After a link is followed, screen readers and the keyboard start at the new page, not at the old link.
+  useEffect(() => { if (first.current) first.current = false; else page.current?.focus({ preventScroll: true }); }, [path]);
+  return <><Bell path={path} /><div ref={page} tabIndex={-1} className="outline-none"><Crash key={path}><Page path={path} /></Crash></div></>;
 }
 
+const TITLES: Record<string, string> = { "/request": "Request a book", "/requests": "My requests", "/admin": "Feedback and clicks" };
 function Page({ path }: { path: string }) {
+  useTitle(TITLES[path] ?? null);
   const [, page, book, language, part] = path.split("/").map(decodeURIComponent);
   if (page === "listen" && book && language) {
     const which: Part = part === "teaser" ? "teaser" : "story";
@@ -24,7 +30,7 @@ function Page({ path }: { path: string }) {
   if (path === "/requests") return <Requests />;
   if (path === "/admin") return <Admin />;
   if (path !== "/") {
-    return <main className="mx-auto max-w-3xl px-5 pt-16"><p>That page doesn't exist.</p><Link to="/" className="mt-4 inline-block text-leaf underline">Back to the books</Link></main>;
+    return <main className="mx-auto max-w-3xl px-5 pt-16"><h1 className="font-serif text-2xl font-semibold">That page doesn't exist</h1><Link to="/" className="mt-4 inline-block text-leaf underline">Back to the books</Link></main>;
   }
   return <Library />;
 }

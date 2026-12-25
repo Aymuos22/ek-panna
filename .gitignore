@@ -10,3 +10,4 @@ dist/
 spikes/out/mock/
 worker-configuration.d.ts
 .sources/
+/out/

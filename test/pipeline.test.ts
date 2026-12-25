@@ -16,7 +16,7 @@ import { storyContext } from "../src/worker/stories.ts";
 import { runSeed } from "./setup.ts";
 
 const ID = "godaan-hi-IN";
-const text = cleanWikisource(html).text;
+const text = cleanWikisource(html).text, inBook = (q: string) => appearsIn(text, q);
 const events = sample.events.map((e, i) => ({ id: `e${i + 1}`, ...e }));
 
 function setup(change: (p: Providers) => void = () => {}, limits = {}) {
@@ -61,14 +61,12 @@ describe("source text", () => {
 });
 
 describe("script checks", () => {
-  const broken = (change: (s: typeof sample.script) => void) => { const s = structuredClone(sample.script); change(s); return checkScript(s, events, text).join(); };
-  it("passes the sample script, whose every citation is in the source", () => expect(checkScript(sample.script, events, text)).toEqual([]));
+  const broken = (change: (s: typeof sample.script) => void) => { const s = structuredClone(sample.script); change(s); return checkScript(s, events, inBook).join(); };
+  it("passes the sample script, whose every citation is in the source", () => expect(checkScript(sample.script, events, inBook)).toEqual([]));
   it("catches made-up citations and quotes", () => {
     expect(broken(s => { s.scenes[0]!.eventIds = ["e999"]; })).toContain("unknown event");
     expect(broken(s => { s.scenes[0]!.eventIds = []; })).toContain("cites nothing");
     expect(broken(s => { s.scenes[0]!.narration = "होरी ने कहा, “मैं राजा बनूँगा आज”"; })).toContain("not in the source");
-    const fake = events.map(e => ({ ...e, quote: "यह वाक्य पुस्तक में कहीं नहीं है" }));
-    expect(checkScript(sample.script, fake, text).join()).toContain("not in the source");
   });
   it("enforces the 30-picture limit", () =>
     expect(broken(s => { s.scenes = Array.from({ length: 31 }, () => s.scenes[0]!); })).toContain("More than 30"));

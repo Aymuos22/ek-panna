@@ -59,7 +59,7 @@ export function chunk(text: string, max: number): string[] {
   return out;
 }
 
-const squash = (s: string) => s.normalize("NFC").replace(/[\u200b\u2060\ufeff]/g, "").replace(/\s+/g, " ").trim();
+export const squash = (s: string) => s.normalize("NFC").replace(/[\u200b\u2060\ufeff]/g, "").replace(/\s+/g, " ").trim();
 
 /** True only if the quote is in the source word for word, ignoring line breaks. */
 export const appearsIn = (source: string, quote: string) => squash(quote).length >= 8 && squash(source).includes(squash(quote));

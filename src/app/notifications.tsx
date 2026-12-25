@@ -41,7 +41,7 @@ export function Bell({ path }: { path: string }) {
   if (!news) return null;
   const { unread, items } = news, newest = items.find(i => !i.read);
   return (
-    <div className="border-b border-rule">
+    <nav aria-label="News about my requests" className="border-b border-rule">
       <div className="mx-auto flex min-h-12 max-w-3xl items-center justify-between gap-4 px-5">
         <p role="status" className="min-w-0">
           {newest && <Link to={newest.ready ? `/listen/${newest.bookId}/${newest.language}` : "/requests"} className="inline-block py-2.5 leading-snug text-leaf underline underline-offset-2">{newest.message}</Link>}
@@ -52,7 +52,7 @@ export function Bell({ path }: { path: string }) {
           {unread > 0 && <span className="grid min-w-6 place-items-center rounded-full bg-brick px-1.5 text-sm tabular-nums text-white">{unread}<span className="sr-only"> new</span></span>}
         </Link>
       </div>
-    </div>
+    </nav>
   );
 }
 

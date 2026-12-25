@@ -5,7 +5,7 @@ import { Author } from "./Author.tsx";
 import { Arrive, BookLinks, EndScreen } from "./EndScreen.tsx";
 import { LanguageSelect, requestStory } from "./LanguagePicker.tsx";
 import { Making } from "./Making.tsx";
-import { Link, LoadError, go, replaceQuery, useApi } from "./ui.tsx";
+import { Link, LoadError, go, replaceQuery, useApi, useTitle } from "./ui.tsx";
 import { usePlayer } from "./usePlayer.ts";
 
 const clock = (ms: number) => { const s = Math.round(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
@@ -22,22 +22,23 @@ export function Listen({ book, language, part }: { book: string; language: strin
   };
   return (
     <div className="mx-auto max-w-3xl px-5 pb-16">
-      <div className="flex min-h-14 items-center justify-between gap-4">
+      <nav aria-label="Book and language" className="flex min-h-14 flex-wrap items-center justify-between gap-x-4 py-1.5">
         <Link to={`/book/${encodeURIComponent(book)}`} className="inline-flex min-h-11 items-center text-leaf underline underline-offset-2">About this book</Link>
         {details.kind === "ready" && <LanguageSelect details={details.data} value={language} onPick={pick} />}
-      </div>
+      </nav>
       {state.kind === "loading" && (
         <div role="status" className="motion-safe:animate-pulse"><span className="sr-only">Loading the story</span>
           <div className="h-8 w-2/3 rounded bg-rule" /><div className="mt-4 aspect-video rounded bg-rule" /></div>
       )}
       {state.kind === "missing" && <Making book={book} language={language} onReady={retry} />}
-      {state.kind === "error" && <LoadError what="this story" retry={retry} />}
+      {state.kind === "error" && <main><LoadError what="this story" retry={retry} /></main>}
       {state.kind === "ready" && <StoryPlayer manifest={state.data.manifest} part={part} book={details.kind === "ready" ? details.data.book : null} first={first} onScene={i => { scene.current = i; }} />}
     </div>
   );
 }
 
 function StoryPlayer({ manifest, part, book, first, onScene }: { manifest: Manifest; part: Part; book: Book | null; first: number; onScene: (index: number) => void }) {
+  useTitle(manifest.title);
   const scenes = manifest.parts[part];
   const p = usePlayer(scenes, Math.min(first, scenes.length - 1));
   useEffect(() => replaceQuery({}), []); // the scene in the address has done its job
@@ -57,12 +58,12 @@ function StoryPlayer({ manifest, part, book, first, onScene }: { manifest: Manif
       {manifest.sample && <p className="mt-3 rounded bg-rule/60 px-3 py-2 text-sm">Sample version: placeholder pictures, and a tone in place of the voice.</p>}
 
       <Stage scenes={scenes} index={p.index} playing={p.playing} />
-      <div className="mt-4 flex items-start gap-4">
+      <div className="mt-4 flex flex-wrap items-start gap-4">
         <figure className="w-28 shrink-0 sm:w-36">
-          <div className="overflow-hidden rounded"><Author name={manifest.author.name} level={p.level} label={manifest.narratorLabel} /></div>
+          <div className="overflow-hidden rounded"><Author name={manifest.author.name} narrator={book?.author.narrator ?? null} level={p.level} label={manifest.narratorLabel} /></div>
           <figcaption className="mt-1 text-xs leading-snug text-muted">{manifest.narratorLabel}</figcaption>
         </figure>
-        <p lang={htmlLang(manifest.language)} data-testid="subtitle" className="min-h-36 font-serif text-xl leading-relaxed sm:text-2xl sm:leading-relaxed">{line?.text}</p>
+        <p lang={htmlLang(manifest.language)} data-testid="subtitle" className="min-h-36 min-w-0 grow basis-40 font-serif text-xl leading-relaxed sm:text-2xl sm:leading-relaxed">{line?.text}</p>
       </div>
 
       {p.failed && <div className="mt-4"><LoadError what="the audio" retry={p.retry} /></div>}
