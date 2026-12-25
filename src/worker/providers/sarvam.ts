@@ -1,4 +1,5 @@
 import { Fatal, NotCharged, Paused } from "../pipeline/errors.ts";
+import { DUB_VOICES } from "../voices.ts";
 import { mp3DurationMs } from "./mp3.ts";
 import type { Llm, LlmRequest, Media, Providers } from "./types.ts";
 
@@ -24,6 +25,9 @@ const isJson = (text: string) => { try { JSON.parse(text); return true; } catch 
 type Problem = { code?: string; message?: string };
 /** Parts of a scanned page that aren't the story, and pictures, which come back as a description. */
 const FURNITURE = new Set(["header", "footer", "footnote", "page-number", "folio", "image", "image-caption", "photograph", "chart", "diagram", "advertisement"]);
+type DubExport = { target_language: string; export_type: string; status: string; download_url?: string };
+/** Content Studio writes Odia another way. */
+const dubCode = (language: string) => (language === "od-IN" ? "or-IN" : language);
 type ParseResult = { status: string; documents: { filename: string; pages: { page_num: number; blocks: { text: string; layout_tag: string; reading_order: number }[] }[] }[] };
 
 /** Written from https://docs.sarvam.ai (read 25 Dec 2026). Nothing here retries: each unit of work is retried as a whole. */
@@ -88,6 +92,37 @@ export function sarvam(key: string, fetcher: Fetch = (u, i) => fetch(u, i)): Omi
         const r = await post("/v2/systemone", { model: "sarvam-prism", state, questions: Object.fromEntries(Object.entries(questions).map(([id, instructions]) => [id, { type: "noul", instructions }])) });
         const { answers, usage } = await r.json<{ answers: Record<string, { noul: number }>; usage: { input_tokens: number } }>();
         return { yes: Object.fromEntries(Object.entries(answers).map(([id, a]) => [id, a.noul])), inputTokens: usage.input_tokens };
+      },
+    },
+    dubber: {
+      async start({ audio, from, to, gender, name }) {
+        const { data } = await (await post("/dubbing/jobs", {
+          src_lang: dubCode(from), target_langs: [dubCode(to)], export_options: ["audio", "srt"], job_name: name,
+          voice_cloning: false, voice_id: DUB_VOICES[gender], num_speakers: 1, editor_flow: false, register: "classic-colloquial",
+        })).json<{ data: { job_id: string; upload_url: string | null; voice_cloning: boolean } }>();
+        if (data.voice_cloning !== false) throw new Fatal("Sarvam would clone the voice, which we never do"); // nothing has started, so nothing is paid
+        if (!data.upload_url?.startsWith("https://")) throw new Error("Sarvam gave no address for the recording");
+        // The address is signed. Our key stays out of it.
+        const sent = await fetcher(data.upload_url, { method: "PUT", headers: { "content-type": audio.contentType, "x-ms-blob-type": "BlockBlob" }, body: audio.data as Uint8Array<ArrayBuffer>, signal: AbortSignal.timeout(60_000) });
+        if (!sent.ok) throw new NotCharged(`The recording could not be sent: ${sent.status}`);
+        await post(`/dubbing/jobs/${data.job_id}/start`, {});
+        return data.job_id;
+      },
+      async result(job, language) {
+        const { data } = await (await send(`/dubbing/jobs/${job}/live-status`, { method: "GET" })).json<{ data: { status: string; error_message: string | null } }>();
+        if (["not_started", "queued", "in_progress"].includes(data.status)) return null;
+        if (data.status !== "completed") throw new Fatal(`The dub ended as ${data.status}: ${data.error_message?.slice(0, 200) ?? ""}`);
+        const { data: { exports } } = await (await send(`/dubbing/jobs/${job}/export-status?limit=20`, { method: "GET" })).json<{ data: { exports: DubExport[] } }>();
+        const fetched = async (type: string) => {
+          const e = exports.find(x => x.export_type === type && x.target_language === dubCode(language));
+          if (e?.status === "failed") throw new Fatal(`Sarvam could not export the ${type}`);
+          if (e?.status !== "completed" || !e.download_url?.startsWith("https://")) return null;
+          const r = await fetcher(e.download_url, { method: "GET", signal: AbortSignal.timeout(60_000) });
+          if (!r.ok) throw new Error(`The ${type} of the dub answered ${r.status}`);
+          return r;
+        };
+        const audio = await fetched("audio"), srt = audio && await fetched("srt");
+        return audio && srt ? { audio: { data: new Uint8Array(await audio.arrayBuffer()), contentType: "audio/wav" }, srt: await srt.text() } : null;
       },
     },
     reader: {

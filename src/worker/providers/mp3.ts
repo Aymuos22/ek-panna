@@ -24,6 +24,28 @@ export function mp3DurationMs(data: Uint8Array): number {
   return Math.round(seconds * 1_000);
 }
 
+/** How long a recording plays. A WAV says so itself. */
+export function audioMs({ data, contentType }: Media): number {
+  if (!/wav/.test(contentType)) return mp3DurationMs(data);
+  const v = new DataView(data.buffer, data.byteOffset, data.byteLength), name = (at: number) => String.fromCharCode(...data.subarray(at, at + 4));
+  if (data.length < 44 || name(0) !== "RIFF") return 0;
+  for (let at = 12, rate = 0; at + 8 <= data.length; at += 8 + v.getUint32(at + 4, true) + (v.getUint32(at + 4, true) & 1)) {
+    if (name(at) === "fmt ") rate = v.getUint32(at + 16, true);
+    if (name(at) === "data") return rate ? Math.round((Math.min(v.getUint32(at + 4, true), data.length - at - 8) / rate) * 1_000) : 0;
+  }
+  return 0;
+}
+
+/** Parts made by cutAudio from recordings of the same kind, one after the other. */
+export function joinAudio(parts: Media[]): Media {
+  const wav = parts[0]!.contentType === "audio/wav", bodies = parts.map((p, i) => (wav && i ? p.data.subarray(44) : p.data));
+  const data = new Uint8Array(bodies.reduce((n, b) => n + b.length, 0));
+  let at = 0;
+  for (const b of bodies) { data.set(b, at); at += b.length; }
+  if (wav) { const v = new DataView(data.buffer); v.setUint32(4, data.length - 8, true); v.setUint32(40, data.length - 44, true); }
+  return { data, contentType: parts[0]!.contentType };
+}
+
 /** The part of a recording between two times, as a file that plays by itself. */
 export function cutAudio({ data, contentType }: Media, fromMs: number, toMs: number): Media {
   if (contentType === "audio/wav") { // ours, from the sample version: a 44-byte header, then samples

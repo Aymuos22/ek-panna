@@ -2,6 +2,7 @@ import type { BookDetails } from "../shared/api.ts";
 import { Cover } from "./Cover.tsx";
 import { languageName } from "../shared/languages.ts";
 import { LanguageChoice } from "./LanguagePicker.tsx";
+import { Trailers } from "./TrailerPage.tsx";
 import { Link, LoadError, useApi, useTitle } from "./ui.tsx";
 
 export function BookPage({ id }: { id: string }) {
@@ -29,6 +30,7 @@ function Details({ details }: { details: BookDetails }) {
         <p className="mt-1 text-lg">{author.name} {author.birthYear && author.deathYear && <span className="whitespace-nowrap">({author.birthYear}–{author.deathYear})</span>}</p>
         {book.description && <p className="mt-4 max-w-prose text-lg leading-relaxed">{book.description}</p>}
         <LanguageChoice details={details} />
+        <Trailers book={book.id} languages={details.trailers} />
         <dl className="mt-8 grid grid-cols-[auto_minmax(0,1fr)] wrap-anywhere gap-x-6 gap-y-2 border-t border-rule pt-5">
           <dt className="text-muted">First published</dt><dd>{book.publishedYear}</dd>
           <dt className="text-muted">Written in</dt><dd>{languageName(book.originalLanguage)}</dd>

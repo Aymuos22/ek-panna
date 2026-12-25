@@ -8,7 +8,7 @@ import { Making } from "./Making.tsx";
 import { Link, LoadError, go, replaceQuery, useApi, useTitle } from "./ui.tsx";
 import { usePlayer } from "./usePlayer.ts";
 
-const clock = (ms: number) => { const s = Math.round(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
+export const clock = (ms: number) => { const s = Math.round(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
 
 export function Listen({ book, language, part }: { book: string; language: string; part: Part }) {
   const [state, retry] = useApi<{ manifest: Manifest }>(`/api/stories/${encodeURIComponent(book)}/${encodeURIComponent(language)}`);
@@ -111,7 +111,7 @@ function StoryPlayer({ manifest, part, book, first, onScene }: { manifest: Manif
 }
 
 /** Keeps the previous picture underneath while the new one fades in. */
-function Stage({ scenes, index, playing }: { scenes: ManifestScene[]; index: number; playing: boolean }) {
+export function Stage({ scenes, index, playing }: { scenes: Pick<ManifestScene, "image" | "durationMs">[]; index: number; playing: boolean }) {
   const [shown, setShown] = useState<number[]>([index]);
   useEffect(() => { setShown(old => (old.at(-1) === index ? old : [old.at(-1)!, index])); }, [index]);
   const next = scenes[index + 1]?.image;

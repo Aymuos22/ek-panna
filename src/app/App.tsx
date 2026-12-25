@@ -9,6 +9,7 @@ import { ReviewPage, Reviews } from "./Review.tsx";
 import { RequestPage } from "./RequestBook.tsx";
 import { Requests } from "./Requests.tsx";
 import { TopBar } from "./notifications.tsx";
+import { TrailerPage } from "./TrailerPage.tsx";
 import { Crash, Link, usePath, useTitle } from "./ui.tsx";
 
 export function App() {
@@ -27,6 +28,7 @@ function Page({ path }: { path: string }) {
     const which: Part = part === "teaser" ? "teaser" : "story";
     return <Listen key={path} book={book} language={language} part={which} />;
   }
+  if (page === "trailer" && book && language) return <TrailerPage key={path} book={book} language={language} />;
   if (page === "book" && book) return <BookPage key={book} id={book} />;
   if (page === "review") return book ? <ReviewPage key={book} id={book} /> : <Reviews />;
   if (path === "/request") return <RequestPage />;

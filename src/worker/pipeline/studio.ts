@@ -1,6 +1,6 @@
 import { LIMITS, LLM_PRICE_UNTIL, PRICES } from "../config.ts";
-import { cutAudio } from "../providers/mp3.ts";
-import type { DecideRequest, ImageRequest, Llm, LlmRequest, Media, PlanRequest, Providers, TranslateRequest, Word } from "../providers/types.ts";
+import { audioMs, cutAudio } from "../providers/mp3.ts";
+import type { DecideRequest, DubRequest, ImageRequest, Llm, LlmRequest, Media, PlanRequest, Providers, TranslateRequest, Word } from "../providers/types.ts";
 import type { FileStore } from "../storage.ts";
 import { Fatal, NotCharged, Paused, Rejected } from "./errors.ts";
 
@@ -105,6 +105,21 @@ export function createStudio({ db, files, providers, mode, storyId, limits }: De
       if (!texts) throw new NotCharged("The scanned pages are still being read");
       return check(texts);
     }),
+    dub: {
+      /** A new attempt asks afresh. The same one never pays twice. */
+      start: ({ audio, sample, ...request }: Omit<DubRequest, "audio"> & { audio: StoredMedia }, attempt: number) => cached("dub job", { ...request, audio: audio.key, attempt }, async () => {
+        const media = await load(audio), held = await reserve(`dub ${request.to}`, "inr", Math.ceil(audioMs(media) / 1_000) * PRICES.dubSecond);
+        return held.during(providers.dubber.start({ ...request, audio: media, sample }));
+      }),
+      /** null: not done yet. */
+      async result(job: string, language: string): Promise<{ audio: StoredMedia; srt: string } | null> {
+        const done = await providers.dubber.result(job, language);
+        if (!done) return null;
+        const durationMs = audioMs(done.audio);
+        if (durationMs < 1_000) throw new Error("The dub doesn't play as audio");
+        return { audio: { ...(await store(await sha256([mode, "dub", job, language]), done.audio)), durationMs }, srt: done.srt };
+      },
+    },
     plan: {
       /** A new attempt asks afresh. The same one never pays twice. */
       start: (request: PlanRequest, attempt: number) => cached("plan", { request, attempt }, async () => {

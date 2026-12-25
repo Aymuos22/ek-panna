@@ -30,6 +30,14 @@ export interface PageReader {
   /** The text of each page. null: not done yet. */
   result(job: string): Promise<string[] | null>;
 }
+/** sample: the text of the recording's scenes. Only the sample version looks at it. */
+export type DubRequest = { audio: Media; from: string; to: string; gender: "male" | "female"; name: string; sample: string[] };
+/** Speaks a recording again in another language, always in a preset voice and never a cloned one. It works in the background. */
+export interface Dubber {
+  start(request: DubRequest): Promise<string>;
+  /** null: not done yet. */
+  result(job: string, language: string): Promise<{ audio: Media; srt: string } | null>;
+}
 /** Everything the planner may know: chapters by number, each with a few events from the ingested text. */
 export type PlanRequest = { title: string; author: string; language: string; days: number; chapters: { chapter: number; length: number; events: { id: string; text: string }[] }[] };
 /** An agent that divides a book over a number of days. It works in the background: start, then ask until it is done. Its answer is unchecked. */
@@ -46,4 +54,4 @@ export interface TextSource {
   /** The picture of one scanned page. */
   scan(url: string): Promise<Media>;
 }
-export type Providers = { llm: Llm; /** Another company's model, for a second opinion. */ second: Llm; listener: Listener; decider: Decider; reader: PageReader; planner: Planner; translator: Translator; tts: Tts; images: ImageGenerator; source: TextSource };
+export type Providers = { llm: Llm; /** Another company's model, for a second opinion. */ second: Llm; listener: Listener; decider: Decider; reader: PageReader; planner: Planner; dubber: Dubber; translator: Translator; tts: Tts; images: ImageGenerator; source: TextSource };

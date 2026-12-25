@@ -50,6 +50,14 @@ export type Manifest = {
   cards: Flashcard[];
 };
 
+/** A trailer that can be played. dubbedFrom: the language it was spoken in first, null if it is the book's own. */
+export type Trailer = {
+  book: Book; language: string; sample: boolean; dubbedFrom: string | null; narratorLabel: string;
+  audio: string; durationMs: number; subtitles: ManifestScene["subtitles"]; pictures: { image: string; startMs: number }[];
+  /** Every language this trailer can be played in. */
+  languages: string[];
+};
+
 /** unavailable: not made, and nobody can start it now. */
 export type PlanState = "ready" | "making" | "can-make" | "unavailable";
 export type PlanOptions = { chapters: number; options: { days: number; state: PlanState }[] };
@@ -61,7 +69,7 @@ export type PlanAnswer = { state: "ready"; plan: { days: PlanDay[] } } | { state
 export type StoryState = "ready" | "making" | "failed" | "can-make" | "unavailable";
 export type StoryLanguage = { language: string; state: StoryState; durationMs: number | null };
 /** sample: made-up providers, so only the hand-written languages exist. */
-export type BookDetails = { book: Book; languages: StoryLanguage[]; sample: boolean };
+export type BookDetails = { book: Book; languages: StoryLanguage[]; sample: boolean; /** The languages it has a trailer in. */ trailers: string[] };
 
 export type Step = "waiting" | "reading" | "writing" | "checking" | "drawing" | "translating" | "cards" | "recording" | "finishing";
 export type Progress = {

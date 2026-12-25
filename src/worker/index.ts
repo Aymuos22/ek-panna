@@ -2,7 +2,7 @@ import { type Context, Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import { findLanguage } from "../shared/languages.ts";
-import type { AccountState, ApiError, BookDetails, Config, Health } from "../shared/api.ts";
+import type { AccountState, ApiError, Book, BookDetails, Config, Health } from "../shared/api.ts";
 import { SAMPLE_PERSON, SESSION_DAYS, askGoogle, deleteAccount, googleAddress, randomToken, readAccount, signIn, signInWith, signOut, whoIs } from "./accounts.ts";
 import { findBook, listBooks } from "./books.ts";
 import { isTarget, parseFeedback, readFeedback, report, saveClick, saveFeedback } from "./feedback.ts";
@@ -17,6 +17,7 @@ import { approve, changeDraft, compare, listReviews, readReview, rewrite } from 
 import { loginFor, mayTry, passwordSignIn, recover, replaceCode, signUp } from "./passwords.ts";
 import { isKey, loginOf } from "../shared/password.ts";
 import { planOptions, readPlan, startPlan } from "./plans.ts";
+import { type Clip, makeTrailer, publishTrailer, readTrailer, trailerLanguages, trailerState } from "./trailers.ts";
 import { R2FileStore } from "./storage.ts";
 
 export { StoryWorkflow } from "./workflow.ts";
@@ -36,7 +37,11 @@ app.get("/books", async c => {
 app.get("/books/:id", async c => {
   const found = await findBook(c.env.DB, c.req.param("id"));
   if (!found || "rejected" in found) return c.json(error("not_found", "We don't have that book."), 404);
-  return c.json<BookDetails>({ book: found.book, languages: await storyLanguages(c.env, found.book.id), sample: isSample(c.env) });
+  return c.json<BookDetails>({ book: found.book, languages: await storyLanguages(c.env, found.book.id), sample: isSample(c.env), trailers: await trailerLanguages(c.env.DB, found.book.id) });
+});
+app.get("/trailers/:book/:language", async c => {
+  const found = await findBook(c.env.DB, c.req.param("book")), trailer = found && "book" in found ? await readTrailer(c.env, found.book, c.req.param("language")) : null;
+  return trailer ? c.json(trailer) : c.json(error("not_found", "We don't have that trailer."), 404);
 });
 
 app.get("/stories/:book/:language", async c => {
@@ -311,6 +316,25 @@ app.post("/admin/stories/:book/:language", async c => {
   }
 });
 app.post("/admin/stories/:book/:language/plans/:days{[0-9]{1,2}}", makePlan);
+const trailer = async (c: Context<{ Bindings: Env }>, work: (book: Book, language: string) => Promise<object>) => {
+  const { book, language } = c.req.param() as { book: string; language: string }, found = await findBook(c.env.DB, book);
+  if (!found || "rejected" in found) return c.json(error("not_found", "We don't have that book."), 404);
+  try { return c.json({ providerMode: c.env.PROVIDER_MODE ?? "mock", ...(await work(found.book, language)) }, 200, fresh); } catch (e) {
+    if (e instanceof Fatal || e instanceof Paused || e instanceof NotCharged) return c.json(error("cannot_generate", e.message), 422);
+    throw e;
+  }
+};
+app.get("/admin/trailers/:book/:language", c => trailer(c, (b, l) => trailerState(c.env, b, l)));
+/** Without confirm it only says what the trailer would cost. */
+app.post("/admin/trailers/:book/:language", small, c => trailer(c, async (b, l) => {
+  const { confirm, again, clips } = ((await readJson(c)) ?? {}) as { confirm?: unknown; again?: unknown; clips?: Clip[] };
+  if (clips !== undefined && !Array.isArray(clips)) throw new Fatal("clips is a list");
+  return confirm === true ? makeTrailer(c.env, b, l, { clips, again: again === true }) : trailerState(c.env, b, l, clips);
+}));
+app.post("/admin/trailers/:book/:language/publish", small, c => trailer(c, async (b, l) => {
+  if (!(await publishTrailer(c.env, b, l))) throw new Fatal("There is no finished trailer to publish");
+  return { state: "ready" };
+}));
 app.post("/admin/narrators/:author/:frame", async c => {
   const { author, frame } = c.req.param(), providerMode = c.env.PROVIDER_MODE ?? "mock";
   if (!FRAMES.includes(frame as Frame)) return c.json(error("not_found", "No such frame."), 404);

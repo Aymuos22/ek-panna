@@ -2,6 +2,9 @@ import type { LanguageCode } from "../shared/languages.ts";
 
 export type Gender = "male" | "female";
 
+/** Content Studio's preset voices, from the list its API gives. Shubh also tells the Hindi story. */
+export const DUB_VOICES: Record<Gender, string> = { male: "shubh", female: "ishita" };
+
 /** Stock bulbul:v4-flash voices. Chosen from the names in the docs, so listen to each before going live. */
 export const VOICES: Record<LanguageCode, Record<Gender, string>> = {
   "hi-IN": { male: "shubh_hi_stories_dramatic", female: "roopa_hi_narration" },

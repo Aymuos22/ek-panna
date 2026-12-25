@@ -6,6 +6,7 @@ import * as nirmala from "../fixtures/nirmala.ts";
 import { NIRMALA } from "../fixtures/samples.ts";
 import { Fatal } from "../pipeline/errors.ts";
 import { cleanWikisource } from "../sources.ts";
+import { subtitles } from "../pipeline/text.ts";
 import { drawPlaceholder } from "./mock-image.ts";
 import type { LlmRequest, PlanRequest, Providers, Word } from "./types.ts";
 
@@ -97,6 +98,13 @@ export function mockProviders(delayMs = 0): Providers {
     reader: {
       async start(pages) { await wait(); return JSON.stringify(pages.map(p => new TextDecoder().decode(p.data))); },
       async result(job) { return JSON.parse(job) as string[]; },
+    },
+    dubber: {
+      async start({ to, sample }) { await wait(); return JSON.stringify(sample.map(t => translateSample(t, to)).join(" ")); },
+      async result(job) {
+        const text = JSON.parse(job) as string, { data, durationMs } = hum(text), stamp = (ms: number) => new Date(ms).toISOString().slice(11, 23).replace(".", ",");
+        return { audio: { data, contentType: "audio/wav" }, srt: subtitles(text, durationMs).map((s, i) => `${i + 1}\n${stamp(s.startMs)} --> ${stamp(s.endMs)}\n${s.text}\n`).join("\n") };
+      },
     },
     planner: {
       async start(request) { await wait(); return JSON.stringify(planOf(request)); },
