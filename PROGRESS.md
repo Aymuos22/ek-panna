@@ -737,8 +737,9 @@ Deployed 26 Dec 2026, version 84c70520-cbe4-4f1a-b175-7116ee350ef1 (before it: a
 Verified: 428 tests, types. In headless Chrome at 1440x900 and 360x740: mouse, keyboard, skipping, second press, double click, a link pressed meanwhile, reduced motion; lighting checked again, also by touch. No page errors.
 Deployed 26 Dec 2026, version 61326419-4424-470a-850e-2b3800a4363c (before it: 84c70520-cbe4-4f1a-b175-7116ee350ef1).
 
-## A clearer bot check (26 Dec 2026, reported by the owner, not deployed yet)
+## A clearer bot check (26 Dec 2026, reported by the owner, deployed)
 - The owner got "We couldn't check that you're a person" on the site. The keys work; the message was reproduced on the live chat by leaving Cloudflare's box alone. That box was small, unexplained and half over the Send button, and the app gave up at the first error and always blamed a content blocker.
 - Now (`send.ts`): the box stands in the middle of a dimmed page with a line that explains it, for up to 3 minutes; Escape or a tap beside it closes it. Cloudflare may retry twice before the app gives up. The content blocker is named only when the script or its frame can't load.
 Verified: 428 tests, types. With Cloudflare's test keys in headless Chrome: passing, failing, ticking the box at 1440x900 and 360x740, closing it both ways.
 Open: which of the causes the owner met isn't known.
+Deployed 26 Dec 2026, version ff88fdb4-0b52-458a-9afb-9fa790f83ad4 (before it: 61326419-4424-470a-850e-2b3800a4363c). Live chat checked at 1440x900 and 360x740: the box appears with its line, Escape closes it and the typed question is kept. The box itself wasn't ticked live, because only a person should.
