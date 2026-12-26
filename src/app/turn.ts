@@ -1,7 +1,8 @@
 import { printOf } from "./art/print.tsx";
 import type { Turn } from "./pages.ts";
 
-const TIME = 520, FADE = 160, LAMP = 350, LIGHTING = 1650; // TIME and FADE are --t-move and --t-touch; LIGHTING is the length of .lighter
+const TIME = 520, FADE = 160, LAMP = 350; // TIME and FADE are --t-move and --t-touch
+export const LIGHTING = 1650, SNUFFING = 2000; // the length of .lighter, and of .lighter[data-out]
 const STRIPS = 7, FRAMES = 18; // how many flat pieces make the bend, and how many poses the movement
 const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 type Box = { left: number; top: number; width: number; height: number };
@@ -213,27 +214,30 @@ function play(front: Picture, under: Picture | null, toRight: boolean, spread: b
 }
 
 export const canMove = () => !still() && !document.hidden;
-/** While someone lights the lamp: lit when they are done, skip at any tap or key outside the lamp itself, whose own press comes as a click. */
-export function waitForLight(lamp: Element, lit: () => void, skip: () => void) {
-  const over = new AbortController(), timer = setTimeout(() => { over.abort(); lit(); }, LIGHTING);
+/** While someone is busy with the lamp: done after so many ms, skip at any tap or key outside the lamp itself, whose own press comes as a click. */
+export function waitForLamp(lamp: Element, ms: number, done: () => void, skip: () => void) {
+  const over = new AbortController(), timer = setTimeout(() => { over.abort(); done(); }, ms);
   const stop = (e: Event) => { if (!lamp.contains(e.target as Node) || (e instanceof KeyboardEvent && e.key !== "Enter" && e.key !== " ")) skip(); };
   for (const event of ["pointerdown", "keydown", "wheel"]) addEventListener(event, stop, { signal: over.signal, passive: true, capture: true });
   return () => { clearTimeout(timer); over.abort(); };
 }
 
-/** The reading lamp: lit, its light spreads over the page; put out, it draws back into the lamp. */
+/** The reading lamp: lit, its light spreads over the page; put out, it draws back into the lamp. lamp: a function if it is only there after the change. */
 const pseudo = (name: string, frames: Keyframe[], options: KeyframeAnimationOptions) =>
   document.documentElement.animate(frames, { fill: "both", ...options, pseudoElement: `::view-transition-${name}` });
-export function lampLight(lamp: Element, on: boolean, change: () => void) {
+export function lampLight(lamp: Element | (() => Element), on: boolean, change: () => void) {
   if (!document.startViewTransition || document.hidden || still()) return change();
-  const box = lamp.getBoundingClientRect(), x = box.left + box.width / 2, y = box.top + box.height / 2;
-  const circle = (r: number) => ({ clipPath: `circle(${r}px at ${x}px ${y}px)` });
-  const far = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+  const middle = (of: Element) => { const box = of.getBoundingClientRect(); return [box.left + box.width / 2, box.top + box.height / 2] as const; };
+  const before = lamp instanceof Element ? middle(lamp) : null;
   const view = document.startViewTransition(() => {
     change();
     document.documentElement.dataset.returning = String(on); // the lit page is always the one on top
   });
-  lampPlay(view, () => { pseudo(on ? "new(root)" : "old(root)", on ? [circle(0), circle(far)] : [circle(far), circle(0)], { duration: on ? LAMP * 2 : LAMP, easing: on ? "ease-out" : "ease-in" }); });
+  lampPlay(view, () => {
+    const [x, y] = before ?? middle((lamp as () => Element)()), far = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+    const circle = (r: number) => ({ clipPath: `circle(${r}px at ${x}px ${y}px)` });
+    pseudo(on ? "new(root)" : "old(root)", on ? [circle(0), circle(far)] : [circle(far), circle(0)], { duration: on ? LAMP * 2 : LAMP, easing: on ? "ease-out" : "ease-in" });
+  });
 }
 
 /** Runs the change of light. A tap or a key ends it. */

@@ -731,3 +731,7 @@ Deployed 26 Dec 2026, version 84c70520-cbe4-4f1a-b175-7116ee350ef1 (before it: a
 - **The profiles of Tagore, Sarat Chandra, Bankim and Jane Austen were compiled by Claude**, not by the model: `catalog/author-profiles.json`, 45 lines, each with a quote that code found in the stored text. The model's drafts differed from run to run, took views the author argues against for the author's own, and copied trivia from letters. Drafts are now also checked by Prism for reported and unkind views, but still need a careful reader.
 - Devdas in Hindi (its run had died) and in Malayalam (too many outside calls in one run) were resumed; their texts wait at `/review`.
 - Under heavy load the test suite times out at 5 s here; `npx vitest run --maxWorkers=4` passes (428 tests).
+
+## Putting the lamp out (26 Dec 2026, asked for by the owner, not deployed yet)
+- Pressing the lit lamp: the day draws back into the flame, the same person lowers a brass snuffer over it, smoke rises, and the night page shows (2 s). The colours change at once and the scene lies over them, so a tap, a key or a second press only takes the scene away. With reduced motion there is no scene.
+Verified: 428 tests, types. In headless Chrome at 1440x900 and 360x740: mouse, keyboard, skipping, second press, double click, a link pressed meanwhile, reduced motion; lighting checked again, also by touch. No page errors.

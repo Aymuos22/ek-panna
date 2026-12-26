@@ -1,7 +1,7 @@
 import type { RefObject } from "react";
 
-/** Someone kneels by a brass oil lamp and lights it with a taper. The movement is in index.css (.lighter). wick: where the light starts. */
-export const LampLighter = ({ wick }: { wick: RefObject<SVGGElement | null> }) => (
+/** Someone kneels by a brass oil lamp and lights it with a taper, or puts it out with a snuffer. The movement is in index.css (.lighter). wick: where the light starts and ends. */
+export const LampLighter = ({ wick, out }: { wick: RefObject<SVGGElement | null>; out: boolean }) => (
   <svg viewBox="0 0 480 380" className="lighter-scene" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
     <defs>
       <radialGradient id="lighter-glow"><stop offset="0" stopColor="#ffd98a" stopOpacity="0.75" /><stop offset="0.35" stopColor="#e9a94e" stopOpacity="0.28" /><stop offset="1" stopColor="#e9a94e" stopOpacity="0" /></radialGradient>
@@ -43,15 +43,17 @@ export const LampLighter = ({ wick }: { wick: RefObject<SVGGElement | null> }) =
       <path d="M302 154Q322 150 352 150T402 154" stroke="#fff0c0" strokeWidth="2.500" />
     </g>
 
-    {/* The arm with the taper turns at the shoulder */}
+    <g ref={wick} className="lighter-flame"><path d="M352 148Q334 134 352 98Q370 134 352 148Z" fill="#ffb53f" /><path d="M352 146Q343 136 352 116Q361 136 352 146Z" fill="#fff4cf" /></g>
+    {out && <path className="lighter-smoke" pathLength="1" d="M352 140C342 122 364 112 353 92S362 64 350 44S358 20 351 4" fill="none" stroke="#cbbfa9" strokeWidth="2.500" />}
+
+    {/* The arm with the taper or the snuffer turns at the shoulder */}
     <g className="lighter-arm">
-      <path d="M246 186L336 148" stroke="#e9dcc0" strokeWidth="3.500" />
-      <g className="lighter-taper"><path d="M337 149Q329 142 338 126Q346 141 337 149Z" fill="#ffc65c" /><path d="M337 148Q334 143 338 136Q341 143 337 148Z" fill="#fff4cf" /></g>
+      {out ? <><path d="M246 187L342 108Q350 101 352 108" fill="none" stroke="#b07f35" strokeWidth="3.500" /><path d="M352 104L372 146Q352 152 332 146Z" fill="url(#lighter-brass)" stroke="#1c120a" strokeWidth="2" /></>
+      : <><path d="M246 186L336 148" stroke="#e9dcc0" strokeWidth="3.500" />
+      <g className="lighter-taper"><path d="M337 149Q329 142 338 126Q346 141 337 149Z" fill="#ffc65c" /><path d="M337 148Q334 143 338 136Q341 143 337 148Z" fill="#fff4cf" /></g></>}
       <path d="M170 186Q196 214 218 208L250 192Q258 192 262 184Q258 176 248 179L216 190Q204 186 192 172Z" fill="#8a5737" stroke="#120b07" strokeWidth="2" />
       <path d="M160 178Q172 162 192 170Q206 184 214 190L210 211Q184 212 164 196Z" fill="#a8763a" stroke="#120b07" strokeWidth="2" />
       <path d="M213 190L209 211" stroke="#e0b45e" strokeWidth="3" /><path d="M238 182L242 196M233 184L237 198" stroke="#e0b45e" strokeWidth="2.200" />
     </g>
-
-    <g ref={wick} className="lighter-flame"><path d="M352 148Q334 134 352 98Q370 134 352 148Z" fill="#ffb53f" /><path d="M352 146Q343 136 352 116Q361 136 352 146Z" fill="#fff4cf" /></g>
   </svg>
 );

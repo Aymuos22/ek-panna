@@ -466,6 +466,17 @@
 .lighter-flame { transform-box: fill-box; transform-origin: 50% 100%; animation: lighter-flame 600ms 880ms var(--ease-lift) both }
 .lighter-glow { transform-box: fill-box; transform-origin: center; animation: lighter-glow 700ms 900ms ease-out both }
 .lighter-lit { animation: lighter-in 500ms 950ms ease-out both }
+/* Putting it out: it starts burning, under the day that draws back into it. The snuffer comes down at 900 ms, and the night page shows at the end. 2000 ms, SNUFFING in turn.ts. */
+.lighter[data-out] { animation: lighter-out 380ms 1620ms ease-in both;
+  & .lighter-arm { animation: snuff-arm 2000ms var(--ease-paper) both }
+  & .lighter-flame { animation: snuff-flame 160ms 830ms ease-in both }
+  & .lighter-glow { animation: lighter-out 420ms 860ms ease-out both }
+  & .lighter-lit { animation: lighter-out 300ms 860ms ease-out both } }
+.lighter-smoke { stroke-dasharray: 1; animation: snuff-smoke 900ms 1080ms ease-out both }
+@keyframes lighter-out { to { opacity: 0 } }
+@keyframes snuff-arm { 0%, 20% { transform: rotate(-24deg) } 45%, 54% { transform: rotate(0) } 85%, 100% { transform: rotate(-20deg) } }
+@keyframes snuff-flame { to { transform: scale(1.1, 0) } }
+@keyframes snuff-smoke { 0% { stroke-dashoffset: 1; opacity: 0 } 8% { opacity: 0.8 } 100% { stroke-dashoffset: 0; opacity: 0.25 } }
 @keyframes lighter-in { from { opacity: 0 } }
 @keyframes lighter-arm { 0%, 10% { transform: rotate(34deg) } 48%, 64% { transform: rotate(0) } 100% { transform: rotate(20deg) } }
 @keyframes lighter-flicker { from { transform: scale(0.92, 0.9) rotate(-4deg) } to { transform: scale(1, 1.08) rotate(4deg) } }
