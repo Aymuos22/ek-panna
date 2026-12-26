@@ -564,7 +564,7 @@ Turning on what was off (26 Dec 2026, asked for by the user):
   new reading plans (Sarvam's docs still give no price for an agent run, read again today; the balance before and after the trials would show it).
 - `LLM_PRICE_UNTIL` stops all new writing after 31 Dec 2026, until the new prices are entered.
 
-## Second redesign: one physical book, lit by one lamp (26 Dec 2026, all 6 steps done, not deployed)
+## Second redesign: one physical book, lit by one lamp (26 Dec 2026, approved and deployed, version 3aa50c86-785f-408a-a0f2-1c64b49ae496)
 Plan: review, two art directions (both done), the owner's choice, a plan of steps to approve, then one screen at a time: opening, Contents, book page, player, flashcards, the rest.
 The brief replaces "no decoration" and "only the story animates". Presentation only: no change to the backend, the API or features.
 - Review: every screen at 360, 768 and 1440 px, day and night. The ten worst points with pictures: `out/design/directions/review.png` (not in git).
@@ -648,3 +648,5 @@ Lighthouse mobile: Contents 99, Godaan 94, player 94, afterword 92, requests 97,
 Production build, processor slowed 4 times: opening 58 frames a second, flashcards 60, leaves 58-60 after the first frame, story to cards and back 53-57 after the first frame. That first frame comes 120-260 ms after the tap, so a page turn counted from the tap is 32-48.
 Pictures and recordings: `out/design/step-6/` (not in git).
 Open: no real phone, Safari or Firefox yet; the leaves need it most. The first frame of a page turn is late on a slow phone. The browser's "find in page" can't bring up text on a leaf that isn't open. In a small window (1024x768) a screen takes more leaves. Pages with little on them (no requests, error, not found) leave much of the fixed-size book empty.
+
+Deployed 26 Dec 2026 (the version before it: e0f3b5b0-ef29-47fc-ae21-67a3ee639389). Checked live in Chrome with Godaan in Hindi, 1440 px day and night and 360 px day: Contents, book page, playing, turn to the flashcards. The book kept its size on desktop, no page errors. Nothing was generated.
