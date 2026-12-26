@@ -732,6 +732,7 @@ Deployed 26 Dec 2026, version 84c70520-cbe4-4f1a-b175-7116ee350ef1 (before it: a
 - Devdas in Hindi (its run had died) and in Malayalam (too many outside calls in one run) were resumed; their texts wait at `/review`.
 - Under heavy load the test suite times out at 5 s here; `npx vitest run --maxWorkers=4` passes (428 tests).
 
-## Putting the lamp out (26 Dec 2026, asked for by the owner, not deployed yet)
+## Putting the lamp out (26 Dec 2026, asked for by the owner, deployed)
 - Pressing the lit lamp: the day draws back into the flame, the same person lowers a brass snuffer over it, smoke rises, and the night page shows (2 s). The colours change at once and the scene lies over them, so a tap, a key or a second press only takes the scene away. With reduced motion there is no scene.
 Verified: 428 tests, types. In headless Chrome at 1440x900 and 360x740: mouse, keyboard, skipping, second press, double click, a link pressed meanwhile, reduced motion; lighting checked again, also by touch. No page errors.
+Deployed 26 Dec 2026, version 61326419-4424-470a-850e-2b3800a4363c (before it: 84c70520-cbe4-4f1a-b175-7116ee350ef1).
