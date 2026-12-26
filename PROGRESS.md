@@ -563,3 +563,14 @@ Turning on what was off (26 Dec 2026, asked for by the user):
 - Still off, each waiting for the user: conversations (organisation, workspace and version of the agent), Google sign-in (client id and secret),
   new reading plans (Sarvam's docs still give no price for an agent run, read again today; the balance before and after the trials would show it).
 - `LLM_PRICE_UNTIL` stops all new writing after 31 Dec 2026, until the new prices are entered.
+
+## Second redesign: one physical book, lit by one lamp (26 Dec 2026, waiting for a choice of art direction)
+Plan: review, two art directions (both done), the owner's choice, a plan of steps to approve, then one screen at a time: opening, Contents, book page, player, flashcards, the rest.
+The brief replaces "no decoration" and "only the story animates". Presentation only: no change to the backend, the API or features.
+- Review: every screen at 360, 768 and 1440 px, day and night. The ten worst points with pictures: `out/design/directions/review.png` (not in git).
+- `/directions` shows both prototypes on real data while developing. No link leads there and a build leaves it out. Code: `src/app/directions/`.
+  A, Printed cloth: every book bound in its own block-printed cloth. B, Engraver's plates: half leather with an engraved scene for each genre. Recommended: A, which keeps the engraving inside the book.
+- No 3D library is needed so far. `engrave.tsx` shades drawings with lines that swell in the dark; by night plates are cut white on dark.
+Verified: 371 tests, types, build. 36 prototype screens: no WCAG A/AA finding from axe, no control under 44 px, no sideways scroll. Text on the lit pages 4.5:1 or more, worked out by hand because axe can't judge gradients.
+By keyboard, and with reduced motion. Production build, phone size, processor slowed 4 times: opening 57-58 frames a second, lifting a book 51-52, late frames only at the tap (up to 100 ms).
+Open: Chrome on this computer only, no real phone, Safari or Firefox. No Lighthouse yet: the prototypes are not in a build. The page turn, player and flashcards are not prototyped.

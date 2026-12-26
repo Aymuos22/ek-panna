@@ -28,6 +28,8 @@ const ReviewPage = screen(async () => (await import("./Review.tsx")).ReviewPage)
 const TrailerPage = screen(async () => (await import("./TrailerPage.tsx")).TrailerPage);
 // Every shared part on one page, while developing. It is left out of a build.
 const Specimen = import.meta.env.DEV ? lazy(() => import("./Specimen.tsx")) : null;
+// Two art directions to choose from, while developing.
+const Directions = import.meta.env.DEV ? lazy(() => import("./directions/Directions.tsx")) : null;
 
 export function App() {
   const path = usePath();
@@ -57,6 +59,7 @@ function Screen({ path }: { path: string }) {
   if (path === "/requests") return <Requests />;
   if (path === "/admin") return <Admin />;
   if (Specimen && page === "specimen") return <Specimen />;
+  if (Directions && page === "directions") return <Directions />;
   if (path !== "/") {
     return <ReaderSheet><h1 className="mt-4 text-3xl font-semibold lg:mt-10">That page doesn't exist</h1><p className="mt-4">The address may be wrong, or the page was taken out.</p><Link to="/" className="btn mt-6">See the contents</Link></ReaderSheet>;
   }
