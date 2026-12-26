@@ -718,11 +718,12 @@ Open
 - All live calls stop after 31 Dec 2026 until the new price of sarvam-105b is entered.
 - Wikisource answers only one request every few seconds, so indexing a novel takes some minutes.
 
-## Lighting the lamp (26 Dec 2026, asked for by the owner, not deployed yet)
+## Lighting the lamp (26 Dec 2026, asked for by the owner, deployed)
 - Pressing the unlit lamp in the running header: the page goes dim, someone kneeling by a brass oil lamp lights it with a taper, and the day colours spread from its flame (1.65 s, then 0.7 s). `LampLighter` in `art/lamplighter.tsx`, `.lighter` in `index.css`, `waitForLight` in `turn.ts`. The button's drawing is an oil lamp now.
 - Any tap or key, or a second press, skips it. With reduced motion the colours change at once. Putting the lamp out is as before.
 Verified: 428 tests, types. In headless Chrome at 1440x900 and 360x740: mouse, keyboard, touch, skipping, double press, a link pressed meanwhile, reduced motion; no page errors.
 Open: frame rate not measured; no real phone, Safari or Firefox.
+Deployed 26 Dec 2026, version 84c70520-cbe4-4f1a-b175-7116ee350ef1 (before it: a4859521-5db0-482e-99a1-e9425a4afbdb), and run through live in headless Chrome.
 
 ### Set up on the live site (26 Dec 2026)
 - All five novels and the writings of all five authors are indexed. The user approved Premchand and tried the chat live: two answers, both read aloud, one question dictated.
