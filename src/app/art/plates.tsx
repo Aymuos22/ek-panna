@@ -98,7 +98,7 @@ export function WindowPlate({ sill = true }: { sill?: boolean }) {
   );
 }
 
-/** One small scene for each kind of novel, 200 by 240. seed moves the sun and changes the trees. */
+/** One small scene for each kind of novel, 200 by 240. seed moves the sun, changes the trees, and decides which way round it is. */
 export function GenrePlate({ genre, seed }: { genre: string; seed: number }) {
   const sx = 62 + wobble(seed) * 84;
   const sky = (h: number, cy: number) => <Cut d={rect(0, 0, 200, h)} box={[0, 0, 200, h]} gap={3} tone={(x, y) => near(x, y, sx, cy, 190) * 1.05 - 0.14 + Math.sin(x / 19 + y / 6) * 0.06} outline={0} />;
@@ -117,6 +117,14 @@ export function GenrePlate({ genre, seed }: { genre: string; seed: number }) {
       <Cut d="M96 240Q104 214 128 204Q144 196 134 180L140 180Q156 196 142 208Q124 220 132 240Z" outline={0.9} />
       <Tree x={34} y={222} r={25} seed={seed} /><Tree x={176} y={214} r={16} seed={seed + 4} /></>,
   };
+  // Any other novel: a road that goes on over the hills.
+  const road = () => <>{sky(150, 66)}{sun(66, 20)}
+    <path d="M118 44l7 4 7-5M134 34l5 3 6-4" fill="none" stroke={INK} strokeWidth="1.3" />
+    <Cut d="M0 142Q36 112 78 130Q124 104 200 132V180H0Z" box={[0, 104, 200, 80]} angle={-28} gap={2.8} tone={(x, y) => 0.4 + (y - 120) / 130 + Math.sin(x / 17) * 0.08} />
+    <Cut d="M0 170Q70 138 200 164V240H0Z" box={[0, 140, 200, 100]} angle={16} gap={3.3} bend={u => Math.sin(u / 30) * 3} tone={(x, y) => 0.2 + (y - 150) / 170 + (x > 140 ? 0.14 : 0)} />
+    <Cut d="M58 240Q92 208 118 196Q140 184 112 172Q92 162 104 151H109Q100 162 122 170Q160 184 142 200Q122 216 128 240Z" outline={1} />
+    <Cut d="M150 236V212Q150 204 158 204Q166 204 166 212V236Z" box={[150, 204, 16, 32]} angle={90} gap={2.4} tone={x => (x - 148) / 24} />
+    <Tree x={38} y={206} r={27} seed={seed} /><Tree x={172} y={176} r={12} seed={seed + 3} /></>;
   const field = () => <>{sky(134, 104)}{sun(104, 24)}
     <Cut d="M0 128Q20 118 34 124Q52 114 70 124H132Q150 116 166 123Q184 117 200 126V136H0Z" box={[0, 112, 200, 26]} angle={-55} gap={2.2} step={3} tone={() => 0.7} />
     <path d={rect(0, 134, 200, 106)} fill="var(--plate-paper)" />
@@ -125,5 +133,6 @@ export function GenrePlate({ genre, seed }: { genre: string; seed: number }) {
     <Cut d="M126 150V124H172V150Z" box={[126, 122, 46, 30]} gap={2.4} tone={() => 0.22} /><path d="M142 150V132H153V150Z" fill={INK} />
     <Cut d="M116 128L134 102H164L183 128Q150 120 116 128Z" flat={GOLD} box={[114, 100, 70, 30]} angle={72} gap={2.6} tone={x => 0.16 + (x - 114) / 130} />
     <Tree x={44} y={168} r={30} seed={seed} /></>;
-  return <>{(scenes[genre] ?? field)()}</>;
+  const scene = (genre === "social-novel" ? field : scenes[genre] ?? road)();
+  return wobble(seed + 9) > 0.5 ? <g transform="matrix(-1 0 0 1 200 0)">{scene}</g> : <>{scene}</>;
 }

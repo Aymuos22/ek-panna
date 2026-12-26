@@ -564,7 +564,7 @@ Turning on what was off (26 Dec 2026, asked for by the user):
   new reading plans (Sarvam's docs still give no price for an agent run, read again today; the balance before and after the trials would show it).
 - `LLM_PRICE_UNTIL` stops all new writing after 31 Dec 2026, until the new prices are entered.
 
-## Second redesign: one physical book, lit by one lamp (26 Dec 2026, steps 1 and 2 of 6 done)
+## Second redesign: one physical book, lit by one lamp (26 Dec 2026, steps 1 to 3 of 6 done)
 Plan: review, two art directions (both done), the owner's choice, a plan of steps to approve, then one screen at a time: opening, Contents, book page, player, flashcards, the rest.
 The brief replaces "no decoration" and "only the story animates". Presentation only: no change to the backend, the API or features.
 - Review: every screen at 360, 768 and 1440 px, day and night. The ten worst points with pictures: `out/design/directions/review.png` (not in git).
@@ -598,3 +598,16 @@ Verified: 371 tests, types, build. 78 screens (three sizes, day and night, all s
 Lighthouse mobile: cover 100, Contents 100, Godaan's page 96; accessibility 100 on all three. Production build, processor slowed 4 times: opening 58 frames a second. Page turn 41-55 counted from the tap: the first frame takes 40-160 ms, and one or two later frames are late.
 Pictures and recordings: `out/design/step-2/` (not in git).
 Open: the page turn is under the 60 frames a second aimed for on the slowed processor; step 3 prepares the next page before the tap. No real phone, Safari or Firefox yet. On a 740 px high phone "Show all books" is just below the fold when nothing matches.
+
+### Step 3: the book page (done)
+- The novel is a solid book in CSS 3D (boards, spine, cut pages) with its title and author on a leather label. It is only a picture: everything on it is also written beside it.
+- Each cover is made in code: the kind of novel gives the colour and scene, the language gives the cloth (11 patterns from Indian textiles; English has a chintz), and the book itself decides the way round of the scene, the sun, the trees and the size of the pattern. Books without a known kind get a scene of their own, a road over hills.
+- Cover and title travel from Contents to the book page and back, the portrait to the player and back. The old look fades over the new one on the way, so the photograph becomes the drawn portrait without a jump. Only what is in view travels.
+- Touching or focusing a link fetches the next screen's file and data. Before, a tap in the first 3 seconds showed a loading page for 0.3 s. Opened by its address, a screen now waits for its file (at most 0.3 s) instead of showing the loading page first.
+- What Contents knows about a book shows at once; the languages are drawn in ink until they arrive, and nothing below them moves.
+- Also: numbers from 10 up no longer touch the title in Contents.
+Verified: 371 tests, types, build. 78 screens without a finding from axe, a control under 44 px or sideways scroll. Tried in Chrome: keyboard, real presses, taps during a turn, back and forward, slow line, reduced motion.
+Lighthouse mobile: Contents 100, Godaan 100 in the last run (91-93 in runs before the final changes), Gora 95, player 93; accessibility 100 on all.
+Production build, processor slowed 4 times: opening 57-58 frames a second; page turn 52-60 after its first frame. The first frame comes 95-225 ms after the tap; from Contents to the book about 165 ms on the phone size (step 2: about 130) and 220 ms on the desktop size (step 2: about 165), because the finished page is now there where step 2 showed loading lines.
+Pictures and recordings: `out/design/step-3/` (not in git).
+Open: no real phone, Safari or Firefox yet. Two novels of the same kind share a scene, mirrored or with small changes only. The left page is empty on a desktop when a book is missing or can't be loaded. Languages without a story yet were checked with made-up books only.

@@ -6,6 +6,9 @@ const STRIPS = 7, FRAMES = 18; // how many flat pieces make the bend, and how ma
 const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 type Box = { left: number; top: number; width: number; height: number };
 let finish = () => {}; // the turn that is still going on
+let covered = false;
+/** While a new screen is being put in place: whether the old page lies over it at first. What takes long to lay out can then come a step later, unseen, and the tap is answered sooner. */
+export const isCovered = () => covered;
 
 /** Shows the next screen under a turning page. change must put the new screen in place before it returns.
  * The new screen is live from the first moment. The sheet is a picture of a page that lies on top and never catches a tap; any tap or key takes it away. */
@@ -20,14 +23,74 @@ export function turnPage(turn: Turn | null, change: () => void) {
   const across = spread && pages.length < old.children.length, side = (right: boolean) => (across ? half(picture(old), right) : picture(pages[right ? 1 : 0]!));
   const under = spread ? side(back) : back ? picture(old) : null; // stays until the sheet covers it
   let front = spread ? side(!back) : back ? null : picture(old);
+  const before = places(true);
+  covered = front !== null;
   change();
+  covered = false;
   front ??= picture(document.querySelector(".book") ?? old);
-  play(front, under, spread && back, spread);
+  const moved = travel(before);
+  play(front, under, spread && back, spread, moved);
+}
+
+type Place = { box: DOMRect; type: number; copy?: HTMLElement };
+const marked = () => document.querySelectorAll<HTMLElement>("[data-travels]");
+/** Where the things are that may be on the next screen too: a cover, a title, a portrait. Only what can be seen. */
+function places(leaving = false) {
+  const seen = new Map<string, Place>();
+  for (const x of marked()) {
+    const box = x.getBoundingClientRect();
+    if (box.width && box.bottom > 0 && box.top < innerHeight) {
+      const name = x.dataset.travels!, copy = leaving && !name.startsWith("title") ? drawnOnce(x, x.cloneNode(true) as HTMLElement) : undefined;
+      seen.set(name, { box, type: parseFloat(getComputedStyle(x).fontSize), copy });
+    }
+  }
+  return seen;
+}
+
+type Moved = { names: string[]; settle: () => void };
+/** Moves what is on both screens from its old place to its new one. The thing itself moves, so at the end nothing has to be swapped.
+ * How it looked before lies on top of it and fades on the way: the photograph becomes the drawn portrait, the cover becomes the volume. */
+function travel(before: Map<string, Place>): Moved {
+  const now = places(), names: string[] = [], runs: Animation[] = [], things: HTMLElement[] = [], passing = div("passing");
+  const body = (x: Element, flatFirst: boolean) => { const v = x.querySelector(".volume-body"), flat = { transform: "rotateX(0deg) rotateY(0deg)" }; if (v) runs.push(v.animate(flatFirst ? [flat, {}] : [{}, flat], { duration: TIME, easing: "ease-in-out", fill: flatFirst ? "none" : "both" })); };
+  for (const x of marked()) {
+    const name = x.dataset.travels!, from = before.get(name), to = now.get(name);
+    if (!from || !to || names.includes(name)) continue;
+    const words = name.startsWith("title"), k = words ? from.type / to.type : from.box.width / to.box.width, dx = from.box.left - to.box.left, dy = from.box.top - to.box.top;
+    const at = (part: number, more = 0) => ({ transform: `translate(${dx * part}px, ${dy * part - more * 18}px) scale(${1 + (k - 1) * part + more * 0.05})` });
+    names.push(name);
+    things.push(x);
+    x.classList.add("travelling");
+    const way: KeyframeAnimationOptions = { duration: TIME, easing: "cubic-bezier(0.22, 0.7, 0.2, 1)", fill: "backwards" };
+    runs.push(x.animate(words ? [at(1), at(0)] : [at(1), { ...at(0.3, 1), offset: 0.5 }, at(0)], way));
+    body(x, true); // a volume is lying flat when it is picked up
+    if (!from.copy) continue;
+    const past = div("player copied", { left: `${to.box.left}px`, top: `${to.box.top}px` }), size = div("", { width: `${from.box.width}px`, transform: `scale(${1 / k})` });
+    size.append(from.copy);
+    past.append(size);
+    passing.append(past);
+    runs.push(past.animate([at(1), { ...at(0.3, 1), offset: 0.5 }, at(0)], way), size.animate([{ opacity: 1 }, { opacity: 0, offset: 0.45 }, { opacity: 0 }], { duration: TIME, easing: "linear", fill: "both" }));
+    body(from.copy, false);
+  }
+  passing.ariaHidden = "true";
+  passing.inert = true;
+  if (passing.childElementCount) document.body.append(passing);
+  return { names, settle: () => { passing.remove(); for (const x of runs) x.cancel(); for (const x of things) x.classList.remove("travelling"); } };
 }
 
 /** Without a turn the new screen comes up like ink. */
 function inkIn() {
   for (const page of document.querySelectorAll(".page, .sheet")) for (const x of page.children) x.animate([{ opacity: 0 }, {}], { duration: FADE, easing: "ease-out" });
+}
+
+/** In a copy, a drawing becomes the one picture that is kept of it. */
+function drawnOnce(from: Element, copy: HTMLElement) {
+  const drawn = [...from.querySelectorAll("svg[data-print]")];
+  copy.querySelectorAll("svg[data-print]").forEach((x, i) => {
+    const print = printOf(drawn[i]!)?.cloneNode() as HTMLImageElement | undefined;
+    if (print) { print.setAttribute("class", x.getAttribute("class") ?? ""); x.replaceWith(print); }
+  });
+  return copy;
 }
 
 type Picture = { copy: Node; within: string; box: Box; dx: number; dy: number; width: number };
@@ -48,11 +111,7 @@ function picture(page: Element): Picture {
   chosen.forEach((x, i) => choices[i]!.options[x.selectedIndex]?.setAttribute("selected", ""));
   for (const x of copy.querySelectorAll("[name]")) x.removeAttribute("name"); // a second set of radio buttons would unset the first
   // Copies are laid out several times over, so a drawing becomes the one picture kept of it, and what lies below the window is left empty.
-  const drawn = [...page.querySelectorAll("svg[data-print]")];
-  copy.querySelectorAll("svg[data-print]").forEach((x, i) => {
-    const print = printOf(drawn[i]!)?.cloneNode() as HTMLImageElement | undefined;
-    if (print) { print.setAttribute("class", x.getAttribute("class") ?? ""); x.replaceWith(print); }
-  });
+  drawnOnce(page, copy);
   const parts = "section, li, dl, fieldset", there = [...page.querySelectorAll(parts)], here = [...copy.querySelectorAll<HTMLElement>(parts)];
   const below = there.map(x => x.getBoundingClientRect());
   below.forEach((r, i) => { if (r.top > innerHeight) { here[i]!.replaceChildren(); Object.assign(here[i]!.style, { height: `${r.height}px`, padding: "0" }); } });
@@ -84,7 +143,9 @@ const pose = (p: number, spread: boolean): [number, number] => {
   return spread ? [180 * e, (58 * Math.sin(2 * Math.PI * e)) / (STRIPS - 1)] : [108 * e ** 1.3, (150 * Math.sin(Math.PI * e ** 0.85)) / (STRIPS - 1)];
 };
 
-function play(front: Picture, under: Picture | null, toRight: boolean, spread: boolean) {
+function play(front: Picture, under: Picture | null, toRight: boolean, spread: boolean, moved: Moved) {
+  // What travels is not on the sheet any more, nor on the page below it.
+  for (const p of [front, under]) for (const x of (p?.copy as DocumentFragment | undefined)?.querySelectorAll<HTMLElement>("[data-travels]") ?? []) if (moved.names.includes(x.dataset.travels!)) x.style.visibility = "hidden";
   const { box } = front, over = div("turning"), w = box.width / STRIPS, skip = new AbortController();
   const reverse = !spread && under !== null; // the page comes back the way it went
   const moments = Array.from({ length: FRAMES + 1 }, (_, i) => (reverse ? 1 - i / FRAMES : i / FRAMES));
@@ -120,7 +181,7 @@ function play(front: Picture, under: Picture | null, toRight: boolean, spread: b
   document.body.append(over);
   // The sheet lies flat a moment before the end, and the page that is there already comes through it.
   const last = over.animate([{ opacity: 1 }, { opacity: 1, offset: 0.86 }, { opacity: 0 }], { duration: TIME + 40, fill: "both" });
-  const done = finish = () => { over.remove(); skip.abort(); };
+  const done = finish = () => { over.remove(); moved.settle(); skip.abort(); };
   last.finished.then(done, () => {});
   for (const event of ["pointerdown", "keydown", "wheel", "touchstart"]) addEventListener(event, done, { signal: skip.signal, passive: true, capture: true });
 }

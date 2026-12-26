@@ -14,7 +14,8 @@ export function Link({ to, className, current, children }: { to: string; classNa
     e.preventDefault();
     go(to);
   };
-  return <a href={to} onClick={onClick} aria-current={current ? "page" : undefined} className={className}>{children}</a>;
+  const ready = () => void prepareFor(to);
+  return <a href={to} onClick={onClick} onPointerEnter={ready} onPointerDown={ready} onFocus={ready} aria-current={current ? "page" : undefined} className={className}>{children}</a>;
 }
 /** Changes the address without adding a history entry. */
 export function replaceQuery(params: Record<string, string>) {
@@ -81,28 +82,66 @@ export class Crash extends Component<{ children: ReactNode }, { failed: boolean 
 
 export type Loaded<T> = { kind: "loading" } | { kind: "missing" } | { kind: "error" } | { kind: "ready"; data: T };
 
-/** The last answers of this visit, so that a page turned back to is already written. */
-const answers = new Map<string, unknown>();
+/** The last answers of this visit, so that a page turned back to is already written. early: fetched before anyone asked, and when. */
+type Kept = { text: string; data: unknown; early?: number };
+const answers = new Map<string, Kept>(), underway = new Map<string, Promise<void>>();
+/** The same words keep the same data, so nothing on the page starts again. */
+function keepAnswer(url: string, text: string, early?: number) {
+  const before = answers.get(url), data: unknown = before?.text === text ? before.data : JSON.parse(text);
+  answers.set(url, { text, data, early });
+  return data;
+}
+
+/** Fetches something a tap will soon ask for. If it can't be had now, the page asks again itself. */
+export function prepare(url: string) {
+  if (answers.has(url) || underway.has(url)) return;
+  underway.set(url, fetch(url).then(async r => { if (r.ok) keepAnswer(url, await r.text(), Date.now()); }).catch(() => {}).finally(() => underway.delete(url)));
+}
+/** Fetches the file of a screen, by the first part of its address. The app fills this in. */
+export const screenFiles: Record<string, () => Promise<unknown>> = {};
+/** What the screen behind a link will need. */
+export async function prepareFor(path: string) {
+  try { // whatever fails here is asked for again by the screen, which says so
+    const [, page, book, language] = path.split("/").map(decodeURIComponent);
+    if ((page === "book" || page === "listen") && book) prepare(bookUrl(book));
+    if (page === "listen" && book && language) prepare(storyUrl(book, language));
+    await screenFiles[page!]?.();
+  } catch { /* see above */ }
+}
+export const bookUrl = (id: string) => `/api/books/${encodeURIComponent(id)}`;
+export const storyUrl = (book: string, language: string) => `/api/stories/${encodeURIComponent(book)}/${encodeURIComponent(language)}`;
+/** Looks through the kept answers whose address starts like this. */
+export function among<T, R>(start: string, find: (data: T) => R | undefined): R | undefined {
+  for (const [url, kept] of answers) if (url.startsWith(start)) { const found = find(kept.data as T); if (found) return found; }
+  return undefined;
+}
 
 /** keep: show the previous result while the next one loads. remember: start from what this address last answered, and ask again. */
 export function useApi<T>(url: string, { keep = false, remember = false } = {}): [Loaded<T>, () => void, boolean] {
-  const known = (): Loaded<T> => (remember && answers.has(url) ? { kind: "ready", data: answers.get(url) as T } : { kind: "loading" });
+  const known = (): Loaded<T> => { const kept = remember && answers.get(url); return kept ? { kind: "ready", data: kept.data as T } : { kind: "loading" }; };
   const [state, setState] = useState<Loaded<T>>(known);
   const [busy, setBusy] = useState(true);
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
-    const abort = new AbortController();
-    setBusy(known().kind === "loading"); // asking again for what is already here is nobody's business
+    const abort = new AbortController(), kept = remember ? answers.get(url) : undefined;
+    setBusy(!kept); // asking again for what is already here is nobody's business
     setState(old => { const now = known(); return now.kind === "loading" && keep && old.kind === "ready" ? old : now; });
-    fetch(url, { signal: abort.signal })
-      .then(async r => {
-        if (r.status === 404) return setState({ kind: "missing" });
-        if (!r.ok) throw new Error(String(r.status));
-        const data = (await r.json()) as T;
-        if (remember) answers.set(url, data);
-        setState({ kind: "ready", data });
-      })
-      .catch(() => { if (!abort.signal.aborted) setState({ kind: "error" }); })
+    if (kept?.early && !attempt && Date.now() - kept.early < 30_000) { delete kept.early; return; } // fetched for this very moment
+    const ask = async () => {
+      if (remember && underway.has(url)) {
+        await underway.get(url);
+        const early = answers.get(url);
+        if (abort.signal.aborted) return;
+        if (early) { delete early.early; return setState({ kind: "ready", data: early.data as T }); }
+      }
+      const r = await fetch(url, { signal: abort.signal });
+      if (r.status === 404) { answers.delete(url); return setState({ kind: "missing" }); }
+      if (!r.ok) throw new Error(String(r.status));
+      const text = await r.text();
+      setState({ kind: "ready", data: (remember ? keepAnswer(url, text) : JSON.parse(text)) as T });
+    };
+    ask()
+      .catch(() => { if (!abort.signal.aborted) setState(old => (kept && !attempt && old.kind === "ready" ? old : { kind: "error" })); })
       .finally(() => { if (!abort.signal.aborted) setBusy(false); });
     return () => abort.abort();
   }, [url, attempt, keep]);

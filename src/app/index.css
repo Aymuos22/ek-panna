@@ -42,6 +42,7 @@
   --plate-paper: #f3ead7; --plate-ink: #1f1b18; --plate-gold: #cfa655; --plate-red: #9e2b35;
   --shadow: 50 28 12; /* its red, green and blue; each use says how strong */
   --by-lamp: none; /* how the lamp changes solid things: by night they are dimmer and warmer */
+  --board-love-story: #822832; --board-historical-fiction: #2f3a34; --board-social-novel: #6f4426; --board-other: #4a4633; /* the boards, by kind of novel */
   --thick: 26px; --over: 6px; /* how thick the book is, and how far its boards stand out */
 }
 :root[data-theme="night"] {
@@ -201,7 +202,7 @@
 /* Half leather: spine and corners in leather with a gilt line, paper on the boards, and a printed plate let into it. A plate on a cover is a thing, so by night it is only dimmed. */
 .binding { position: absolute; inset: 0; container-type: size; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4%; padding: 9% 9% 9% 22%; background:
   linear-gradient(225deg, var(--color-leather) 13%, var(--color-gold) 13% 13.6%, transparent 13.6%), linear-gradient(315deg, var(--color-leather) 13%, var(--color-gold) 13% 13.6%, transparent 13.6%),
-  linear-gradient(90deg, var(--color-leather) 15%, var(--color-gold) 15% 15.7%, transparent 15.7%), var(--ground, var(--color-board)) }
+  linear-gradient(90deg, var(--color-leather) 15%, var(--color-gold) 15% 15.7%, transparent 15.7%), var(--cloth, linear-gradient(transparent, transparent)) 15.7% 0 / var(--repeat, auto) auto, var(--ground, var(--color-board)) }
 .binding::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(100deg, rgb(0 0 0 / 0.34), transparent 5%, rgb(255 255 255 / 0.1) 7%, transparent 11%), radial-gradient(90% 70% at 78% 0, rgb(255 236 196 / 0.22), transparent), repeating-linear-gradient(0deg, rgb(0 0 0 / 0.1) 0 1px, transparent 1px 3px), repeating-linear-gradient(90deg, rgb(255 255 255 / 0.06) 0 1px, transparent 1px 3px) }
 .binding > .gilt { color: var(--color-gilt); font-weight: 600; font-size: min(13cqw, 9cqh); letter-spacing: 0.1em; line-height: 1.2 }
 .binding > .print { position: relative; z-index: 1; width: min(100%, 60cqh); aspect-ratio: 5 / 6; padding: 3%; --plate-paper: #f3ead7; --plate-ink: #1f1b18; --plate-gold: #cfa655; --plate-red: #9e2b35; background: var(--plate-paper); box-shadow: 0 0 0 1px var(--plate-ink), 0 0 0 4px var(--plate-paper), 0 0 0 5px var(--color-gold) }
@@ -210,10 +211,46 @@
 .small-cover { position: relative; display: block; flex: none; width: 3.5rem; height: 4.75rem; overflow: hidden; border-radius: 1px 2px 2px 1px; filter: var(--by-lamp); box-shadow: 1px 2px 4px rgb(var(--shadow) / 0.5); transition: transform var(--t-touch) var(--ease-lift) }
 .small-cover .print { flex: 1; width: 100%; min-height: 0; aspect-ratio: auto; padding: 0; box-shadow: 0 0 0 1px var(--color-gold) }
 .small-cover.is-waiting { filter: none; box-shadow: inset 0 0 0 1px var(--color-gold) }
-.chapter { --number: 1.25rem; display: grid; grid-template-columns: 3.5rem minmax(0, 1fr); align-items: center; gap: 0.75rem; min-height: 6rem }
+.chapter { --number: 1.75rem; display: grid; grid-template-columns: 3.5rem minmax(0, 1fr); align-items: center; gap: 0.75rem; min-height: 6rem }
 .chapter .leader { min-width: 0.75rem }
 @media (hover: hover) { .chapter:hover .small-cover:not(.is-waiting) { transform: translateY(-3px) rotate(-1.5deg) } }
 .chapter:active .small-cover:not(.is-waiting) { transform: scale(0.97) }
+
+/* The same book as a solid thing, on its own page. It turns from lying flat to standing at an angle, and a little toward whoever points at it. */
+.volume { position: relative; flex: none; --w: 7.5rem; --h: 10.25rem; --d: 1.5rem; --b: 3px; width: var(--w); height: var(--h); perspective: 1100px }
+.volume-body { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; transform: rotateX(-6deg) rotateY(-27deg); transition: transform var(--t-move) var(--ease-lift) }
+@media (hover: hover) { .volume:hover .volume-body { transform: rotateX(-3deg) rotateY(-14deg) } }
+.volume-body > * { position: absolute; filter: var(--by-lamp) }
+.volume-body > :is(.front, .back) { inset: 0; overflow: hidden; background: var(--ground); border-radius: 1px 3px 3px 1px }
+.volume-body > .front { transform: translateZ(calc(var(--d) / 2)) }
+.volume-body > .back { transform: translateZ(calc(var(--d) / -2)) }
+.volume-body > .spine { display: grid; place-items: center; overflow: hidden; left: calc(var(--d) * -1); width: var(--d); height: 100%; transform-origin: right; transform: translateZ(calc(var(--d) / 2)) rotateY(-90deg); background: linear-gradient(90deg, rgb(0 0 0 / 0.35), transparent 30% 70%, rgb(0 0 0 / 0.3)), var(--color-leather); color: var(--color-gilt) }
+.volume-body > .spine > span { writing-mode: vertical-rl; font-weight: 600; font-size: calc(var(--d) * 0.42); line-height: 1.2; white-space: nowrap }
+.volume-body > .cut { background: repeating-linear-gradient(var(--grain), rgb(var(--shadow) / 0.3) 0 1px, transparent 1px 2.5px), var(--color-edge) }
+.volume-body > .fore { --grain: 90deg; inset-block: 4px; left: calc(var(--w) - 4px); width: calc(var(--d) - var(--b) * 2); transform-origin: left; transform: translateZ(calc(var(--d) / 2 - var(--b))) rotateY(90deg) }
+.volume-body > :is(.foot, .head) { --grain: 0deg; left: 0; width: calc(100% - 4px); height: calc(var(--d) - var(--b) * 2); transform-origin: top; transform: translateZ(calc(var(--d) / 2 - var(--b))) rotateX(-90deg) }
+.volume-body > .foot { top: calc(100% - 4px) }
+.volume-body > .head { top: 4px }
+.volume-body > .edge { background: color-mix(in srgb, var(--ground), #000 35%) }
+.volume-body > .edge-fore { left: 100%; width: var(--b); height: 100%; transform-origin: left; transform: translateZ(calc(var(--d) / 2)) rotateY(90deg) }
+.volume-body > .edge-fore.far { transform: translateZ(calc(var(--d) / -2 + var(--b))) rotateY(90deg) }
+.volume-body > .edge-foot { top: 100%; width: 100%; height: var(--b); transform-origin: top; transform: translateZ(calc(var(--d) / 2)) rotateX(-90deg) }
+.volume-body > .edge-foot.far { transform: translateZ(calc(var(--d) / -2 + var(--b))) rotateX(-90deg) }
+.volume-body > .lies { inset: auto -16% -6% -8%; height: 14%; transform: translateZ(calc(var(--d) / -2)); filter: none; background: radial-gradient(closest-side, rgb(var(--shadow) / 0.6), transparent) }
+.volume .binding { justify-content: flex-start; gap: 0; padding: 10% 9% 9% 24%; text-align: center }
+.volume .label { z-index: 1; display: grid; align-content: center; width: 100%; min-height: 24%; padding: 5% 4%; background: var(--color-leather); color: var(--color-gilt); box-shadow: 0 0 0 1px var(--color-gold), inset 0 0 0 2px var(--color-leather), inset 0 0 0 3px var(--color-gold) }
+.volume .label > b { font-size: 13cqw; font-weight: 600; line-height: 1.35 }
+.volume :is(.label > b, .spine > span):not([lang^='en']) { font-weight: 400 } /* the weight that is on the page anyway: another would be another font file */
+.volume .label > .is-wide { font-size: 9.5cqw; line-height: 1.2 }
+.volume .label > .is-long { font-size: 7cqw; line-height: 1.2 }
+.volume .label > span { font-size: 5.6cqw; line-height: 1.4 }
+.volume .print { width: auto; max-width: 100%; height: 58%; margin-top: auto; padding: 2.5% }
+.volume.is-waiting { border: 1px solid var(--color-gold) }
+@media (width >= 40rem) { .volume { --w: 9.5rem; --h: 13rem; --d: 1.9rem } }
+@media (width >= 64rem) { .volume { --w: 17rem; --h: 23.25rem; --d: 3rem } }
+
+/* What is on both screens goes from its old place to its new one, above the turning sheet (turn.ts). */
+.travelling { position: relative; z-index: 6; transform-origin: 0 0; will-change: transform }
 
 /* A plate printed on the page, and the drawings beside a message */
 .plate { flex: none; width: min(34%, 15rem); padding: 3px; border: 1px solid var(--plate-ink) }
@@ -224,7 +261,7 @@
 /* Ink: strokes are drawn one after the other and wait, faint, for their words. Nothing shows in the first moment, so a quick answer doesn't flicker. */
 @keyframes stroke { from { transform: scaleX(0); opacity: 1 } 60% { transform: none; opacity: 1 } to { opacity: 0.45 } }
 .ink-stroke { display: block; height: 2px; background: var(--color-muted); transform-origin: left; opacity: 0.45; animation: stroke var(--t-move) var(--ease-paper) calc(160ms + var(--at) * 70ms) backwards }
-.results > * { animation: ink var(--t-touch) }
+.results.was-waiting > * { animation: ink var(--t-touch) }
 .results[aria-busy="true"] > * { opacity: 0.55; transition: opacity var(--t-touch) 160ms }
 
 .invite { position: absolute; z-index: 1; inset: auto 0 0; display: grid; justify-items: center; gap: 1rem; padding: 0 1.25rem calc(2.5rem + env(safe-area-inset-bottom)); text-align: center }
@@ -236,7 +273,7 @@
   [data-cover="opening"] *, [data-cover="opening"] { transition: none !important }
   .was-closed { animation: ink var(--t-touch) }
   .ink-stroke, .results > * { animation: none }
-  .small-cover { transition: none }
+  .small-cover, .volume-body { transition: none }
   :is(.btn, .btn-quiet, .btn-danger, .choice) { transition: none }
   :is(.btn, .btn-quiet, .btn-danger)[aria-busy="true"]::after { animation: none }
 }
@@ -317,6 +354,8 @@
 :root[data-returning="true"]::view-transition-new(root) { z-index: 1 }
 
 /* The page turn between the main screens (turn.ts): a sheet of narrow strips, each hanging on the one before, over the new screen. Below the bar at the bottom, which stays. */
+.passing { position: fixed; inset: 0; z-index: 7; overflow: hidden; pointer-events: none }
+.passing > *, .passing > * > * { position: absolute; transform-origin: 0 0 }
 .turning { position: fixed; inset: 0; z-index: 5; overflow: hidden; pointer-events: none; contain: strict }
 .turning > * { position: absolute }
 .turning-under, .strip-front { overflow: hidden; background: var(--color-paper) }

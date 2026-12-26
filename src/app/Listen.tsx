@@ -8,14 +8,14 @@ import { LanguageSelect, requestStory } from "./LanguagePicker.tsx";
 import { Making } from "./Making.tsx";
 import { useReaderNav } from "./notifications.tsx";
 import { shorten } from "./subtitles.ts";
-import { Link, LoadError, go, replaceQuery, useApi, useTitle } from "./ui.tsx";
+import { Link, LoadError, bookUrl, go, replaceQuery, storyUrl, useApi, useTitle } from "./ui.tsx";
 import { usePlayer } from "./usePlayer.ts";
 
 export const clock = (ms: number) => { const s = Math.round(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
 
 export function Listen({ book, language, part }: { book: string; language: string; part: Part }) {
-  const [state, retry] = useApi<{ manifest: Manifest }>(`/api/stories/${encodeURIComponent(book)}/${encodeURIComponent(language)}`);
-  const [details] = useApi<BookDetails>(`/api/books/${encodeURIComponent(book)}`);
+  const [state, retry] = useApi<{ manifest: Manifest }>(storyUrl(book, language), { remember: true });
+  const [details] = useApi<BookDetails>(bookUrl(book), { remember: true });
   // Arriving from another language, start at the scene the listener was on.
   const [first] = useState(() => Math.max(0, Math.floor(Number(new URLSearchParams(location.search).get("scene")) || 1) - 1));
   const scene = useRef(first);
@@ -96,7 +96,7 @@ function StoryPlayer({ head, manifest, part, book, first, onScene }: { head: Hea
           <Page folio={part === "story" ? `Scene ${p.index + 1} of ${scenes.length}` : "Teaser"} quietHead head={<div className="ml-auto flex min-w-0 items-center gap-6">{head.select}{head.links}</div>}>
             <div className="player-words">
               <div className="player-author">
-                <div className="player-portrait"><Author name={manifest.author.name} narrator={book?.author.narrator ?? null} level={p.level} label={manifest.narratorLabel} /></div>
+                <div data-travels={book ? `portrait ${book.author.id}` : undefined} className="player-portrait"><Author name={manifest.author.name} narrator={book?.author.narrator ?? null} level={p.level} label={manifest.narratorLabel} /></div>
                 <div className="min-w-0">
                   <h1 lang={lang} className="text-xl font-semibold wrap-anywhere lg:text-2xl full:sr-only">{manifest.title}</h1>
                   <p className="font-sans text-sm text-muted">{manifest.narratorLabel}</p>

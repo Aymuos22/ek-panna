@@ -29,6 +29,7 @@ export function Library() {
   }, []);
 
   const [state, retry, busy] = useApi<LibraryData>(`/api/books?${new URLSearchParams({ q: query, genre: filters.genre, language: filters.language })}`, { keep: true, remember: true });
+  const [waited] = useState(state.kind === "loading"); // what was waited for comes up like ink
   const change = (part: Partial<typeof NONE>) => setFilters(f => ({ ...f, ...part }));
   const filtered = Boolean(filters.q || filters.genre || filters.language);
   const data = state.kind === "ready" ? state.data : null;
@@ -64,7 +65,7 @@ export function Library() {
 
         <Page folio="iii" quietHead head={<div className="ml-auto flex gap-6">{links}</div>}>
           <h2 className="mt-2 text-2xl font-semibold lg:mt-0 lg:pt-1 lg:leading-13">Contents</h2>
-          <div aria-busy={busy} className="results mt-5 lg:mt-7">
+          <div aria-busy={busy} className={`results mt-5 lg:mt-7 ${waited ? "was-waiting" : ""}`}>
             {state.kind === "loading" && <Waiting />}
             {(state.kind === "error" || state.kind === "missing") && <LoadError what="the books" drawing={<LampOut />} retry={retry} />}
             {data && (
@@ -156,7 +157,7 @@ function Chapter({ book, number }: { book: BookInfo; number: number }) {
   return (
     <Link to={`/book/${book.id}`} className="chapter group">
       <SmallCover book={book} />
-      <Entry number={number} title={<span className="group-hover:underline group-hover:decoration-1 group-hover:underline-offset-4">{book.title}</span>} end={story ? minutes(story.durationMs) : "Not told yet"} quiet={!story}>
+      <Entry number={number} title={<span data-travels={`title ${book.id}`} className="inline-block group-hover:underline group-hover:decoration-1 group-hover:underline-offset-4">{book.title}</span>} end={story ? minutes(story.durationMs) : "Not told yet"} quiet={!story}>
         <span className="block">{author.name}</span>
         {book.titleNative && book.titleNative !== book.title && <><span lang={book.originalLanguage} className="text-base/5">{book.titleNative}</span> · </>}
         {[languageName(book.originalLanguage), book.publishedYear].filter(Boolean).join(", ")}

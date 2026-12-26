@@ -4,7 +4,7 @@ import { Boards, Book, Page, Ruled } from "./book.tsx";
 import { BOARDS, type Cover, Invitation, coverIsClosed, useOpening } from "./FrontCover.tsx";
 import { Library } from "./Library.tsx";
 import { ReaderSheet } from "./notifications.tsx";
-import { Crash, Link, usePath, useTitle } from "./ui.tsx";
+import { Crash, Link, screenFiles, usePath, useTitle } from "./ui.tsx";
 
 /** A screen in its own file, so the contents page doesn't wait for the player. If it can't be fetched, Crash offers to reload.
  * Once the file is here the screen shows at once; lazy alone would show the loading page for a moment each time. */
@@ -24,6 +24,7 @@ const Requests = screen(async () => (await import("./Requests.tsx")).Requests);
 const Reviews = screen(async () => (await import("./Review.tsx")).Reviews);
 const ReviewPage = screen(async () => (await import("./Review.tsx")).ReviewPage);
 const TrailerPage = screen(async () => (await import("./TrailerPage.tsx")).TrailerPage);
+Object.assign(screenFiles, { account: AccountPage.fetched, book: BookPage.fetched, listen: Listen.fetched, request: RequestPage.fetched, requests: Requests.fetched, trailer: TrailerPage.fetched });
 // Every shared part on one page, while developing. It is left out of a build.
 const Specimen = import.meta.env.DEV ? lazy(() => import("./Specimen.tsx")) : null;
 // Two art directions to choose from, while developing.

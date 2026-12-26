@@ -1,9 +1,9 @@
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import type { BookDetails, StoryLanguage } from "../shared/api.ts";
 import { findLanguage, htmlLang, languageName, originalStoryLanguage } from "../shared/languages.ts";
 import { rememberAsked } from "./notifications.tsx";
 import { type Answer, send } from "./send.ts";
-import { Link, go } from "./ui.tsx";
+import { Link, go, prepare, storyUrl } from "./ui.tsx";
 
 export const minutes = (ms: number) => `${Math.max(1, Math.round(ms / 60_000))} min`;
 export const native = (code: string) => findLanguage(code)?.native ?? code;
@@ -48,6 +48,11 @@ function Action({ book, choice: { language, state, durationMs }, isOriginal }: {
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
   const to = `/listen/${book}/${language}`, name = languageName(language);
+  useEffect(() => { // the story behind the main button, once the page is still
+    if (state !== "ready") return;
+    const t = setTimeout(() => prepare(storyUrl(book, language)), 800);
+    return () => clearTimeout(t);
+  }, [state, book, language]);
   if (state === "ready") {
     return (
       <>
