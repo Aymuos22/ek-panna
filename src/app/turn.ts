@@ -94,7 +94,7 @@ function drawnOnce(from: Element, copy: HTMLElement) {
   return copy;
 }
 
-type Picture = { copy: Node; within: string; box: Box; dx: number; dy: number; width: number };
+type Picture = { copy: Node; within: string; box: Box; dx: number; dy: number; width: number; tall: number };
 /** A copy of what can be seen of a page, as it looks now. */
 function picture(page: Element): Picture {
   const r = page.getBoundingClientRect(), top = Math.max(0, r.top), copy = page.cloneNode(true) as HTMLElement;
@@ -127,7 +127,7 @@ function picture(page: Element): Picture {
   if (page.previousElementSibling?.matches(".page")) whole.append(Object.assign(document.createElement("div"), { className: "page", hidden: true })); // a right-hand page is styled as the second one
   whole.append(copy);
   copy.style.height = `${r.height}px`;
-  return { copy: whole, within: page.closest(".player") ? "copied player" : "copied", box: { left: r.left, top, width: r.width, height: Math.min(innerHeight, r.bottom) - top }, dx: 0, dy: r.top - top, width: r.width };
+  return { copy: whole, within: page.closest(".player") ? "copied player" : "copied", box: { left: r.left, top, width: r.width, height: Math.min(innerHeight, r.bottom) - top }, dx: 0, dy: r.top - top, width: r.width, tall: r.height };
 }
 
 /** One side of a picture of the whole spread. */
@@ -140,6 +140,16 @@ function pane({ copy, within, dx, dy, width }: Picture, from: number, className:
   inside.append(copy.cloneNode(true));
   x.append(inside);
   return x;
+}
+
+/** The outline of the open pages, for a piece of one: the same curve as the border-radius of .page in index.css, highest at 40% of the way from the fold.
+ * It reaches a little past the sides, or the seams between the strips would show.
+ * near and far: where the left and right edges of the piece lie, 0 at the fold and 1 at the outer edge. */
+const HIGHEST = 0.4, FALLS = 0.4;
+function arched({ dy, tall }: Picture, arch: number, near: number, far: number, steps: number) {
+  const drop = (u: number) => { const fold = u < HIGHEST, x = fold ? 1 - u / HIGHEST : (u - HIGHEST) / (1 - HIGHEST); return arch * (fold ? 1 : FALLS) * (1 - Math.sqrt(Math.max(0, 1 - x * x))); };
+  const along = Array.from({ length: steps + 1 }, (_, i) => ({ x: i === 0 ? "-2px" : i === steps ? "calc(100% + 2px)" : `${((100 * i) / steps).toFixed(2)}%`, y: drop(Math.min(1, Math.max(0, near + ((far - near) * i) / steps))) }));
+  return `polygon(${[...along.map(({ x, y }) => `${x} ${(dy + y).toFixed(1)}px`), ...along.reverse().map(({ x, y }) => `${x} ${(dy + tall - y).toFixed(1)}px`)].join(", ")})`;
 }
 
 const DEGREE = Math.PI / 180, ease = (p: number) => p * p * (3 - 2 * p);
@@ -160,7 +170,11 @@ function play(front: Picture, under: Picture | null, toRight: boolean, spread: b
   over.ariaHidden = "true";
   over.inert = true;
   const place = (x: HTMLElement, b: Box) => { Object.assign(x.style, { left: `${b.left}px`, top: `${b.top}px`, width: `${b.width}px`, height: `${b.height}px` }); over.append(x); return x; };
-  if (under) place(pane(under, 0, "turning-under"), under.box);
+  const arch = spread ? parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--arch")) || 0 : 0;
+  if (under) {
+    const still = place(pane(under, 0, "turning-under"), under.box);
+    if (arch) still.style.clipPath = toRight ? arched(under, arch, 0, 1, 40) : arched(under, arch, 1, 0, 40);
+  }
   // The shadow of the sheet on the page it uncovers, and then on the page it comes down on.
   const extent = (p: number) => { const [a, bend] = pose(p, spread); let x = 0; for (let i = 0; i < STRIPS; i++) x += Math.cos((a + bend * i) * DEGREE) / STRIPS; return x; };
   for (const landing of spread ? [false, true] : [false]) {
@@ -173,6 +187,11 @@ function play(front: Picture, under: Picture | null, toRight: boolean, spread: b
   for (let i = 0; i < STRIPS; i++) { // from the fold outward, each one hangs on the one before
     const strip = div("strip", { width: `${w + 0.6}px`, [toRight ? "right" : "left"]: i ? `${w}px` : "0", transformOrigin: toRight ? "right" : "left" });
     const from = toRight ? box.width - (i + 1) * w - 0.6 : i * w, face = pane(front, from, "strip-front"), reverseSide = div("strip-back");
+    if (arch) {
+      const inner = i / STRIPS, outer = (i + 1) / STRIPS;
+      face.style.clipPath = toRight ? arched(front, arch, outer, inner, 8) : arched(front, arch, inner, outer, 8);
+      reverseSide.style.clipPath = toRight ? arched(front, arch, inner, outer, 8) : arched(front, arch, outer, inner, 8); // seen from behind
+    }
     strip.append(face, reverseSide);
     hold.append(strip);
     hold = strip;

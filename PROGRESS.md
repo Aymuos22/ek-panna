@@ -679,3 +679,7 @@ Deployed 26 Dec 2026, version 289b4aeb-0873-4fb2-894c-26865d342749. Checked live
   slipped into old literary Bengali and left out both endings. Its choice of scenes was kept, except that each scene now also tells what happens between them.
 - Facts were checked against passages of `.sources/*/text.txt`, and every quotation is in the book. `/review` still marks them, because it compares with one passage only.
 - Open: no fluent Bengali reader has checked Gora. Neither book has flashcards: the model's failed the checks.
+
+The turning page arches too (26 Dec 2026, asked for by the owner, not deployed yet): in a spread, the turning sheet and the copy of the page it lands on are cut to the curve of the pages (`arched` in `turn.ts`, which repeats the `border-radius` of `.page`; change both together). On a phone the sheet stays straight, like the page.
+Verified: 372 tests, types, build. In headless Chrome the turn was held at four moments: forward and back at 1440x900, story to cards by night at 1280x680, and a phone. Production build with the processor slowed 4 times: as fast with the arch as without it, about 30 frames a second for both in this setup.
+Open: faint lines where the strips of the sheet meet, on screens of normal density. They were there before.
