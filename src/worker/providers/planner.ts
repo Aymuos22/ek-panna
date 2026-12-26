@@ -38,7 +38,7 @@ Rules:
 type Fetch = (url: string, init: RequestInit) => Promise<Response>;
 type Failure = { error?: { code?: string; message?: string; details?: { reason?: string }[] } };
 
-/** An agent on Sarvam's Managed Agents. Written from its docs (read 26 Dec 2026) and tried with one plan the same day. */
+/** An agent on Sarvam's Managed Agents: POST https://chat.sarvamclaw.sarvam.ai/v1/conversations and /v1/responses. Written from its docs (read 26 Dec 2026) and tried with one plan the same day. */
 export function planner(key: string, agentId: string | undefined, fetcher: Fetch = (u, i) => fetch(u, i)): Planner {
   async function call<T>(path: string, body?: unknown): Promise<T> {
     const r = await fetcher(AGENTS_API + path, { method: body !== undefined ? "POST" : "GET", headers: agentHeaders(key), ...(body !== undefined && { body: JSON.stringify(body) }), signal: AbortSignal.timeout(30_000) });

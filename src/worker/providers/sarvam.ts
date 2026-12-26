@@ -70,6 +70,7 @@ export function sarvam(key: string, fetcher: Fetch = (u, i) => fetch(u, i)): Omi
   const post = (path: string, body: unknown) => send(path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
   const file = ({ data, contentType }: Media) => new Blob([data as Uint8Array<ArrayBuffer>], { type: contentType });
 
+  /** Sarvam chat completions, also for the other models on Token Factory: POST https://api.sarvam.ai/v2/chat/completions */
   const chat = (model: string): Llm => ({
     async complete({ task, system, prompt, jsonSchema, maxTokens }) {
       const r = await post("/v2/chat/completions", {
@@ -84,13 +85,16 @@ export function sarvam(key: string, fetcher: Fetch = (u, i) => fetch(u, i)): Omi
   });
   return {
     llm: chat("sarvam-105b"),
+    /** Sarvam Token Factory: DeepSeek, run by Sarvam. */
     second: chat("deepseekv4.1-flash-1214"),
+    /** Sarvam Mayura, text translation: POST https://api.sarvam.ai/translate */
     translator: {
       async translate({ text, from, to, speakerGender, mode }) {
         const r = await post("/translate", { model: "mayura:v1", input: text, source_language_code: from, target_language_code: to, speaker_gender: speakerGender === "male" ? "Male" : "Female", mode });
         return (await r.json<{ translated_text: string }>()).translated_text;
       },
     },
+    /** Sarvam Bulbul, text to speech: POST https://api.sarvam.ai/text-to-speech/stream */
     tts: {
       // The stream endpoint sends plain audio. The other one sends base64, which costs time to decode.
       async speak(text, language, voice) {
@@ -100,6 +104,7 @@ export function sarvam(key: string, fetcher: Fetch = (u, i) => fetch(u, i)): Omi
         return { data, contentType: "audio/mpeg", durationMs };
       },
     },
+    /** Sarvam Saaras, speech to text: POST https://api.sarvam.ai/speech-to-text */
     listener: {
       async listen({ audio, language }) {
         const form = new FormData();
@@ -110,6 +115,7 @@ export function sarvam(key: string, fetcher: Fetch = (u, i) => fetch(u, i)): Omi
         return (words ?? []).flatMap(({ text, start, end }) => (start === null || end === null ? [] : [{ text, startMs: Math.round(start * 1_000), endMs: Math.round(end * 1_000) }]));
       },
     },
+    /** Sarvam Dictate: POST https://api.sarvam.ai/v2/dictate */
     dictation: {
       // The language is left out, so people can speak whichever they like.
       async write(audio) {
@@ -119,6 +125,7 @@ export function sarvam(key: string, fetcher: Fetch = (u, i) => fetch(u, i)): Omi
         return { text, seconds: degraded ? 0 : usage.audio_duration_s }; // without the finishing step the plain transcript is free
       },
     },
+    /** Sarvam Token Factory, embeddings: POST https://api.sarvam.ai/v2/embeddings */
     embedder: {
       async embed(texts, as) {
         // These beginnings are part of how the model was trained; without them it finds less.
@@ -129,6 +136,7 @@ export function sarvam(key: string, fetcher: Fetch = (u, i) => fetch(u, i)): Omi
         return { vectors, inputTokens: usage.prompt_tokens };
       },
     },
+    /** "Talk to the author", streamed: POST https://api.sarvam.ai/v2/chat/completions */
     chatter: {
       async reply({ system, messages, maxTokens }) {
         const r = await post("/v2/chat/completions", { model: "sarvam-105b", reasoning_effort: EFFORT, temperature: 0.5, max_tokens: maxTokens, stream: true, messages: [{ role: "system", content: system }, ...messages] });
@@ -136,6 +144,7 @@ export function sarvam(key: string, fetcher: Fetch = (u, i) => fetch(u, i)): Omi
         return chatPieces(r.body);
       },
     },
+    /** Sarvam Prism, the Decisions API: POST https://api.sarvam.ai/v2/systemone */
     decider: {
       async decide({ state, questions }) {
         const r = await post("/v2/systemone", { model: "sarvam-prism", state, questions: Object.fromEntries(Object.entries(questions).map(([id, instructions]) => [id, { type: "noul", instructions }])) });
@@ -143,6 +152,7 @@ export function sarvam(key: string, fetcher: Fetch = (u, i) => fetch(u, i)): Omi
         return { yes: Object.fromEntries(Object.entries(answers).map(([id, a]) => [id, a.noul])), inputTokens: usage.input_tokens };
       },
     },
+    /** Sarvam Content Studio, the Dubbing API: POST https://api.sarvam.ai/dubbing/jobs */
     dubber: {
       async start({ audio, from, to, gender, name }) {
         const { data } = await (await post("/dubbing/jobs", {
@@ -174,6 +184,7 @@ export function sarvam(key: string, fetcher: Fetch = (u, i) => fetch(u, i)): Omi
         return audio && srt ? { audio: { data: new Uint8Array(await audio.arrayBuffer()), contentType: "audio/wav" }, srt: await srt.text() } : null;
       },
     },
+    /** Sarvam Vision (sarvam-vision-v1, the default) through Document AI: POST https://api.sarvam.ai/doc-ai/v1/job/parse */
     reader: {
       async start(pages, language, id) {
         const form = new FormData();

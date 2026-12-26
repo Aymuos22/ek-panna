@@ -5,7 +5,7 @@ export type CallState = "connecting" | "listening" | "speaking" | "ended" | "fai
 export type Call = { mute(on: boolean): void; end(): void };
 type Watch = { onState(state: CallState): void; onLine(line: Line): void };
 
-/** Sarvam's own client. Loaded only when someone starts a call. */
+/** A call with a Sarvam Voice Agent, through Sarvam's own client, @sarvam/voice-agents-sdk. Loaded only when someone starts a call. */
 export async function liveCall({ id, line }: TalkCall & { line: NonNullable<TalkCall["line"]> }, language: string, about: Record<string, string>, { onState, onLine }: Watch): Promise<Call> {
   const { ConversationAgent, BrowserAudioInterface, InteractionType } = await import("./vendor/sarvam-voice-agents-sdk/browser.js");
   let over = false, last: CallState = "connecting";

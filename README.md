@@ -28,22 +28,23 @@ npm run build
 
 ## Sarvam products used
 
-| Product | Model or API | What it does here | On the live site |
-|---|---|---|---|
-| Chat completions | `sarvam-105b` | Finds the events in the book's text, then writes the scenes, the teaser and the flashcards | On |
-| Mayura | `mayura:v1` | Translates a finished story and its flashcards into another language | On |
-| Bulbul | `bulbul:v4-flash` | Narrates the story in a stock voice | On |
-| Saaras | `saaras:v4` | Listens to each recording, so that subtitles appear when their words are spoken | On |
-| Document AI (Sarvam Vision) | Parse jobs | Reads the scanned pages of a chapter whose typed text nobody has proofread | On |
-| Token Factory | `deepseekv4.1-flash-1214` | Lists places where a scene may contradict the book, as hints for the reviewer | On |
-| Prism | `sarvam-prism` | Drops findings that don't hold up, checks the tone of each scene, and checks every message and answer in "Talk to the author" | On, the chat not yet |
-| Embeddings | `embeddinggemma-2` | Finds the passages of the novel and of the author's own writings that an answer is based on, whatever language the question is in | Built, not online yet |
-| Content Studio | Dubbing API | Dubs the 30-second trailer in a preset voice, never a clone | On: *Godaan* in English and Bengali |
-| Dictate | `/v2/dictate` | Lets readers speak their feedback instead of typing it | On |
-| Managed Agents, the API behind Cowork | Agent on `deepseekv4.1-flash-1017` | Splits a book's chapters over the reader's days, with a question for each day | One plan (*Godaan*, Hindi, 7 days). New ones are off until the price of a run is known |
-| Voice Agents (Samvaad) | Web call | Talks with a reader about the book for up to 3 minutes, as a companion and not as the author | Built, not connected yet |
+| Product | Model | API | Code | What it does here | On the live site |
+|---|---|---|---|---|---|
+| Chat completions | `sarvam-105b` | `https://api.sarvam.ai/v2/chat/completions` | [`sarvam.ts`](src/worker/providers/sarvam.ts) | Finds the events in the book's text, writes the scenes, the teaser and the flashcards, and answers in "Talk to the author" | On |
+| Mayura | `mayura:v1` | `https://api.sarvam.ai/translate` | [`sarvam.ts`](src/worker/providers/sarvam.ts) | Translates a finished story and its flashcards into another language | On |
+| Bulbul | `bulbul:v4-flash` | `https://api.sarvam.ai/text-to-speech/stream` | [`sarvam.ts`](src/worker/providers/sarvam.ts) | Narrates the story in a stock voice | On |
+| Saaras | `saaras:v4` | `https://api.sarvam.ai/speech-to-text` | [`sarvam.ts`](src/worker/providers/sarvam.ts) | Listens to each recording, so that subtitles appear when their words are spoken | On |
+| Document AI (Sarvam Vision) | `sarvam-vision-v1`, the default | `https://api.sarvam.ai/doc-ai/v1/job/parse` | [`sarvam.ts`](src/worker/providers/sarvam.ts) | Reads the scanned pages of a chapter whose typed text nobody has proofread | On, but tried on one page only: no published story has needed it yet |
+| Token Factory | `deepseekv4.1-flash-1214` | `https://api.sarvam.ai/v2/chat/completions` | [`sarvam.ts`](src/worker/providers/sarvam.ts) | Lists places where a scene may contradict the book, as hints for the reviewer | On |
+| Prism (Decisions) | `sarvam-prism` | `https://api.sarvam.ai/v2/systemone` | [`sarvam.ts`](src/worker/providers/sarvam.ts) | Drops findings that don't hold up, checks the tone of each scene, and checks every message and answer in "Talk to the author" | On |
+| Embeddings, on Token Factory | `embeddinggemma-2` | `https://api.sarvam.ai/v2/embeddings` | [`sarvam.ts`](src/worker/providers/sarvam.ts) | Finds the passages of the novel and of the author's own writings that an answer is based on, whatever language the question is in | On |
+| Content Studio (Dubbing) | Preset voice, never a clone | `https://api.sarvam.ai/dubbing/jobs` | [`sarvam.ts`](src/worker/providers/sarvam.ts) | Dubs the 30-second trailer | On: *Godaan* in English and Bengali |
+| Dictate | The API's default | `https://api.sarvam.ai/v2/dictate` | [`sarvam.ts`](src/worker/providers/sarvam.ts) | Lets readers speak their feedback and their questions instead of typing them | On |
+| Managed Agents, the API behind Cowork | Agent on `deepseekv4.1-flash-1017` | `https://chat.sarvamclaw.sarvam.ai/v1/responses` | [`planner.ts`](src/worker/providers/planner.ts) | Splits a book's chapters over the reader's days, with a question for each day | One plan (*Godaan*, Hindi, 7 days). New ones are off until the price of a run is known |
+| Voice Agents (Samvaad) | `@sarvam/voice-agents-sdk` | `https://apps.sarvam.ai/api/app-runtime/` | [`talker.ts`](src/worker/providers/talker.ts), [`call.ts`](src/app/call.ts) | Talks with a reader about the book for up to 3 minutes, as a companion and not as the author | Built, not connected yet |
 
-The two DeepSeek models are not Sarvam's own, but run on its platform and are paid for with the same credits. Pictures
+The two DeepSeek models and EmbeddingGemma are not Sarvam's own, but run on its platform and are paid for with the same credits.
+Voice cloning is left out on purpose. Pictures
 come from FLUX.2 klein on Cloudflare Workers AI. The author's moving face is drawn by our own code.
 
 ## How it looks

@@ -2,7 +2,7 @@ import { LIMITS } from "../config.ts";
 import { NotCharged, Paused } from "../pipeline/errors.ts";
 import type { Talker } from "./types.ts";
 
-/** Where Sarvam's own web SDK (0.0.42) asks for the address of a call. */
+/** Sarvam Voice Agents (Samvaad). Where its own web SDK, @sarvam/voice-agents-sdk 0.0.42, asks for the address of a call. */
 const RUNTIME = "https://apps.sarvam.ai/api/app-runtime/";
 type Fetch = (url: string, init: RequestInit) => Promise<Response>;
 
