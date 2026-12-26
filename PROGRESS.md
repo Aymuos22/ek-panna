@@ -668,8 +668,11 @@ Open: frame rate, Lighthouse and axe were not run again. While a page turns, the
 
 Deployed 26 Dec 2026, version 289b4aeb-0873-4fb2-894c-26865d342749. Checked live in headless Chrome in the same six window sizes: the answer box is on the leaf of the cards in each. With the live fonts answers also scroll a little at 1440x760. Nothing was generated.
 
-## Gora in Bengali and Pride and Prejudice in English: text ready to read (26 Dec 2026, approved: at most Rs 60 each)
-- Both wait for approval at `/review`, no blockers. Gora: 9 scenes, 9,242 characters, voices at most Rs 18.49. Pride and Prejudice: 8 scenes, 9,975 characters, at most Rs 19.95.
+## Gora in Bengali and Pride and Prejudice in English: texts approved, voices waiting (26 Dec 2026, approved: at most Rs 60 each)
+- The user approved both texts on 26 Dec. All 17 pictures are made (free). The voices are paused at the daily limit and go on by themselves after 00:00 UTC on 27 Dec; then both stories go live.
+- Pictures to redo: Gora 9 (a third head between Gora and his mother), Gora 6 (a loose foot), Pride and Prejudice 5 (the letter held by a loose hand) and 2 (cups in the air). There is no button for this: it takes a change of the picture description in the database and a restart.
+  Smaller slips left: modern things in old rooms (light switches, a radiator, power lines), Gora not taller or fairer than the others.
+- Both had no blockers at `/review`. Gora: 9 scenes, 9,242 characters, voices at most Rs 18.49. Pride and Prejudice: 8 scenes, 9,975 characters, at most Rs 19.95.
 - The daily limit was Rs 120 for about half an hour, with the user's approval, so both could be written the same day. It is Rs 100 again (live version 01c1fdb8-2766-4d70-8822-ccbd1a20b26d).
   The test of the daily limit had Rs 100 written into it; it now follows the setting.
 - **Claude rewrote every scene, teaser and picture description of both by hand.** The model's texts copied passages, read its own notes aloud ("Since the last scene"), mixed up speakers,
