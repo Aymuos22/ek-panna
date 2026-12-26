@@ -736,3 +736,9 @@ Deployed 26 Dec 2026, version 84c70520-cbe4-4f1a-b175-7116ee350ef1 (before it: a
 - Pressing the lit lamp: the day draws back into the flame, the same person lowers a brass snuffer over it, smoke rises, and the night page shows (2 s). The colours change at once and the scene lies over them, so a tap, a key or a second press only takes the scene away. With reduced motion there is no scene.
 Verified: 428 tests, types. In headless Chrome at 1440x900 and 360x740: mouse, keyboard, skipping, second press, double click, a link pressed meanwhile, reduced motion; lighting checked again, also by touch. No page errors.
 Deployed 26 Dec 2026, version 61326419-4424-470a-850e-2b3800a4363c (before it: 84c70520-cbe4-4f1a-b175-7116ee350ef1).
+
+## A clearer bot check (26 Dec 2026, reported by the owner, not deployed yet)
+- The owner got "We couldn't check that you're a person" on the site. The keys work; the message was reproduced on the live chat by leaving Cloudflare's box alone. That box was small, unexplained and half over the Send button, and the app gave up at the first error and always blamed a content blocker.
+- Now (`send.ts`): the box stands in the middle of a dimmed page with a line that explains it, for up to 3 minutes; Escape or a tap beside it closes it. Cloudflare may retry twice before the app gives up. The content blocker is named only when the script or its frame can't load.
+Verified: 428 tests, types. With Cloudflare's test keys in headless Chrome: passing, failing, ticking the box at 1440x900 and 360x740, closing it both ways.
+Open: which of the causes the owner met isn't known.

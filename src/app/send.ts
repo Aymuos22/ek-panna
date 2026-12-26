@@ -28,6 +28,7 @@ export async function send<T = null>(method: "POST" | "PUT" | "DELETE", url: str
 type Turnstile = { render(at: HTMLElement, options: Record<string, unknown>): string; remove(id: string): void };
 declare global { interface Window { turnstile?: Turnstile } }
 const BLOCKED = { ok: false, code: "check_failed", message: "We couldn't check that you're a person. If you use a content blocker, allow challenges.cloudflare.com and try again." } as const;
+const UNFINISHED = { ok: false, code: "check_failed", message: "The check that you're a person didn't finish. Please try again, and tick the box if one appears." } as const;
 
 let script: Promise<Turnstile> | null = null;
 const loadTurnstile = () => (script ??= new Promise<Turnstile>((resolve, reject) => {
@@ -59,19 +60,36 @@ async function runCheck(quiet: boolean): Promise<Answer<unknown>> {
   box.className = "check-box";
   box.setAttribute("role", "group");
   box.setAttribute("aria-label", "Confirm you're a person");
+  const note = document.createElement("p");
+  note.textContent = "Please tick the box to show you're a person.";
+  note.setAttribute("role", "status");
+  const place = document.createElement("div");
+  box.append(place);
   document.body.append(box);
-  let widget: string | undefined, timer = 0;
+  let widget: string | undefined, timer = 0, errors = 0, blocked = false;
+  const over = new AbortController();
   const token = await new Promise<string | null>(resolve => {
     timer = window.setTimeout(() => resolve(null), 30_000);
-    widget = turnstile.render(box, {
+    widget = turnstile.render(place, {
       sitekey: turnstileKey, appearance: "interaction-only", callback: resolve,
-      "error-callback": () => { resolve(null); return true; }, "unsupported-callback": () => resolve(null), "timeout-callback": () => resolve(null),
-      // The visitor now has something to do, so stop the clock.
-      "before-interactive-callback": () => { clearTimeout(timer); if (quiet) resolve(null); },
+      // The check tries again by itself after a hiccup, and shows a fresh box when one was left alone. 200500: its frame can't load. 1 and 4: retrying can't help.
+      "error-callback": (code: unknown) => { blocked = String(code) === "200500"; if (++errors >= 3 || blocked || /^[14]/.test(String(code))) resolve(null); return true; },
+      "unsupported-callback": () => resolve(null),
+      // The visitor now has something to do, so give them time.
+      "before-interactive-callback": () => {
+        if (quiet) return resolve(null);
+        clearTimeout(timer);
+        timer = window.setTimeout(() => resolve(null), 180_000);
+        box.classList.add("check-asks");
+        box.prepend(note);
+        box.addEventListener("click", e => { if (e.target === box) resolve(null); }); // a tap beside it closes it
+        addEventListener("keydown", e => { if (e.key === "Escape") resolve(null); }, { signal: over.signal });
+      },
     });
   });
   clearTimeout(timer);
+  over.abort();
   if (widget) turnstile.remove(widget);
   box.remove();
-  return token ? once("POST", "/api/verify", { token }) : BLOCKED;
+  return token ? once("POST", "/api/verify", { token }) : blocked ? BLOCKED : UNFINISHED;
 }
