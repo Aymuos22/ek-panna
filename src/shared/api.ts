@@ -65,6 +65,23 @@ export type PlanOptions = { chapters: number; options: { days: number; state: Pl
 export type PlanDay = { chapters: { label: string; url: string }[]; minutes: number | null; question: string | null };
 export type PlanAnswer = { state: "ready"; plan: { days: PlanDay[] } } | { state: "making" } | { state: "failed"; canStart: boolean };
 
+/** ending: an imagined one, always shown as such. */
+export type ChatKind = "say" | "ending";
+/** guess: nothing in the author's own writings settles it. leftOut: how many sentences were held back because they couldn't be shown to be true. */
+export type ChatMessage = { id: number; who: "reader" | "author"; kind: ChatKind; language: string; text: string; guess: boolean; leftOut: number };
+export type ChatSummary = { id: string; language: string; at: string; first: string };
+/** left: what this person may still do today. questions: from the book's own flashcards, by language. */
+export type ChatOffer = { book: Book; languages: string[]; sample: boolean; left: { messages: number; voices: number }; questions: Record<string, string[]>; chats: ChatSummary[] };
+export type Chat = { id: string; bookId: string; language: string; messages: ChatMessage[] };
+/** One line of an answer while it is being written. removed: the whole answer was taken back. */
+export type ChatLine = { kind: ChatKind } | { text: string } | { leftOut: number } | { removed: true } | { done: { reader: ChatMessage; author: ChatMessage }; left: ChatOffer["left"] } | { failed: string };
+export type ChatVoice = { audio: string; durationMs: number };
+
+/** A line about how an author speaks or thinks. quote is copied from passage. */
+export type ProfileItem = { kind: "voice" | "theme" | "value" | "view"; text: string; quote: string; place: string; url: string };
+export type Profile = { authorId: string; author: string; state: ReviewState; version: number; items: ProfileItem[] };
+export type ProfileList = { profiles: Pick<Profile, "authorId" | "author" | "state">[] };
+
 /** The longest a conversation can be. */
 export type TalkOffer = { minutes: number };
 /** line: a single-use address, or null for a sample conversation. */

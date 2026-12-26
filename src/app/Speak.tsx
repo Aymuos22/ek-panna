@@ -7,7 +7,7 @@ const TYPES = ["audio/webm;codecs=opus", "audio/mp4", "audio/ogg;codecs=opus"];
 const quiet = "link";
 
 /** Speaking instead of typing. The text goes to onText, for the person to check before they send it. */
-export function Speak({ url, onText }: { url: string; onText: (text: string) => boolean }) {
+export function Speak({ url, onText, brief = false }: { url: string; onText: (text: string) => boolean; /** The small print only while it matters. */ brief?: boolean }) {
   const [state, setState] = useState<"idle" | "asking" | "recording" | "writing">("idle");
   const [left, setLeft] = useState(SPOKEN_SECONDS);
   const [note, setNote] = useState("");
@@ -68,7 +68,7 @@ export function Speak({ url, onText }: { url: string; onText: (text: string) => 
           {state === "writing" ? "Writing it down…" : state === "asking" ? "Waiting for the microphone…" : "Speak instead"}
         </button>
       )}
-      <p className="font-sans text-sm text-muted">Up to {SPOKEN_SECONDS} seconds, in any of our languages. Sarvam's AI writes it down. We don't keep the recording.</p>
+      {(!brief || state !== "idle") && <p className="font-sans text-sm text-muted">Up to {SPOKEN_SECONDS} seconds, in any of our languages. Sarvam's AI writes it down. We don't keep the recording.</p>}
       <p role="status" className={note ? "mt-1 text-base" : "sr-only"}>{note}</p>
     </div>
   );

@@ -1,5 +1,5 @@
 /** How far into the book each screen lies. The wide sheets for the people who run the app have no page turn. */
-const DEPTH = new Map([["", 0], ["book", 1], ["request", 1], ["requests", 1], ["account", 1], ["listen", 2], ["trailer", 2]]);
+const DEPTH = new Map([["", 0], ["book", 1], ["request", 1], ["requests", 1], ["account", 1], ["listen", 2], ["trailer", 2], ["chat", 4]]);
 /** What follows a story, or its teaser, is the next spread of the same screen. */
 export const AFTERWORD = "#afterword";
 const screenOf = (path: string) => path.split(/[/#]/)[1] ?? "";

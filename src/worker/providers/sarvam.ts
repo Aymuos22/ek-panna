@@ -1,7 +1,7 @@
 import { Fatal, NotCharged, Paused } from "../pipeline/errors.ts";
 import { DUB_VOICES } from "../voices.ts";
 import { mp3DurationMs } from "./mp3.ts";
-import type { Llm, LlmRequest, Media, Providers } from "./types.ts";
+import type { ChatPiece, Llm, LlmRequest, Media, Providers } from "./types.ts";
 
 const API = "https://api.sarvam.ai";
 type Fetch = (url: string, init: RequestInit) => Promise<Response>;
@@ -11,7 +11,7 @@ type Fetch = (url: string, init: RequestInit) => Promise<Response>;
  * that wants to think while held to JSON answers with blank templates.
  */
 const EFFORT = "none";
-const TEMPERATURE: Record<LlmRequest["task"], number> = { extract: 0.2, bible: 0.3, plan: 0.5, scene: 0.5, teaser: 0.6, cards: 0.6, cardcheck: 0.2, compare: 0.2 };
+const TEMPERATURE: Record<LlmRequest["task"], number> = { extract: 0.2, bible: 0.3, plan: 0.5, scene: 0.5, teaser: 0.6, cards: 0.6, cardcheck: 0.2, compare: 0.2, "chat profile": 0.2, "chat summary": 0.2 };
 
 /**
  * Seen in the first live trial: inside JSON the model can write blank lines until maxTokens, all of it billed.
@@ -21,6 +21,29 @@ const oneLine = (schema: object) =>
   `Answer with one JSON object on a single line, with no line breaks or spaces between its parts. Its keys, in this order: ${Object.keys((schema as { properties?: object }).properties ?? {}).join(", ")}.`;
 const BLANK_LINES = ["\n\n", "\n \n", "\n  \n"];
 const isJson = (text: string) => { try { JSON.parse(text); return true; } catch { return false; } };
+
+/** Reads server-sent events. An event can be cut anywhere, also in the middle of a letter. */
+export async function* chatPieces(body: ReadableStream<Uint8Array>): AsyncGenerator<ChatPiece> {
+  const reader = body.getReader(), decoder = new TextDecoder();
+  let rest = "";
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      const lines = (rest + (done ? `${decoder.decode()}\n` : decoder.decode(value, { stream: true }))).split("\n");
+      rest = lines.pop()!;
+      for (const line of lines) {
+        const data = line.startsWith("data:") ? line.slice(5).trim() : "";
+        if (!data || data === "[DONE]") continue;
+        const { choices, usage, error } = JSON.parse(data) as { choices?: { delta?: { content?: string | null } }[]; usage?: { prompt_tokens: number; completion_tokens: number } | null; error?: { message?: string } };
+        if (error) throw new Error(`Sarvam broke off: ${error.message?.slice(0, 200) ?? ""}`);
+        const text = choices?.[0]?.delta?.content;
+        if (text) yield { text };
+        if (usage) yield { inputTokens: usage.prompt_tokens, outputTokens: usage.completion_tokens };
+      }
+      if (done) return;
+    }
+  } finally { reader.releaseLock(); }
+}
 
 type Problem = { code?: string; message?: string };
 /** Parts of a scanned page that aren't the story, and pictures, which come back as a description. */
@@ -52,7 +75,7 @@ export function sarvam(key: string, fetcher: Fetch = (u, i) => fetch(u, i)): Omi
       const r = await post("/v2/chat/completions", {
         model, reasoning_effort: EFFORT, temperature: TEMPERATURE[task], max_tokens: maxTokens,
         messages: [{ role: "system", content: jsonSchema ? `${system} ${oneLine(jsonSchema)}` : system }, { role: "user", content: prompt }],
-        ...(jsonSchema && { stop: BLANK_LINES, response_format: { type: "json_schema", json_schema: { name: task, strict: true, schema: jsonSchema } } }),
+        ...(jsonSchema && { stop: BLANK_LINES, response_format: { type: "json_schema", json_schema: { name: task.replace(" ", "_"), strict: true, schema: jsonSchema } } }),
       });
       const j = await r.json<{ choices: { finish_reason: string; message: { content: string | null } }[]; usage: { prompt_tokens: number; completion_tokens: number } }>();
       const { finish_reason, message } = j.choices[0]!;
@@ -94,6 +117,23 @@ export function sarvam(key: string, fetcher: Fetch = (u, i) => fetch(u, i)): Omi
         form.append("file", file(audio), "spoken");
         const { text, degraded, usage } = await (await send("/v2/dictate", { method: "POST", body: form }, 45_000)).json<{ text: string; degraded: string | null; usage: { audio_duration_s: number } }>();
         return { text, seconds: degraded ? 0 : usage.audio_duration_s }; // without the finishing step the plain transcript is free
+      },
+    },
+    embedder: {
+      async embed(texts, as) {
+        // These beginnings are part of how the model was trained; without them it finds less.
+        const input = texts.map(t => (as === "passage" ? `title: none | text: ${t}` : `task: search result | query: ${t}`));
+        const { data, usage } = await (await post("/v2/embeddings", { model: "embeddinggemma-2", input, encoding_format: "base64" })).json<{ data: { index: number; embedding: string }[]; usage: { prompt_tokens: number } }>();
+        const vectors = data.toSorted((a, b) => a.index - b.index).map(d => new Float32Array(Uint8Array.from(atob(d.embedding), c => c.charCodeAt(0)).buffer));
+        if (vectors.length !== texts.length || vectors.some(v => v.length !== 768)) throw new Error("Sarvam sent vectors that don't fit the texts");
+        return { vectors, inputTokens: usage.prompt_tokens };
+      },
+    },
+    chatter: {
+      async reply({ system, messages, maxTokens }) {
+        const r = await post("/v2/chat/completions", { model: "sarvam-105b", reasoning_effort: EFFORT, temperature: 0.5, max_tokens: maxTokens, stream: true, messages: [{ role: "system", content: system }, ...messages] });
+        if (!r.body) throw new Error("Sarvam sent no answer");
+        return chatPieces(r.body);
       },
     },
     decider: {

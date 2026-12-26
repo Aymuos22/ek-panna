@@ -98,3 +98,19 @@ Check for step 1: tests for each part and its failure, the sample version runs a
 Check for step 2: every chapter is in a plan once and in order whatever the agent answers, questions pass their checks, links come only from the stored source, no live call without a known price, the screen works on a phone with its loading, failed and offline states, nothing spent.
 Check for step 3: a preset voice and never a clone, priced before it starts, never paid twice, public only when a person publishes it, plays on a phone.
 Check for step 4: daily limits hold for one person and for everyone, priced before it starts, recordings and spoken words not stored by us, no key in the browser, the agent offered only for books it has read, the screens work on a phone with a blocked microphone, a dropped call and no connection, nothing spent.
+
+## Phase 10: Talk to the author (added 26 Dec 2026)
+- From the book page or the end screen, chat with an AI portrayal of the author
+  about the story, fan theories and imagined endings, in the reader's language.
+- One profile per author, drafted from stored public-domain writings, every line
+  with its source, approved by a person at /review.
+- Every answer is based on passages looked up for it. Invented quotations are
+  held back in code; claims about letters or events are checked before saving.
+- Always "AI portrayal, not the author's real words". Endings are marked
+  "Imagined ending". Nothing hateful, no present-day politics or living people.
+- Streaming, starter questions, replies read aloud on tap, optional dictation.
+- Short history with running notes, capped replies, daily limits, own total
+  limit of Rs 150. People can delete their conversations.
+Checks: answers name passages; it refuses to make up a quote; it stays in
+character in 3 languages; the limits hold for messages sent at once; deleting
+removes text and sound; mock mode spends nothing.

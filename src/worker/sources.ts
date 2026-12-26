@@ -41,3 +41,15 @@ export function cleanWikisource(html: string): { text: string; quality: number |
   const pages = [...html.matchAll(/<[^>]*data-page-quality="([1-4])"[^>]*>/g)].map(([tag, grade]) => ({ grade: Number(grade), name: /data-page-name="([^"]+)"/.exec(tag!)?.[1] }));
   return { text, quality: pages.length ? Math.min(...pages.map(p => p.grade)) : null, scans: [...new Set(pages.flatMap(p => (p.name ? [decode(p.name)] : [])))] };
 }
+
+/** What an author wrote besides the novels: essays and letters, chosen by hand. published: the first year in print, for the rights check. */
+export type Work = { title: string; kind: "essays" | "letters"; published: number; host: string; /** The part of each address that all sections share. */ root: string; sections: string[] };
+export const AUTHOR_WORKS: Record<string, Work> = {
+  premchand: { title: "कुछ विचार", kind: "essays", published: 1939, host: "hi.wikisource.org", root: "कुछ विचार/",
+    sections: ["साहित्य का उद्देश्य", "उपन्यास", "उपन्यास का विषय", "कहानी-कला (१)", "कहानी-कला (२)", "कहानी-कला (३)", "जीवन में साहित्य का स्थान", "एक भाषण"] },
+  tagore: { title: "ছিন্নপত্র", kind: "letters", published: 1912, host: "bn.wikisource.org", root: "ছিন্নপত্র (১৯১২)/", sections: count(40).map(n => digits(n, "০")) },
+  "sarat-chandra": { title: "নারীর মূল্য", kind: "essays", published: 1923, host: "bn.wikisource.org", root: "", sections: ["নারীর মূল্য"] },
+  "bankim-chandra": { title: "বিবিধ প্রবন্ধ", kind: "essays", published: 1887, host: "bn.wikisource.org", root: "বিবিধ প্রবন্ধ (বঙ্কিমচন্দ্র চট্টোপাধ্যায়, ১৯৩৯)/",
+    sections: ["বঙ্গদর্শনের পত্র-সূচনা", "ধর্ম্ম এবং সাহিত্য", "বাঙ্গালা ভাষা", "চিত্তশুদ্ধি", "বঙ্গদেশের কৃষক"] },
+  "jane-austen": { title: "Letters of Jane Austen", kind: "letters", published: 1884, host: "en.wikisource.org", root: "The Novels and Letters of Jane Austen/Volume 11/Letters of Jane Austen, Part 1/", sections: count(30).map(n => `Letter ${n}`) },
+};

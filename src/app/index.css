@@ -525,3 +525,6 @@
 @media (width >= 64rem) { .card-lines { min-height: 1lh } } /* it fills the card anyway */
 .on-lines { border-width: 0 0 1px; border-radius: 0; padding: 0; line-height: 2rem; min-height: 4rem; background: linear-gradient(transparent calc(2rem - 1px), color-mix(in srgb, var(--color-gold), transparent 45%) 0) 0 0 / 100% 2rem local }
 @media (prefers-reduced-motion: reduce) { .card, .slab { transition: none; animation: none !important } }
+
+/* Talk to the author: the portrait is small on a phone, where the words need the room. */
+@media (width >= 64rem) { .chat-portrait { width: clamp(6rem, 20dvh, 11rem) } }

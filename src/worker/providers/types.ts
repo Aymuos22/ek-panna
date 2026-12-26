@@ -1,6 +1,6 @@
 export type Media = { data: Uint8Array; contentType: string };
 export type LlmRequest = {
-  task: "extract" | "bible" | "plan" | "scene" | "teaser" | "cards" | "cardcheck" | "compare";
+  task: "extract" | "bible" | "plan" | "scene" | "teaser" | "cards" | "cardcheck" | "compare" | "chat profile" | "chat summary";
   system: string; prompt: string; /** Without one, the answer is plain text. */ jsonSchema?: object; maxTokens: number;
   /** Part of the cache key only. A new number asks afresh. */
   variant?: number;
@@ -50,12 +50,21 @@ export interface Planner {
 export interface Dictation { write(audio: Media): Promise<{ text: string; seconds: number }> }
 /** Opens a call with the voice agent. null: a sample call, which the app acts out by itself. */
 export interface Talker { open(): Promise<{ url: string; reference: string } | null> }
+/** Turns texts into directions, so that texts with a like meaning point the same way, whatever their language. Every one has length 1. */
+export interface Embedder { embed(texts: string[], as: "passage" | "question"): Promise<{ vectors: Float32Array[]; inputTokens: number }> }
+export type ChatRequest = { system: string; messages: { role: "user" | "assistant"; content: string }[]; maxTokens: number };
+/** Pieces of an answer as they are written, and at the end what is paid for. */
+export type ChatPiece = { text: string } | { inputTokens: number; outputTokens: number };
+/** The promise fails if the answer never begins. */
+export interface Chatter { reply(request: ChatRequest): Promise<AsyncIterable<ChatPiece>> }
 /** A book's own text, already cleaned and checked. Free to read. */
 export interface TextSource {
   pages(bookId: string): Promise<{ id: string; chars: number }[]>;
   /** Throws Unproofread, with the scanned pages, if nobody has checked the typed text yet. */
   text(bookId: string, pageId: string): Promise<string>;
+  /** One stored file of an author's essays or letters, counting from 1. See catalog/author-works.json. */
+  work(authorId: string, file: number): Promise<string>;
   /** The picture of one scanned page. */
   scan(url: string): Promise<Media>;
 }
-export type Providers = { llm: Llm; /** Another company's model, for a second opinion. */ second: Llm; listener: Listener; decider: Decider; reader: PageReader; planner: Planner; dubber: Dubber; dictation: Dictation; talker: Talker; translator: Translator; tts: Tts; images: ImageGenerator; source: TextSource };
+export type Providers = { llm: Llm; /** Another company's model, for a second opinion. */ second: Llm; listener: Listener; decider: Decider; reader: PageReader; planner: Planner; dubber: Dubber; dictation: Dictation; embedder: Embedder; chatter: Chatter; talker: Talker; translator: Translator; tts: Tts; images: ImageGenerator; source: TextSource };

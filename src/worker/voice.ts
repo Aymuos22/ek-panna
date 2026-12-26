@@ -9,24 +9,18 @@ import { parseAgent } from "./providers/talker.ts";
 import type { Media } from "./providers/types.ts";
 import { R2FileStore } from "./storage.ts";
 import { isSample, readManifest, storyId } from "./stories.ts";
+import { claimUse, freeUse } from "./uses.ts";
 
 type Kind = "dictate" | "talk";
 export type Refusal = { refused: "limit" | "not_available" | "unclear"; message: string };
 
-/** Counts a use in one atomic statement, so nobody passes a limit by asking twice at once. */
 async function claim(db: D1Database, user: string, kind: Kind): Promise<string | Refusal> {
   const [mine, all] = kind === "talk" ? [LIMITS.talksPerPerson, LIMITS.talksPerDay] : [LIMITS.dictationsPerPerson, LIMITS.dictationsPerDay];
-  const id = crypto.randomUUID(), today = "FROM voice_uses WHERE kind = ?3 AND created_at >= date('now')";
-  const [, made, count] = await db.batch<{ id?: string; n?: number }>([
-    db.prepare("DELETE FROM voice_uses WHERE created_at < date('now','-1 day')"),
-    db.prepare(`INSERT INTO voice_uses (id, user_id, kind) SELECT ?1, ?2, ?3 WHERE (SELECT count(*) ${today} AND user_id = ?2) < ?4 AND (SELECT count(*) ${today}) < ?5 RETURNING id`).bind(id, user, kind, mine, all),
-    db.prepare("SELECT count(*) AS n FROM voice_uses WHERE kind = ? AND user_id = ? AND created_at >= date('now')").bind(kind, user),
-  ]);
-  if (made!.results.length) return id;
-  const own = count!.results[0]!.n! >= mine;
+  const use = await claimUse(db, "voice_uses", kind, user, { mine, all });
+  if ("id" in use) return use.id;
   return { refused: "limit", message: kind === "talk"
-    ? own ? "You've had all your conversations for today. Please come back tomorrow." : "All of today's conversations are taken. Please come back tomorrow."
-    : own ? "You've used speaking a lot today. Please type instead." : "Speaking isn't available for the rest of today. Please type instead." };
+    ? use.own ? "You've had all your conversations for today. Please come back tomorrow." : "All of today's conversations are taken. Please come back tomorrow."
+    : use.own ? "You've used speaking a lot today. Please type instead." : "Speaking isn't available for the rest of today. Please type instead." };
 }
 
 /** Not part of any story's budget. The daily and total limits hold. */
@@ -38,7 +32,7 @@ async function using<T>(env: Env, user: string, kind: Kind, work: (id: string) =
   if (typeof id !== "string") return id;
   try { return await work(id); } catch (e) {
     console.warn(JSON.stringify({ voice: kind, error: (e as Error).message }));
-    if (e instanceof NotCharged || e instanceof Paused) await env.DB.prepare("DELETE FROM voice_uses WHERE id = ?").bind(id).run();
+    if (e instanceof NotCharged || e instanceof Paused) await freeUse(env.DB, "voice_uses", id);
     if (e instanceof Paused) return { refused: "limit", message: kind === "talk" ? "Conversations aren't available for the rest of today." : "Speaking isn't available for the rest of today. Please type instead." };
     if (e instanceof Fatal) return { refused: "unclear", message: "We couldn't read that recording. Please try again, or type instead." };
     return { refused: "not_available", message: kind === "talk" ? "The line is busy. Please try again in a minute." : "We couldn't write that down. Please try again, or type instead." };
@@ -46,8 +40,8 @@ async function using<T>(env: Env, user: string, kind: Kind, work: (id: string) =
 }
 
 /** Speech to tidy text, for the person to check. Neither the recording nor the text is kept here. */
-export const dictate = (env: Env, user: string, audio: Media) =>
-  using(env, user, "dictate", async () => ({ text: (await studioOf(env).dictate(audio)).trim() }));
+export const dictate = (env: Env, user: string, audio: Media, operation?: "chat dictate") =>
+  using(env, user, "dictate", async () => ({ text: (await studioOf(env).dictate(audio, operation)).trim() }));
 
 /** Live calls need an agent that has read this book, and a working bot check. */
 export function talkOffer(env: Env, book: Book): TalkOffer | null {

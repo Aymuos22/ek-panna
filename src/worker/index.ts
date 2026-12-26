@@ -5,6 +5,8 @@ import { findLanguage } from "../shared/languages.ts";
 import type { AccountState, ApiError, Book, BookDetails, Config, Health } from "../shared/api.ts";
 import { SAMPLE_PERSON, SESSION_DAYS, askGoogle, deleteAccount, googleAddress, randomToken, readAccount, signIn, signInWith, signOut, whoIs } from "./accounts.ts";
 import { findBook, listBooks } from "./books.ts";
+import { answer as answerChat, chatOffer, deleteChat, deleteChats, ownChat, parseSay, readChat, readVoice, speakMessage, startChat } from "./chat.ts";
+import { changeProfile, corpusState, finishIndex, indexPart, listProfiles, readProfile, writeProfile } from "./chat-setup.ts";
 import { isTarget, parseFeedback, readFeedback, report, saveClick, saveFeedback } from "./feedback.ts";
 import { createProviders } from "./providers/index.ts";
 import { Fatal, NotCharged, Paused } from "./pipeline/errors.ts";
@@ -182,6 +184,68 @@ app.post("/stories/:book/:language/talk", small, async c => {
   const r = await openTalk(c.env, user);
   return "refused" in r ? refuse(c, r) : c.json(r, 200, fresh);
 });
+// Talk to the author. A chat belongs to whoever began it; for anyone else it doesn't exist.
+const noChat = (c: Context) => c.json(error("not_found", "We don't have that conversation."), 404, fresh);
+const usable = async (c: Ctx, id: string) => { const found = await findBook(c.env.DB, id); return found && "book" in found ? found.book : null; };
+app.get("/books/:book/chat", async c => {
+  const book = await usable(c, c.req.param("book")), offer = book && await chatOffer(c.env, book, await reader(c), await mayPreview(c));
+  return offer ? c.json(offer, 200, fresh) : c.json(error("not_found", "You can't talk to this author yet."), 404, fresh);
+});
+app.post("/books/:book/chat", small, async c => {
+  const { language } = ((await readJson(c)) ?? {}) as { language?: unknown }, book = await usable(c, c.req.param("book"));
+  if (typeof language !== "string") return c.json(error("bad_request", "Choose a language."), 400);
+  const user = await person(c);
+  if (!user) return checkNeeded(c);
+  const r = book && await startChat(c.env, book, user, language, await mayPreview(c));
+  return !r ? noChat(c) : "refused" in r ? refuse(c, r) : c.json(r, 201, fresh);
+});
+app.post("/chats/dictate", recording, async c => {
+  const contentType = (c.req.header("content-type") ?? "").split(";")[0]!.trim();
+  if (!SPOKEN.has(contentType)) return c.json(error("bad_request", "Send a recording."), 400);
+  const user = await person(c);
+  if (!user) return checkNeeded(c);
+  const data = new Uint8Array(await c.req.arrayBuffer());
+  if (!data.length) return c.json(error("bad_request", "The recording is empty."), 400);
+  const r = await dictate(c.env, user, { data, contentType }, "chat dictate");
+  return "refused" in r ? refuse(c, r) : c.json(r, 200, fresh);
+});
+app.get("/chats/:id", async c => { const user = await reader(c), chat = user && await readChat(c.env, user, c.req.param("id")); return chat ? c.json(chat, 200, fresh) : noChat(c); });
+app.delete("/chats", small, async c => {
+  const user = await reader(c);
+  if ((await readJson(c)) === undefined) return c.json(error("bad_request", "Send JSON."), 400);
+  if (user) await deleteChats(c.env, user);
+  return c.body(null, 204);
+});
+app.delete("/chats/:id", small, async c => {
+  const user = await reader(c);
+  if ((await readJson(c)) === undefined) return c.json(error("bad_request", "Send JSON."), 400);
+  if (user) await deleteChat(c.env, user, c.req.param("id"));
+  return c.body(null, 204);
+});
+/** Lets work go on after the answer has been sent. Tests have no such thing. */
+const later = (c: Context) => (work: Promise<unknown>) => { try { c.executionCtx.waitUntil(work); } catch { /* it goes on by itself */ } };
+app.post("/chats/:id/messages", small, async c => {
+  const say = parseSay(c.env, await readJson(c));
+  if (!say) return c.json(error("bad_request", "Write a message of up to 500 characters."), 400);
+  const user = await person(c);
+  if (!user) return checkNeeded(c);
+  const chat = await ownChat(c.env.DB, user, c.req.param("id")), book = chat && await usable(c, chat.bookId);
+  const r = chat && book && await answerChat(c.env, user, chat, book, say, await mayPreview(c), later(c));
+  if (!r) return noChat(c);
+  return "refused" in r ? refuse(c, r) : new Response(r, { headers: { ...fresh, "content-type": "application/x-ndjson; charset=utf-8", "x-content-type-options": "nosniff" } });
+});
+const VOICE = "/chats/:id/messages/:message{[0-9]{1,15}}/voice";
+app.post(VOICE, small, async c => {
+  if ((await readJson(c)) === undefined) return c.json(error("bad_request", "Send JSON."), 400);
+  const user = await person(c);
+  if (!user) return checkNeeded(c);
+  const r = await speakMessage(c.env, user, c.req.param("id"), Number(c.req.param("message")));
+  return !r ? noChat(c) : "refused" in r ? refuse(c, r) : c.json(r, 200, fresh);
+});
+app.get(VOICE, async c => {
+  const user = await reader(c), file = user && await readVoice(c.env, user, c.req.param("id"), Number(c.req.param("message")));
+  return file ? new Response(file.body, { headers: { "content-type": file.contentType, "cache-control": "private, no-store", "x-content-type-options": "nosniff" } }) : noChat(c);
+});
 const noPlan = (c: Context) => c.json(error("not_found", "We don't have that reading plan."), 404);
 app.get("/stories/:book/:language/plans", async c => {
   const { book, language } = c.req.param(), found = await playable(c, book, language);
@@ -300,6 +364,7 @@ app.post("/account/delete", small, async c => {
   const me = await who(c);
   if ((await readJson(c)) === undefined) return c.json(error("bad_request", "Send JSON."), 400);
   if (!me?.signedIn) return c.json(error("signed_out", "Please sign in again first."), 401);
+  await deleteChats(c.env, me.id); // the recordings are not in the database
   await deleteAccount(c.env.DB, me.id);
   deleteCookie(c, SESSION, cookie(c, "/api"));
   return c.body(null, 204);
@@ -326,6 +391,11 @@ app.use("/admin/*", async (c, next) => {
   if (!allowed) return c.notFound();
   await next();
 });
+/** An admin can talk to an author whose profile still waits for approval. */
+async function mayPreview(c: Ctx): Promise<boolean> {
+  const me = await who(c);
+  return !!me?.signedIn && (await readAccount(c.env, me.id))?.admin === true;
+}
 /** Changes must be JSON, which another website cannot send with the cookie. */
 export async function isAdmin(c: Ctx): Promise<boolean> {
   if (c.req.method !== "GET" && !c.req.header("content-type")?.startsWith("application/json")) return false;
@@ -412,6 +482,28 @@ app.put("/admin/reviews/:id", page, c => reviewing(c, (id, b) => changeDraft(c.e
 app.post("/admin/reviews/:id/rewrite", page, c => reviewing(c, (id, b) => rewrite(c.env, id, b)));
 app.post("/admin/reviews/:id/compare", page, c => reviewing(c, (id, b) => compare(c.env, id, b)));
 app.post("/admin/reviews/:id/approve", page, c => reviewing(c, (id, b) => approve(c.env, id, b.version)));
+// What an author's answers rest on, and how the author speaks. Nothing is spent without confirm.
+const setUp = async (c: Context<{ Bindings: Env }>, work: () => Promise<object>) => {
+  try { return c.json({ providerMode: c.env.PROVIDER_MODE ?? "mock", ...(await work()) }, 200, fresh); } catch (e) {
+    if (e instanceof Fatal || e instanceof Paused) return c.json(error("cannot_generate", e.message), 422);
+    if (e instanceof NotCharged) return c.json(error("busy", e.message), 503);
+    throw e;
+  }
+};
+const CORPUS = "/admin/chat/:corpus{(?:book|author):[a-z0-9-]+}";
+app.get(CORPUS, c => setUp(c, () => corpusState(c.env, c.req.param("corpus"))));
+app.post(`${CORPUS}/finish`, c => setUp(c, () => finishIndex(c.env, c.req.param("corpus"))));
+app.post(`${CORPUS}/:part{[0-9]{1,3}}`, c => setUp(c, () => {
+  if (c.req.query("confirm") !== "yes") throw new Fatal("Add confirm=yes to spend this");
+  return indexPart(c.env, c.req.param("corpus"), Number(c.req.param("part")));
+}));
+app.get("/admin/profiles", async c => c.json(await listProfiles(c.env.DB), 200, fresh));
+app.get("/admin/profiles/:id", async c => { const p = await readProfile(c.env.DB, c.req.param("id")); return p ? c.json(p, 200, fresh) : c.json(error("not_found", "There is no profile of that author."), 404, fresh); });
+app.post("/admin/profiles/:id/write", c => setUp(c, () => {
+  if (c.req.query("confirm") !== "yes") throw new Fatal("Add confirm=yes to spend this");
+  return writeProfile(c.env, c.req.param("id"), Number(c.req.query("again")) || 0);
+}));
+app.put("/admin/profiles/:id", page, c => reviewing(c, (id, b) => changeProfile(c.env.DB, id, b)));
 app.get("/admin/stories/:id", async c => {
   const p = await runDetails(c.env, c.req.param("id"));
   return p ? c.json(p) : c.json(error("not_found", "No such story."), 404);

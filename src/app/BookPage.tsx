@@ -8,6 +8,7 @@ import { LanguageChoice } from "./LanguagePicker.tsx";
 import { useReaderNav } from "./notifications.tsx";
 import { lastOpened } from "./pages.ts";
 import { PORTRAITS } from "./portraits.ts";
+import { TalkToAuthor } from "./TalkToAuthor.tsx";
 import { Trailers } from "./TrailerPage.tsx";
 import { isCovered } from "./turn.ts";
 import { Link, LoadError, Note, among, bookUrl, useApi, useTitle } from "./ui.tsx";
@@ -82,6 +83,7 @@ function TitlePage({ book, details, onPick }: { book: BookInfo; details: BookDet
       {/* How much room the languages need isn't known before they are here, so nothing is put below them until then. */}
       {!details && <div className="mt-8"><Ruled lines={5} label="Loading the languages" /></div>}
       {lower && <><LanguageChoice details={lower} onPick={onPick} /><Trailers book={book.id} languages={lower.trailers} />
+      <TalkToAuthor book={book} className="mt-10" spoils />
       <section aria-labelledby="edition" className="mt-10 border-t border-gold pt-6">
         <h2 id="edition" className="text-lg font-semibold">About the original</h2>
         <dl className="mt-4 grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-2 font-sans text-base wrap-anywhere">

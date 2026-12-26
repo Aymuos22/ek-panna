@@ -49,6 +49,11 @@ export function textSource(db: D1Database, assets: { fetch(url: string): Promise
       if (quality === null || quality < 3) throw new Unproofread(`${page} has not been proofread`, scans.length ? await pictures(source.host, scans) : []);
       return text;
     },
+    async work(authorId, file) {
+      const r = await assets.fetch(`https://assets.local/texts/authors/${authorId}/${file}.txt`);
+      if (!r.ok || r.headers.get("content-type")?.includes("html")) throw new Fatal(`File ${file} of ${authorId} is not stored`);
+      return r.text();
+    },
     async scan(url) {
       const { protocol, hostname } = new URL(url);
       if (protocol !== "https:" || !hostname.endsWith(".wikimedia.org")) throw new Fatal("That scan isn't on Wikimedia");

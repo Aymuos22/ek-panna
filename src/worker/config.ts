@@ -1,3 +1,6 @@
+import { CHAT_LIMIT } from "../shared/starters.ts";
+
+
 export const LIMITS = {
   imagesPerStory: 30,
   neuronsPerDay: 10_000, // Workers AI free allocation, resets at 00:00 UTC
@@ -24,6 +27,19 @@ export const LIMITS = {
   compareChars: 14_000, // of the book, shown to the models that compare a scene with it
   scansPerRead: 10, // files in one Document AI job
   trailerMs: 30_000,
+  chatChars: CHAT_LIMIT, // in one message to the author
+  chatReplyChars: 900, // the answer stops at the end of a sentence
+  chatReplyTokens: 700,
+  chatPassageChars: 900,
+  chatFromBook: 8, // passages shown to the model for one answer
+  chatFromAuthor: 3,
+  chatMessagesPerPerson: 20, // a day
+  chatMessagesPerDay: 120, // whole app, at most about Rs 30
+  chatVoicesPerPerson: 3, // answers read aloud, a day
+  chatVoicesPerDay: 15, // whole app, at most Rs 27
+  chatInrTotal: 150, // everything ever spent on talking to authors, setting it up included. The other limits hold as well
+  chatsPerPerson: 50,
+  chatKeptDays: 90, // after the last message
   planDays: [3, 7, 14, 21, 30], // the reading plans on offer. A fixed list keeps the number of paid ones small
   planTries: 3, // for one plan
   plansPerDay: 20, // whole app
@@ -46,6 +62,7 @@ export const PRICES = {
   secondInput: 14 / 1e6, // DeepSeek on Token Factory, also introductory until the end of 2026
   secondOutput: 55 / 1e6,
   decideInput: 4 / 1e6, // Prism's answers are free
+  embedInput: 2 / 1e6, // EmbeddingGemma 2, read on 26 Dec 2026
   listenSecond: 0.49 / 60,
   scannedPage: 0.5,
   dictateSecond: 0.5 / 60, // silence too

@@ -10,6 +10,7 @@ import { send as sendToServer } from "./send.ts";
 import { ReadingPlan } from "./ReadingPlan.tsx";
 import { Speak } from "./Speak.tsx";
 import { Talk } from "./Talk.tsx";
+import { TalkToAuthor } from "./TalkToAuthor.tsx";
 import { isCovered } from "./turn.ts";
 import { Link, LoadError, useApi } from "./ui.tsx";
 
@@ -24,7 +25,7 @@ export function EndScreen({ manifest, book, heads, back }: { manifest: Manifest;
       <Page head={heads[0]} folio={manifest.cards.length > 0 ? "Flashcards" : undefined}>
         <div className="space-y-12 pt-2">
           {manifest.cards.length > 0 ? <Cards manifest={manifest} genre={book?.genre?.id ?? ""} /> : <p lang={htmlLang(manifest.language)} className="py-16 text-center text-2xl text-muted max-lg:hidden">{manifest.title}</p>}
-          {rest && book && <Talk book={book} manifest={manifest} />}
+          {rest && book && <TalkToAuthor book={book} language={manifest.language} instead={<Talk book={book} manifest={manifest} />} />}
           {rest && book && <BookLinks book={book} language={manifest.language} />}
         </div>
       </Page>

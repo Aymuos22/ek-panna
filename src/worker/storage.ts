@@ -5,6 +5,7 @@ export interface FileStore {
   put(key: string, data: Uint8Array | string | ReadableStream, contentType: string): Promise<void>;
   get(key: string): Promise<StoredFile | null>;
   exists(key: string): Promise<boolean>;
+  delete(keys: string[]): Promise<void>;
 }
 
 export class R2FileStore implements FileStore {
@@ -21,6 +22,9 @@ export class R2FileStore implements FileStore {
   async exists(key: string) {
     return (await this.bucket.head(key)) !== null;
   }
+  async delete(keys: string[]) {
+    for (let i = 0; i < keys.length; i += 1_000) await this.bucket.delete(keys.slice(i, i + 1_000));
+  }
 }
 
 export class MemoryFileStore implements FileStore {
@@ -35,5 +39,8 @@ export class MemoryFileStore implements FileStore {
   }
   async exists(key: string) {
     return this.files.has(key);
+  }
+  async delete(keys: string[]) {
+    for (const k of keys) this.files.delete(k);
   }
 }

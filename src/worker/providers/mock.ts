@@ -1,12 +1,14 @@
 import godaanHtml from "../fixtures/godaan-1.html?raw";
 import * as godaan from "../fixtures/godaan.ts";
 import { translateSample } from "../fixtures/godaan-translations.ts";
+import essay from "../fixtures/premchand-essay.txt?raw";
 import nirmalaHtml from "../fixtures/nirmala-1.html?raw";
 import * as nirmala from "../fixtures/nirmala.ts";
 import { NIRMALA } from "../fixtures/samples.ts";
 import { Fatal } from "../pipeline/errors.ts";
 import { cleanWikisource } from "../sources.ts";
 import { subtitles } from "../pipeline/text.ts";
+import { sampleJudge, sampleProfile, sampleReply, sampleVector } from "./mock-chat.ts";
 import { drawPlaceholder } from "./mock-image.ts";
 import type { LlmRequest, PlanRequest, Providers, Word } from "./types.ts";
 
@@ -31,6 +33,7 @@ function hum(text: string): { data: Uint8Array; durationMs: number } {
 const TEXTS: Record<string, string> = { godaan: godaanHtml, [NIRMALA]: nirmalaHtml };
 /** The hand-written text for a scene or teaser. A rewrite gets one more sentence, so that a change can be seen. */
 function tell({ task, prompt }: LlmRequest): string {
+  if (task === "chat summary") return "The reader talked about Hori and his cow.";
   const all = [godaan, nirmala].map(b => b.script);
   const text = task === "teaser" ? all.find(b => prompt.includes(b.scenes[0]!.narration))?.teaser[0]!.narration
     : all.flatMap(b => b.scenes).find(x => prompt.includes(`Scene title: ${x.title}`))?.narration;
@@ -47,6 +50,7 @@ function answer({ task, prompt }: LlmRequest): unknown {
     case "plan": return { title: story.script.title, moments: story.script.scenes.map(x => ({ eventId: x.eventIds[0], title: x.title, visual: x.visual })) };
     case "cards": return { cards: story.cards };
     case "cardcheck": return { problems: [] };
+    case "chat profile": return sampleProfile(prompt);
   }
 }
 
@@ -88,9 +92,10 @@ export function mockProviders(delayMs = 0): Providers {
       },
     },
     decider: {
-      async decide({ questions }) {
+      async decide({ state, questions }) {
         await wait();
-        return { yes: Object.fromEntries(Object.keys(questions).map(id => [id, 0.1])), inputTokens: Math.ceil(JSON.stringify(questions).length / 3) };
+        const about = state.message ? sampleJudge(state.message) : {};
+        return { yes: Object.fromEntries(Object.keys(questions).map(id => [id, about[id] ?? 0.1])), inputTokens: Math.ceil(JSON.stringify(questions).length / 3) };
       },
     },
     listener: { async listen({ audio, sample }) { await wait(); return wordsOf(sample.text, sample.fromMs, ((audio.data.length - 44) / RATE) * 1_000); } },
@@ -106,6 +111,8 @@ export function mockProviders(delayMs = 0): Providers {
         return { audio: { data, contentType: "audio/wav" }, srt: subtitles(text, durationMs).map((s, i) => `${i + 1}\n${stamp(s.startMs)} --> ${stamp(s.endMs)}\n${s.text}\n`).join("\n") };
       },
     },
+    embedder: { async embed(texts) { await wait(); return { vectors: texts.map(sampleVector), inputTokens: Math.ceil(texts.join("").length / 3) }; } },
+    chatter: { async reply(request) { await wait(); return sampleReply(request, wait); } },
     dictation: { async write() { await wait(); return { text: "Sample text. On the live site your own words appear here.", seconds: 5 }; } },
     talker: { async open() { await wait(); return null; } },
     planner: {
@@ -123,6 +130,7 @@ export function mockProviders(delayMs = 0): Providers {
     source: {
       async pages(bookId) { known(bookId); return [{ id: "1", chars: 16_000 }]; },
       async text(bookId) { known(bookId); return cleanWikisource(TEXTS[bookId]!).text; },
+      async work(authorId) { if (authorId !== "premchand") throw new Fatal(`No sample essay by "${authorId}"`); return essay; },
       async scan() { throw new Fatal("The sample books have no scans"); },
     },
   };

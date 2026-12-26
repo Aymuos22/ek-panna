@@ -36,7 +36,8 @@ npm run build
 | Saaras | `saaras:v4` | Listens to each recording, so that subtitles appear when their words are spoken | On |
 | Document AI (Sarvam Vision) | Parse jobs | Reads the scanned pages of a chapter whose typed text nobody has proofread | On |
 | Token Factory | `deepseekv4.1-flash-1214` | Lists places where a scene may contradict the book, as hints for the reviewer | On |
-| Prism | `sarvam-prism` | Drops findings that don't hold up, and checks the tone of each scene | On |
+| Prism | `sarvam-prism` | Drops findings that don't hold up, checks the tone of each scene, and checks every message and answer in "Talk to the author" | On, the chat not yet |
+| Embeddings | `embeddinggemma-2` | Finds the passages of the novel and of the author's own writings that an answer is based on, whatever language the question is in | Built, not online yet |
 | Content Studio | Dubbing API | Dubs the 30-second trailer in a preset voice, never a clone | On: *Godaan* in English and Bengali |
 | Dictate | `/v2/dictate` | Lets readers speak their feedback instead of typing it | On |
 | Managed Agents, the API behind Cowork | Agent on `deepseekv4.1-flash-1017` | Splits a book's chapters over the reader's days, with a question for each day | One plan (*Godaan*, Hindi, 7 days). New ones are off until the price of a run is known |
@@ -106,6 +107,8 @@ flowchart LR
   the author died. The check runs when a book is added, on every read and before any spending.
 - The narrator is always labelled "AI portrayal of" the author, and speaks with a stock voice. No voice is cloned.
 - Flashcards offer one possible reading and credit no critic.
+- "Talk to the author" is always marked "AI portrayal, not the author's real words", and an ending it makes up "Imagined ending".
+  Each answer is based on passages looked up for it. A sentence with a quotation that isn't in them never reaches the reader.
 - Shop links are built in code or checked by a person. A model never writes a link.
 
 Book texts come from Wikisource, and *Pride and Prejudice* from Project Gutenberg. Portraits come from Wikimedia
@@ -139,12 +142,26 @@ npm run generate -- godaan hi-IN         # shows the highest cost and starts not
 npm run generate -- godaan hi-IN --yes   # writes the text, then waits for approval at /review
 npm run generate -- godaan hi-IN --fresh --review   # tries the approval page on the sample story, for free
 npm run trailer -- godaan en-IN          # the price of a dubbed trailer; --yes makes it, --publish makes it public
+npm run chat -- book:godaan author:premchand profile:premchand   # the price of letting readers talk to Premchand about Godaan; --yes does it
 npm run narrator -- premchand            # draws the author from a public-domain portrait, for a person to approve
 ```
 
 Set `APP_URL` and `ADMIN_TOKEN` to run these against the deployed site, https://ek-panna.ek-panna.workers.dev.
 
 To update the site, apply any new migration with `npx wrangler d1 migrations apply ek-panna --remote`, then `npm run deploy`.
+
+## Talk to the author
+
+Readers can chat with an AI portrayal of a book's author. For each book, the novel and the author's essays or letters are
+cut into passages and indexed, and a profile of how the author writes and thinks is drafted from them, every line with the
+words it comes from. Nobody can talk to an author before a person has approved the profile at `/review`.
+
+`src/worker/chat.ts` answers one message like this: check it, find passages, let `sarvam-105b` write, hold back sentences
+with an unknown quotation or a web address, check the whole answer, save it. A person has 20 messages and 3 spoken answers a
+day, the whole app 120 and 15, and the feature as a whole stops at ₹150 (`src/worker/config.ts`). Conversations are deleted when
+their reader says so, or 90 days after the last message.
+
+`scripts/fetch-author-works.ts` fetched the essays and letters into `public/texts/authors`; `src/worker/sources.ts` says where from.
 
 ## Signing in
 

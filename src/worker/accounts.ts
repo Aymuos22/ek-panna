@@ -97,6 +97,8 @@ function moveGuest(db: D1Database, guest: string, user: string): D1PreparedState
     "UPDATE link_clicks SET user_id = ?2 WHERE user_id = ?1",
     "UPDATE voice_uses SET user_id = ?2 WHERE user_id = ?1",
     "UPDATE push_subscriptions SET user_id = ?2 WHERE user_id = ?1",
+    "UPDATE chats SET user_id = ?2 WHERE user_id = ?1",
+    "UPDATE chat_uses SET user_id = ?2 WHERE user_id = ?1",
     "UPDATE users SET verified_until = max(coalesce(verified_until, ''), coalesce((SELECT verified_until FROM users WHERE id = ?1), '')) WHERE id = ?2",
     "DELETE FROM users WHERE id = ?1 AND ?2 = ?2",
   ].map(sql => db.prepare(sql).bind(guest, user));

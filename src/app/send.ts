@@ -18,7 +18,7 @@ async function once<T>(method: string, url: string, body?: unknown): Promise<Ans
 
 /** Sends something to the server. If the server wants a bot check first, runs it and sends again.
  * quiet: give up rather than show the visitor a check. */
-export async function send<T = null>(method: "POST" | "PUT", url: string, body?: unknown, { quiet = false } = {}): Promise<Answer<T>> {
+export async function send<T = null>(method: "POST" | "PUT" | "DELETE", url: string, body?: unknown, { quiet = false } = {}): Promise<Answer<T>> {
   const first = await once<T>(method, url, body);
   if (first.ok || first.code !== "check_needed") return first;
   const passed = await check(quiet);
@@ -39,6 +39,9 @@ const loadTurnstile = () => (script ??= new Promise<Turnstile>((resolve, reject)
 }));
 
 let running: { quiet: boolean; result: Promise<Answer<unknown>> } | null = null;
+/** Asks for the bot check, for whoever talks to the server in another way than send. */
+export const passCheck = () => check(false);
+
 /** Usually invisible. Two actions at once share one check. */
 function check(quiet: boolean): Promise<Answer<unknown>> {
   if (running && (quiet || !running.quiet)) return running.result;

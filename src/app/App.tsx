@@ -19,14 +19,16 @@ function screen<P extends object>(load: () => Promise<ComponentType<P>>) {
 }
 const AccountPage = screen(async () => (await import("./AccountPage.tsx")).AccountPage);
 const Admin = screen(async () => (await import("./Admin.tsx")).Admin);
+const ChatPage = screen(async () => (await import("./ChatPage.tsx")).ChatPage);
 const BookPage = screen(async () => (await import("./BookPage.tsx")).BookPage);
 const Listen = screen(async () => (await import("./Listen.tsx")).Listen);
 const RequestPage = screen(async () => (await import("./RequestBook.tsx")).RequestPage);
 const Requests = screen(async () => (await import("./Requests.tsx")).Requests);
 const Reviews = screen(async () => (await import("./Review.tsx")).Reviews);
+const ProfilePage = screen(async () => (await import("./Profiles.tsx")).ProfilePage);
 const ReviewPage = screen(async () => (await import("./Review.tsx")).ReviewPage);
 const TrailerPage = screen(async () => (await import("./TrailerPage.tsx")).TrailerPage);
-Object.assign(screenFiles, { account: AccountPage.fetched, book: BookPage.fetched, listen: Listen.fetched, request: RequestPage.fetched, requests: Requests.fetched, trailer: TrailerPage.fetched });
+Object.assign(screenFiles, { account: AccountPage.fetched, book: BookPage.fetched, chat: ChatPage.fetched, listen: Listen.fetched, request: RequestPage.fetched, requests: Requests.fetched, trailer: TrailerPage.fetched });
 // Every shared part on one page, while developing. It is left out of a build.
 const Specimen = import.meta.env.DEV ? lazy(() => import("./Specimen.tsx")) : null;
 
@@ -78,6 +80,8 @@ function Screen({ path, after }: { path: string; after: boolean }) {
   }
   if (page === "trailer" && book && language) return <TrailerPage key={path} book={book} language={language} />;
   if (page === "book" && book) return <BookPage key={book} id={book} />;
+  if (page === "chat" && book) return <ChatPage key={book} id={book} />;
+  if (page === "review" && book === "author" && language) return <ProfilePage key={language} id={language} />;
   if (page === "review") return book ? <ReviewPage key={book} id={book} /> : <Reviews />;
   if (path === "/request") return <RequestPage />;
   if (path === "/account") return <AccountPage />;

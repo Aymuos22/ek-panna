@@ -8,7 +8,7 @@ describe("schema", () => {
       "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%' AND name <> 'd1_migrations' ORDER BY name",
     ).all<{ name: string }>();
     expect(results.map(r => r.name)).toEqual([
-      "accounts", "authors", "books", "feedback", "flashcards", "genres", "jobs", "link_clicks", "lookups",
+      "accounts", "authors", "books", "chat_corpora", "chat_messages", "chat_passages", "chat_profiles", "chat_uses", "chats", "feedback", "flashcards", "genres", "jobs", "link_clicks", "lookups",
       "notifications", "passages", "provider_cache", "push_subscriptions", "reading_plans", "requests", "scenes", "sessions", "sign_in_tries", "stories", "trailers", "usage", "users", "voice_uses",
     ]);
   });

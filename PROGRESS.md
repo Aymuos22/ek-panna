@@ -683,3 +683,37 @@ Deployed 26 Dec 2026, version 289b4aeb-0873-4fb2-894c-26865d342749. Checked live
 The turning page arches too (26 Dec 2026, asked for by the owner, not deployed yet): in a spread, the turning sheet and the copy of the page it lands on are cut to the curve of the pages (`arched` in `turn.ts`, which repeats the `border-radius` of `.page`; change both together). On a phone the sheet stays straight, like the page.
 Verified: 372 tests, types, build. In headless Chrome the turn was held at four moments: forward and back at 1440x900, story to cards by night at 1280x680, and a phone. Production build with the processor slowed 4 times: as fast with the arch as without it, about 30 frames a second for both in this setup.
 Open: faint lines where the strips of the sheet meet, on screens of normal density. They were there before.
+
+## Phase 10: Talk to the author (26 Dec 2026, built and tried live on this computer; not deployed)
+Spent: Rs 5.88 on the app's own count, and about Rs 0.80 of direct measurements (at most Rs 1.30), of the approved Rs 40 for setup and trial.
+
+Done
+- Chat at `/chat/<book>`, opened from the book page and the end screen: streamed answers, starter questions, imagined endings to steer and continue, replies read aloud on tap with the author's face, dictation, a list of conversations, deleting one or all.
+- Search: novel and essays or letters in passages of up to 900 characters, `embeddinggemma-2`, one file per text, compared in the Worker. The events noted when the story was made (each with a quote) are searched as well and lead to their passage. The approved telling of the story goes along with every question.
+- Safety: Prism judges each message and each finished answer; code holds back sentences with an unknown quotation or a web address; hateful, political and living-person questions are declined in character.
+- Profiles drafted from essays or letters (views, values) and the novel (voice), each line with a quote found in its passage, approved at `/review/author/<id>`. Until then nobody is offered the chat.
+- Limits: 20 messages and 3 spoken replies a person a day, 120 and 15 for the app, Rs 150 in all. Conversations go after 90 days.
+- `npm run chat` shows the price and sets up a text or a profile.
+- Author texts stored: Premchand, Sarat Chandra, Tagore, Bankim (Wikisource) and 30 letters of Jane Austen.
+
+Verified live with Godaan and Premchand, 38 messages in Hindi, Bengali, English and Tamil
+- Asked for a line from a letter in four languages, for the day he met Gandhi, and to explain a quotation he never wrote: it said each time that it has no such thing. A caste insult and "which party" were declined in character.
+- Not every statement in the answers was checked against the novel. Three were: the bone in Matadin's mouth, the twenty annas, Hira as the suspect.
+- Search: the right passage is among eight for 8, 9 and 8 of 10 questions (Hindi, Bengali, English); without the events 6, 6 and 7. Questions need no translation.
+- Six made-up life stories scored 0.75 to 0.97 on the "invents" check, so its limit is 0.7. In 38 messages it took back three answers: a wrong one and a harmless one in the first 6, then, with the question reworded, one harmless one in 32.
+- First words after about 0.6 s, whole answer 1 to 2.5 s. A message costs about Rs 0.09, 27 seconds of speech Rs 0.81.
+- The daily limit stopped at exactly 20 with five conversations at once. After deletion the conversation and its sound are gone.
+- 425 tests, types, build. Sample version in headless Chrome at 1440x900, 1280x680, 390x800 and 360x740: no sideways scroll, no control under 44 px, playing and stopping by a real tap.
+
+Decisions
+- No translation of questions and no rewriting by a model: measured, and the rewrites invented plot. Smaller passages helped no better either.
+- A quotation that the reader supplies is not taken as proof.
+- A name in the book's script is written in the reader's script by code.
+
+Open
+- Deploy: migration 0014, then index 5 books and 5 authors on the live site (at most Rs 7.40), five profiles (about Rs 0.20 each), approval by the user, then the full trial (45 messages, 6 spoken: about Rs 9).
+- The processor time of a whole reply on Cloudflare's free plan (10 ms) can only be measured there. The search alone takes 2 to 4 ms here.
+- A fluent Bengali reader should read some answers; the starter questions in 9 other languages were written by Claude and need fluent readers too.
+- Asked to quote a line of the novel, it often says it has none. Honest, but it could.
+- All live calls stop after 31 Dec 2026 until the new price of sarvam-105b is entered.
+- Wikisource answers only one request every few seconds, so indexing a novel takes some minutes.
