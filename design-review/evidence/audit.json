@@ -1,0 +1,1106 @@
+[
+  {
+    "name": "opening",
+    "width": 360,
+    "theme": "day",
+    "overflow": false,
+    "heading": [
+      "KITABE"
+    ]
+  },
+  {
+    "name": "contents",
+    "width": 360,
+    "theme": "day",
+    "overflow": false,
+    "heading": [
+      "KITABE",
+      "Index",
+      "Contents"
+    ]
+  },
+  {
+    "name": "book",
+    "width": 360,
+    "theme": "day",
+    "overflow": false,
+    "heading": [
+      "Godaan",
+      "About the original"
+    ]
+  },
+  {
+    "name": "player",
+    "width": 360,
+    "theme": "day",
+    "overflow": false,
+    "heading": [
+      "Plates",
+      "\u0917\u094b\u0926\u093e\u0928: \u092a\u0939\u0932\u093e \u0905\u0927\u094d\u092f\u093e\u092f",
+      "Plates"
+    ]
+  },
+  {
+    "name": "flashcards",
+    "width": 360,
+    "theme": "day",
+    "overflow": false,
+    "heading": [
+      "Plates",
+      "\u0917\u094b\u0926\u093e\u0928: \u092a\u0939\u0932\u093e \u0905\u0927\u094d\u092f\u093e\u092f",
+      "Plates",
+      "Think it over",
+      "Talk about this book",
+      "Afterword"
+    ]
+  },
+  {
+    "name": "teaser",
+    "width": 360,
+    "theme": "day",
+    "overflow": false,
+    "heading": [
+      "\u0917\u094b\u0926\u093e\u0928: \u092a\u0939\u0932\u093e \u0905\u0927\u094d\u092f\u093e\u092f"
+    ]
+  },
+  {
+    "name": "trailer",
+    "width": 360,
+    "theme": "day",
+    "overflow": false,
+    "heading": [
+      "\u0917\u094b\u0926\u093e\u0928"
+    ]
+  },
+  {
+    "name": "request",
+    "width": 360,
+    "theme": "day",
+    "overflow": false,
+    "heading": [
+      "Request a book",
+      "Your request"
+    ]
+  },
+  {
+    "name": "requests",
+    "width": 360,
+    "theme": "day",
+    "overflow": false,
+    "heading": [
+      "My requests"
+    ]
+  },
+  {
+    "name": "account",
+    "width": 360,
+    "theme": "day",
+    "overflow": false,
+    "heading": [
+      "Your account",
+      "Sign in with email"
+    ]
+  },
+  {
+    "name": "admin",
+    "width": 360,
+    "theme": "day",
+    "overflow": false,
+    "heading": [
+      "Feedback and clicks"
+    ]
+  },
+  {
+    "name": "review-list",
+    "width": 360,
+    "theme": "day",
+    "overflow": false,
+    "heading": [
+      "Texts to approve"
+    ]
+  },
+  {
+    "name": "review",
+    "width": 360,
+    "theme": "day",
+    "overflow": false,
+    "heading": [
+      "Check the text",
+      "The story",
+      "The teaser",
+      "Flashcards",
+      "Approve this text"
+    ]
+  },
+  {
+    "name": "missing",
+    "width": 360,
+    "theme": "day",
+    "overflow": false,
+    "heading": [
+      "That page doesn't exist"
+    ]
+  },
+  {
+    "name": "empty",
+    "width": 360,
+    "theme": "day",
+    "overflow": false,
+    "heading": [
+      "KITABE",
+      "Index",
+      "Contents"
+    ]
+  },
+  {
+    "name": "error",
+    "width": 360,
+    "theme": "day",
+    "overflow": false,
+    "heading": [
+      "KITABE",
+      "Index",
+      "Contents"
+    ]
+  },
+  {
+    "name": "loading",
+    "width": 360,
+    "theme": "day",
+    "overflow": false,
+    "heading": [
+      "KITABE",
+      "Index",
+      "Contents"
+    ]
+  },
+  {
+    "name": "making",
+    "width": 360,
+    "theme": "day",
+    "overflow": false,
+    "heading": [
+      "Making the Hindi version"
+    ]
+  },
+  {
+    "name": "opening",
+    "width": 360,
+    "theme": "night",
+    "overflow": false,
+    "heading": [
+      "KITABE"
+    ]
+  },
+  {
+    "name": "contents",
+    "width": 360,
+    "theme": "night",
+    "overflow": false,
+    "heading": [
+      "KITABE",
+      "Index",
+      "Contents"
+    ]
+  },
+  {
+    "name": "book",
+    "width": 360,
+    "theme": "night",
+    "overflow": false,
+    "heading": [
+      "Godaan",
+      "About the original"
+    ]
+  },
+  {
+    "name": "player",
+    "width": 360,
+    "theme": "night",
+    "overflow": false,
+    "heading": [
+      "Plates",
+      "\u0917\u094b\u0926\u093e\u0928: \u092a\u0939\u0932\u093e \u0905\u0927\u094d\u092f\u093e\u092f",
+      "Plates"
+    ]
+  },
+  {
+    "name": "flashcards",
+    "width": 360,
+    "theme": "night",
+    "overflow": false,
+    "heading": [
+      "Plates",
+      "\u0917\u094b\u0926\u093e\u0928: \u092a\u0939\u0932\u093e \u0905\u0927\u094d\u092f\u093e\u092f",
+      "Plates",
+      "Think it over",
+      "Talk about this book",
+      "Afterword"
+    ]
+  },
+  {
+    "name": "teaser",
+    "width": 360,
+    "theme": "night",
+    "overflow": false,
+    "heading": [
+      "\u0917\u094b\u0926\u093e\u0928: \u092a\u0939\u0932\u093e \u0905\u0927\u094d\u092f\u093e\u092f"
+    ]
+  },
+  {
+    "name": "trailer",
+    "width": 360,
+    "theme": "night",
+    "overflow": false,
+    "heading": [
+      "\u0917\u094b\u0926\u093e\u0928"
+    ]
+  },
+  {
+    "name": "request",
+    "width": 360,
+    "theme": "night",
+    "overflow": false,
+    "heading": [
+      "Request a book",
+      "Your request"
+    ]
+  },
+  {
+    "name": "requests",
+    "width": 360,
+    "theme": "night",
+    "overflow": false,
+    "heading": [
+      "My requests"
+    ]
+  },
+  {
+    "name": "account",
+    "width": 360,
+    "theme": "night",
+    "overflow": false,
+    "heading": [
+      "Your account",
+      "Sign in with email"
+    ]
+  },
+  {
+    "name": "admin",
+    "width": 360,
+    "theme": "night",
+    "overflow": false,
+    "heading": [
+      "Feedback and clicks"
+    ]
+  },
+  {
+    "name": "review-list",
+    "width": 360,
+    "theme": "night",
+    "overflow": false,
+    "heading": [
+      "Texts to approve"
+    ]
+  },
+  {
+    "name": "review",
+    "width": 360,
+    "theme": "night",
+    "overflow": false,
+    "heading": [
+      "Check the text",
+      "The story",
+      "The teaser",
+      "Flashcards",
+      "Approve this text"
+    ]
+  },
+  {
+    "name": "missing",
+    "width": 360,
+    "theme": "night",
+    "overflow": false,
+    "heading": [
+      "That page doesn't exist"
+    ]
+  },
+  {
+    "name": "empty",
+    "width": 360,
+    "theme": "night",
+    "overflow": false,
+    "heading": [
+      "KITABE",
+      "Index",
+      "Contents"
+    ]
+  },
+  {
+    "name": "error",
+    "width": 360,
+    "theme": "night",
+    "overflow": false,
+    "heading": [
+      "KITABE",
+      "Index",
+      "Contents"
+    ]
+  },
+  {
+    "name": "loading",
+    "width": 360,
+    "theme": "night",
+    "overflow": false,
+    "heading": [
+      "KITABE",
+      "Index",
+      "Contents"
+    ]
+  },
+  {
+    "name": "making",
+    "width": 360,
+    "theme": "night",
+    "overflow": false,
+    "heading": [
+      "Making the Hindi version"
+    ]
+  },
+  {
+    "name": "opening",
+    "width": 768,
+    "theme": "day",
+    "overflow": false,
+    "heading": [
+      "KITABE"
+    ]
+  },
+  {
+    "name": "contents",
+    "width": 768,
+    "theme": "day",
+    "overflow": false,
+    "heading": [
+      "KITABE",
+      "Index",
+      "Contents"
+    ]
+  },
+  {
+    "name": "book",
+    "width": 768,
+    "theme": "day",
+    "overflow": false,
+    "heading": [
+      "Godaan",
+      "About the original"
+    ]
+  },
+  {
+    "name": "player",
+    "width": 768,
+    "theme": "day",
+    "overflow": false,
+    "heading": [
+      "Plates",
+      "\u0917\u094b\u0926\u093e\u0928: \u092a\u0939\u0932\u093e \u0905\u0927\u094d\u092f\u093e\u092f",
+      "Plates"
+    ]
+  },
+  {
+    "name": "flashcards",
+    "width": 768,
+    "theme": "day",
+    "overflow": false,
+    "heading": [
+      "Plates",
+      "\u0917\u094b\u0926\u093e\u0928: \u092a\u0939\u0932\u093e \u0905\u0927\u094d\u092f\u093e\u092f",
+      "Plates",
+      "Think it over",
+      "Talk about this book",
+      "Afterword"
+    ]
+  },
+  {
+    "name": "teaser",
+    "width": 768,
+    "theme": "day",
+    "overflow": false,
+    "heading": [
+      "\u0917\u094b\u0926\u093e\u0928: \u092a\u0939\u0932\u093e \u0905\u0927\u094d\u092f\u093e\u092f"
+    ]
+  },
+  {
+    "name": "trailer",
+    "width": 768,
+    "theme": "day",
+    "overflow": false,
+    "heading": [
+      "\u0917\u094b\u0926\u093e\u0928"
+    ]
+  },
+  {
+    "name": "request",
+    "width": 768,
+    "theme": "day",
+    "overflow": false,
+    "heading": [
+      "Request a book",
+      "Your request"
+    ]
+  },
+  {
+    "name": "requests",
+    "width": 768,
+    "theme": "day",
+    "overflow": false,
+    "heading": [
+      "My requests"
+    ]
+  },
+  {
+    "name": "account",
+    "width": 768,
+    "theme": "day",
+    "overflow": false,
+    "heading": [
+      "Your account",
+      "Sign in with email"
+    ]
+  },
+  {
+    "name": "admin",
+    "width": 768,
+    "theme": "day",
+    "overflow": false,
+    "heading": [
+      "Feedback and clicks"
+    ]
+  },
+  {
+    "name": "review-list",
+    "width": 768,
+    "theme": "day",
+    "overflow": false,
+    "heading": [
+      "Texts to approve"
+    ]
+  },
+  {
+    "name": "review",
+    "width": 768,
+    "theme": "day",
+    "overflow": false,
+    "heading": [
+      "Check the text",
+      "The story",
+      "The teaser",
+      "Flashcards",
+      "Approve this text"
+    ]
+  },
+  {
+    "name": "missing",
+    "width": 768,
+    "theme": "day",
+    "overflow": false,
+    "heading": [
+      "That page doesn't exist"
+    ]
+  },
+  {
+    "name": "empty",
+    "width": 768,
+    "theme": "day",
+    "overflow": false,
+    "heading": [
+      "KITABE",
+      "Index",
+      "Contents"
+    ]
+  },
+  {
+    "name": "error",
+    "width": 768,
+    "theme": "day",
+    "overflow": false,
+    "heading": [
+      "KITABE",
+      "Index",
+      "Contents"
+    ]
+  },
+  {
+    "name": "loading",
+    "width": 768,
+    "theme": "day",
+    "overflow": false,
+    "heading": [
+      "KITABE",
+      "Index",
+      "Contents"
+    ]
+  },
+  {
+    "name": "making",
+    "width": 768,
+    "theme": "day",
+    "overflow": false,
+    "heading": [
+      "Making the Hindi version"
+    ]
+  },
+  {
+    "name": "opening",
+    "width": 768,
+    "theme": "night",
+    "overflow": false,
+    "heading": [
+      "KITABE"
+    ]
+  },
+  {
+    "name": "contents",
+    "width": 768,
+    "theme": "night",
+    "overflow": false,
+    "heading": [
+      "KITABE",
+      "Index",
+      "Contents"
+    ]
+  },
+  {
+    "name": "book",
+    "width": 768,
+    "theme": "night",
+    "overflow": false,
+    "heading": [
+      "Godaan",
+      "About the original"
+    ]
+  },
+  {
+    "name": "player",
+    "width": 768,
+    "theme": "night",
+    "overflow": false,
+    "heading": [
+      "Plates",
+      "\u0917\u094b\u0926\u093e\u0928: \u092a\u0939\u0932\u093e \u0905\u0927\u094d\u092f\u093e\u092f",
+      "Plates"
+    ]
+  },
+  {
+    "name": "flashcards",
+    "width": 768,
+    "theme": "night",
+    "overflow": false,
+    "heading": [
+      "Plates",
+      "\u0917\u094b\u0926\u093e\u0928: \u092a\u0939\u0932\u093e \u0905\u0927\u094d\u092f\u093e\u092f",
+      "Plates",
+      "Think it over",
+      "Talk about this book",
+      "Afterword"
+    ]
+  },
+  {
+    "name": "teaser",
+    "width": 768,
+    "theme": "night",
+    "overflow": false,
+    "heading": [
+      "\u0917\u094b\u0926\u093e\u0928: \u092a\u0939\u0932\u093e \u0905\u0927\u094d\u092f\u093e\u092f"
+    ]
+  },
+  {
+    "name": "trailer",
+    "width": 768,
+    "theme": "night",
+    "overflow": false,
+    "heading": [
+      "\u0917\u094b\u0926\u093e\u0928"
+    ]
+  },
+  {
+    "name": "request",
+    "width": 768,
+    "theme": "night",
+    "overflow": false,
+    "heading": [
+      "Request a book",
+      "Your request"
+    ]
+  },
+  {
+    "name": "requests",
+    "width": 768,
+    "theme": "night",
+    "overflow": false,
+    "heading": [
+      "My requests"
+    ]
+  },
+  {
+    "name": "account",
+    "width": 768,
+    "theme": "night",
+    "overflow": false,
+    "heading": [
+      "Your account",
+      "Sign in with email"
+    ]
+  },
+  {
+    "name": "admin",
+    "width": 768,
+    "theme": "night",
+    "overflow": false,
+    "heading": [
+      "Feedback and clicks"
+    ]
+  },
+  {
+    "name": "review-list",
+    "width": 768,
+    "theme": "night",
+    "overflow": false,
+    "heading": [
+      "Texts to approve"
+    ]
+  },
+  {
+    "name": "review",
+    "width": 768,
+    "theme": "night",
+    "overflow": false,
+    "heading": [
+      "Check the text",
+      "The story",
+      "The teaser",
+      "Flashcards",
+      "Approve this text"
+    ]
+  },
+  {
+    "name": "missing",
+    "width": 768,
+    "theme": "night",
+    "overflow": false,
+    "heading": [
+      "That page doesn't exist"
+    ]
+  },
+  {
+    "name": "empty",
+    "width": 768,
+    "theme": "night",
+    "overflow": false,
+    "heading": [
+      "KITABE",
+      "Index",
+      "Contents"
+    ]
+  },
+  {
+    "name": "error",
+    "width": 768,
+    "theme": "night",
+    "overflow": false,
+    "heading": [
+      "KITABE",
+      "Index",
+      "Contents"
+    ]
+  },
+  {
+    "name": "loading",
+    "width": 768,
+    "theme": "night",
+    "overflow": false,
+    "heading": [
+      "KITABE",
+      "Index",
+      "Contents"
+    ]
+  },
+  {
+    "name": "making",
+    "width": 768,
+    "theme": "night",
+    "overflow": false,
+    "heading": [
+      "Making the Hindi version"
+    ]
+  },
+  {
+    "name": "opening",
+    "width": 1440,
+    "theme": "day",
+    "overflow": false,
+    "heading": [
+      "KITABE"
+    ]
+  },
+  {
+    "name": "contents",
+    "width": 1440,
+    "theme": "day",
+    "overflow": false,
+    "heading": [
+      "KITABE",
+      "Index",
+      "Contents"
+    ]
+  },
+  {
+    "name": "book",
+    "width": 1440,
+    "theme": "day",
+    "overflow": false,
+    "heading": [
+      "Godaan",
+      "About the original"
+    ]
+  },
+  {
+    "name": "player",
+    "width": 1440,
+    "theme": "day",
+    "overflow": false,
+    "heading": [
+      "Plates",
+      "\u0917\u094b\u0926\u093e\u0928: \u092a\u0939\u0932\u093e \u0905\u0927\u094d\u092f\u093e\u092f",
+      "Plates"
+    ]
+  },
+  {
+    "name": "flashcards",
+    "width": 1440,
+    "theme": "day",
+    "overflow": false,
+    "heading": [
+      "Plates",
+      "\u0917\u094b\u0926\u093e\u0928: \u092a\u0939\u0932\u093e \u0905\u0927\u094d\u092f\u093e\u092f",
+      "Plates",
+      "Think it over",
+      "Talk about this book",
+      "Afterword"
+    ]
+  },
+  {
+    "name": "teaser",
+    "width": 1440,
+    "theme": "day",
+    "overflow": false,
+    "heading": [
+      "\u0917\u094b\u0926\u093e\u0928: \u092a\u0939\u0932\u093e \u0905\u0927\u094d\u092f\u093e\u092f"
+    ]
+  },
+  {
+    "name": "trailer",
+    "width": 1440,
+    "theme": "day",
+    "overflow": false,
+    "heading": [
+      "\u0917\u094b\u0926\u093e\u0928"
+    ]
+  },
+  {
+    "name": "request",
+    "width": 1440,
+    "theme": "day",
+    "overflow": false,
+    "heading": [
+      "Request a book",
+      "Your request"
+    ]
+  },
+  {
+    "name": "requests",
+    "width": 1440,
+    "theme": "day",
+    "overflow": false,
+    "heading": [
+      "My requests"
+    ]
+  },
+  {
+    "name": "account",
+    "width": 1440,
+    "theme": "day",
+    "overflow": false,
+    "heading": [
+      "Your account",
+      "Sign in with email"
+    ]
+  },
+  {
+    "name": "admin",
+    "width": 1440,
+    "theme": "day",
+    "overflow": false,
+    "heading": [
+      "Feedback and clicks"
+    ]
+  },
+  {
+    "name": "review-list",
+    "width": 1440,
+    "theme": "day",
+    "overflow": false,
+    "heading": [
+      "Texts to approve"
+    ]
+  },
+  {
+    "name": "review",
+    "width": 1440,
+    "theme": "day",
+    "overflow": false,
+    "heading": [
+      "Check the text",
+      "The story",
+      "The teaser",
+      "Flashcards",
+      "Approve this text"
+    ]
+  },
+  {
+    "name": "missing",
+    "width": 1440,
+    "theme": "day",
+    "overflow": false,
+    "heading": [
+      "That page doesn't exist"
+    ]
+  },
+  {
+    "name": "empty",
+    "width": 1440,
+    "theme": "day",
+    "overflow": false,
+    "heading": [
+      "KITABE",
+      "Index",
+      "Contents"
+    ]
+  },
+  {
+    "name": "error",
+    "width": 1440,
+    "theme": "day",
+    "overflow": false,
+    "heading": [
+      "KITABE",
+      "Index",
+      "Contents"
+    ]
+  },
+  {
+    "name": "loading",
+    "width": 1440,
+    "theme": "day",
+    "overflow": false,
+    "heading": [
+      "KITABE",
+      "Index",
+      "Contents"
+    ]
+  },
+  {
+    "name": "making",
+    "width": 1440,
+    "theme": "day",
+    "overflow": false,
+    "heading": [
+      "Making the Hindi version"
+    ]
+  },
+  {
+    "name": "opening",
+    "width": 1440,
+    "theme": "night",
+    "overflow": false,
+    "heading": [
+      "KITABE"
+    ]
+  },
+  {
+    "name": "contents",
+    "width": 1440,
+    "theme": "night",
+    "overflow": false,
+    "heading": [
+      "KITABE",
+      "Index",
+      "Contents"
+    ]
+  },
+  {
+    "name": "book",
+    "width": 1440,
+    "theme": "night",
+    "overflow": false,
+    "heading": [
+      "Godaan",
+      "About the original"
+    ]
+  },
+  {
+    "name": "player",
+    "width": 1440,
+    "theme": "night",
+    "overflow": false,
+    "heading": [
+      "Plates",
+      "\u0917\u094b\u0926\u093e\u0928: \u092a\u0939\u0932\u093e \u0905\u0927\u094d\u092f\u093e\u092f",
+      "Plates"
+    ]
+  },
+  {
+    "name": "flashcards",
+    "width": 1440,
+    "theme": "night",
+    "overflow": false,
+    "heading": [
+      "Plates",
+      "\u0917\u094b\u0926\u093e\u0928: \u092a\u0939\u0932\u093e \u0905\u0927\u094d\u092f\u093e\u092f",
+      "Plates",
+      "Think it over",
+      "Talk about this book",
+      "Afterword"
+    ]
+  },
+  {
+    "name": "teaser",
+    "width": 1440,
+    "theme": "night",
+    "overflow": false,
+    "heading": [
+      "\u0917\u094b\u0926\u093e\u0928: \u092a\u0939\u0932\u093e \u0905\u0927\u094d\u092f\u093e\u092f"
+    ]
+  },
+  {
+    "name": "trailer",
+    "width": 1440,
+    "theme": "night",
+    "overflow": false,
+    "heading": [
+      "\u0917\u094b\u0926\u093e\u0928"
+    ]
+  },
+  {
+    "name": "request",
+    "width": 1440,
+    "theme": "night",
+    "overflow": false,
+    "heading": [
+      "Request a book",
+      "Your request"
+    ]
+  },
+  {
+    "name": "requests",
+    "width": 1440,
+    "theme": "night",
+    "overflow": false,
+    "heading": [
+      "My requests"
+    ]
+  },
+  {
+    "name": "account",
+    "width": 1440,
+    "theme": "night",
+    "overflow": false,
+    "heading": [
+      "Your account",
+      "Sign in with email"
+    ]
+  },
+  {
+    "name": "admin",
+    "width": 1440,
+    "theme": "night",
+    "overflow": false,
+    "heading": [
+      "Feedback and clicks"
+    ]
+  },
+  {
+    "name": "review-list",
+    "width": 1440,
+    "theme": "night",
+    "overflow": false,
+    "heading": [
+      "Texts to approve"
+    ]
+  },
+  {
+    "name": "review",
+    "width": 1440,
+    "theme": "night",
+    "overflow": false,
+    "heading": [
+      "Check the text",
+      "The story",
+      "The teaser",
+      "Flashcards",
+      "Approve this text"
+    ]
+  },
+  {
+    "name": "missing",
+    "width": 1440,
+    "theme": "night",
+    "overflow": false,
+    "heading": [
+      "That page doesn't exist"
+    ]
+  },
+  {
+    "name": "empty",
+    "width": 1440,
+    "theme": "night",
+    "overflow": false,
+    "heading": [
+      "KITABE",
+      "Index",
+      "Contents"
+    ]
+  },
+  {
+    "name": "error",
+    "width": 1440,
+    "theme": "night",
+    "overflow": false,
+    "heading": [
+      "KITABE",
+      "Index",
+      "Contents"
+    ]
+  },
+  {
+    "name": "loading",
+    "width": 1440,
+    "theme": "night",
+    "overflow": false,
+    "heading": [
+      "KITABE",
+      "Index",
+      "Contents"
+    ]
+  },
+  {
+    "name": "making",
+    "width": 1440,
+    "theme": "night",
+    "overflow": false,
+    "heading": [
+      "Making the Hindi version"
+    ]
+  }
+]

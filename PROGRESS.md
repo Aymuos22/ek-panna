@@ -563,3 +563,17 @@ Turning on what was off (26 Dec 2026, asked for by the user):
 - Still off, each waiting for the user: conversations (organisation, workspace and version of the agent), Google sign-in (client id and secret),
   new reading plans (Sarvam's docs still give no price for an agent run, read again today; the balance before and after the trials would show it).
 - `LLM_PRICE_UNTIL` stops all new writing after 31 Dec 2026, until the new prices are entered.
+
+## Physical-book redesign: audit and direction studies (26 Dec 2026, LOCAL ONLY)
+
+- Read CLAUDE.md, the progress history and index.css. The user's new brief supersedes the earlier restrictions on decoration and animation.
+- Reviewed 18 primary screens/states at 360, 768 and 1440 px in day/night: 108 captures. Ten ranked visual findings and a screenshot comparison viewer are in `design-review/report.html`.
+- Isolated, unlinked working prototypes: A, The engraved library (recommended); B, The textile press. Each has a cloth opening, skippable 1.2 s cover swing, minimal Contents bridge, and Godaan as a CSS 3D volume beside flat reading text. SVG art is drawn in code; no images generated and no credits spent.
+- Prototype styles and motion tokens are isolated in `design-review/style.css`; production styles, frontend logic, backend, APIs and dependencies are unchanged. No 3D library added.
+- 24 prototype screenshots, six baseline contact sheets, silent recordings and raw metrics are saved under `design-review/evidence`. Inspected the captures and corrected a too-small ornament and an ambiguous stitch motif.
+- Keyboard, reduced motion, immediate skip, unsupported-3D fallback, 44 px control heights, overflow and axe checks exercised. No axe A/AA findings on prototype book pages. Frame sampling during recorded/audited desktop runs: 46–61 fps, mostly 60; not an Android hardware result.
+- Lighthouse mobile simulation on localhost: A opening 100 performance / 100 accessibility; B opening 100/100; A book 74/100; B book 99/100. A's book page has unresolved main-thread time, so the performance requirement is not met for that page. Earlier reports are retained too.
+- Existing `npm test` cannot start: copied node_modules lacks a Rolldown native binding. Vite/Wrangler startup failed in esbuild. Used the existing local production build with read-only browser fixtures for the audit; no claims of a fresh application build or regression pass. JS syntax and isolated browser checks pass.
+- Audit data uses local catalogue/draft content and existing reference art. Trailer, progress and admin responses are stand-ins. Live integrations, signed-in account variants and actual phone performance remain unverified.
+- The production page bend, shared-element travel, player, flashcards, complete ornament/state illustration set and final lighting await the chosen direction and an approved implementation plan.
+- STOP: awaiting the user's A/B choice. Then propose the plan and wait for approval; implement one screen at a time with evidence and local commits. Do not push or deploy.

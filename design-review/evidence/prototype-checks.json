@@ -1,0 +1,110 @@
+[
+  {
+    "direction": "a",
+    "width": 360,
+    "theme": "day",
+    "overflow": false,
+    "smallTargets": [],
+    "violations": [],
+    "fps": 46
+  },
+  {
+    "direction": "a",
+    "width": 360,
+    "theme": "night",
+    "overflow": false,
+    "smallTargets": [],
+    "violations": [],
+    "fps": 60
+  },
+  {
+    "direction": "a",
+    "width": 768,
+    "theme": "day",
+    "overflow": false,
+    "smallTargets": [],
+    "violations": [],
+    "fps": 54
+  },
+  {
+    "direction": "a",
+    "width": 768,
+    "theme": "night",
+    "overflow": false,
+    "smallTargets": [],
+    "violations": [],
+    "fps": 60
+  },
+  {
+    "direction": "a",
+    "width": 1440,
+    "theme": "day",
+    "overflow": false,
+    "smallTargets": [],
+    "violations": [],
+    "fps": 60
+  },
+  {
+    "direction": "a",
+    "width": 1440,
+    "theme": "night",
+    "overflow": false,
+    "smallTargets": [],
+    "violations": [],
+    "fps": 60
+  },
+  {
+    "direction": "b",
+    "width": 360,
+    "theme": "day",
+    "overflow": false,
+    "smallTargets": [],
+    "violations": [],
+    "fps": 60
+  },
+  {
+    "direction": "b",
+    "width": 360,
+    "theme": "night",
+    "overflow": false,
+    "smallTargets": [],
+    "violations": [],
+    "fps": 57
+  },
+  {
+    "direction": "b",
+    "width": 768,
+    "theme": "day",
+    "overflow": false,
+    "smallTargets": [],
+    "violations": [],
+    "fps": 60
+  },
+  {
+    "direction": "b",
+    "width": 768,
+    "theme": "night",
+    "overflow": false,
+    "smallTargets": [],
+    "violations": [],
+    "fps": 61
+  },
+  {
+    "direction": "b",
+    "width": 1440,
+    "theme": "day",
+    "overflow": false,
+    "smallTargets": [],
+    "violations": [],
+    "fps": 60
+  },
+  {
+    "direction": "b",
+    "width": 1440,
+    "theme": "night",
+    "overflow": false,
+    "smallTargets": [],
+    "violations": [],
+    "fps": 60
+  }
+]
