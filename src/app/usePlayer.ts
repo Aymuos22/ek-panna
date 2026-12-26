@@ -10,8 +10,8 @@ export type Player = {
   starts: number[];
 };
 
-/** Plays scene audio as one timeline. Audio is fetched whole, so seeking needs no server range support. */
-export function usePlayer(scenes: ManifestScene[], first = 0): Player {
+/** Plays scene audio as one timeline. Audio is fetched whole, so seeking needs no server range support. soon: whether the first of it may be fetched before anyone presses play. */
+export function usePlayer(scenes: ManifestScene[], first = 0, soon = true): Player {
   const starts = useMemo(() => { let at = 0; return scenes.map(x => (at += x.durationMs) - x.durationMs); }, [scenes]);
   const totalMs = scenes.reduce((n, x) => n + x.durationMs, 0);
   const [index, setIndex] = useState(first);
@@ -78,7 +78,6 @@ export function usePlayer(scenes: ManifestScene[], first = 0): Player {
     el.addEventListener("ended", onEnded);
     el.addEventListener("pause", onPause);
     at.current = { index: first, wanted: false, offsetMs: 0, load: at.current.load + 1, loaded: -1 };
-    fetchScene(first)?.catch(() => {});
     return () => {
       at.current.load++; at.current.wanted = false;
       el.removeEventListener("ended", onEnded);
@@ -90,6 +89,7 @@ export function usePlayer(scenes: ManifestScene[], first = 0): Player {
       urls.clear();
     };
   }, [scenes, first, open, fetchScene]);
+  useEffect(() => { if (soon) fetchScene(at.current.index)?.catch(() => {}); }, [scenes, soon, fetchScene]);
 
   useEffect(() => {
     if (!playing) { level.current = 0; return; }

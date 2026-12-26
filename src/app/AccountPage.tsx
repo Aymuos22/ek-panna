@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import type { Account, AccountState } from "../shared/api.ts";
 import { useAccount } from "./account.ts";
-import { Book, Page, Ruled } from "./book.tsx";
+import { LabelledKey, LampOut } from "./art/ornaments.tsx";
+import { Book, CONTENTS, Page, Ruled } from "./book.tsx";
 import { forgetAsked, useReaderNav } from "./notifications.tsx";
 import { send } from "./send.ts";
 import { NewRecoveryCode, PasswordForm } from "./PasswordForm.tsx";
@@ -21,22 +22,23 @@ export function AccountPage() {
   const known = typeof state === "object" ? state : null, account = known?.account, canSignIn = known && (known.signIn || known.password);
   return (
     <main>
-      <Book>
+      <Book before={CONTENTS}>
         <Page folio="Account" head={<><Link to="/" className="link">Contents</Link><div className="flex shrink-0 gap-2 sm:gap-6 lg:hidden">{links}</div></>}>
           <p role="status">{news}</p>
           <h1 className="mt-4 text-3xl font-semibold lg:mt-10">Your account</h1>
           {problem && <p role="alert" className="mt-4 border-l-4 border-ribbon pl-4">{problem}</p>}
           {account && <Who account={account} />}
           {known && !account && (canSignIn
-            ? <div className="mt-4 max-w-prose space-y-4"><p>Sign in to see your requests, news and feedback on all your devices. What you've done on this device comes with you.</p><p>You don't need an account to listen.</p></div>
+            ? <div className="mt-4 max-w-prose space-y-4"><p>Sign in to see your requests, news and feedback on all your devices. What you've done on this device comes with you.</p><p>You don't need an account to listen.</p>{known.password && known.signIn && <WithGoogle how={known.signIn} />}</div>
             : <p className="mt-4 max-w-prose">Signing in isn't available right now. You can still listen to every finished story.</p>)}
+          <div className={`drawing-alone mt-12 max-lg:hidden ${known?.password && known.signIn && !account ? "low:hidden" : ""}`}><LabelledKey /></div>
         </Page>
-        <Page quietHead head={<div className="ml-auto flex gap-6">{links}</div>}>
+        <Page folio={account ? "Settings" : canSignIn ? "Sign in" : undefined} quietHead head={<div className="ml-auto flex gap-6">{links}</div>}>
           <div className="pt-4 lg:pt-10">
             {state === "loading" && <Ruled label="Loading your account" />}
-            {state === "error" && <LoadError what="your account" retry={retry} />}
+            {state === "error" && <LoadError what="your account" drawing={<LampOut />} retry={retry} />}
             {account && <SignedIn account={account} />}
-            {known && !account && canSignIn && <SignedOut how={known.signIn} password={known.password} />}
+            {known && !account && canSignIn && (known.password ? <div className="max-lg:border-t max-lg:border-gold max-lg:pt-8"><PasswordForm /></div> : known.signIn && <WithGoogle how={known.signIn} />)}
           </div>
         </Page>
       </Book>
@@ -44,20 +46,15 @@ export function AccountPage() {
   );
 }
 
-function SignedOut({ how, password }: { how: AccountState["signIn"]; password: boolean }) {
+function WithGoogle({ how }: { how: NonNullable<AccountState["signIn"]> }) {
   return (
-    <div className="space-y-10">
-      {how && (
-        <div>
-          {how === "google"
-            ? <a href="/api/auth/google" className="inline-block"><img src="/google-sign-in.png" alt="Sign in with Google" width="216" height="48" /></a>
-            : <a href="/api/auth/google" className="btn">Sign in with the sample account</a>}
-          <p className="mt-4 max-w-prose text-base text-muted">{how === "google"
-            ? "From Google we keep only your name, email address and account number. You can delete your account here at any time."
-            : "This is the sample version, so that account is pretend and Google isn't contacted."}</p>
-        </div>
-      )}
-      {password && <div className={how ? "border-t border-gold pt-8" : ""}><PasswordForm /></div>}
+    <div className="pt-4">
+      {how === "google"
+        ? <a href="/api/auth/google" className="inline-block"><img src="/google-sign-in.png" alt="Sign in with Google" width="216" height="48" /></a>
+        : <a href="/api/auth/google" className="btn">Sign in with the sample account</a>}
+      <p className="mt-4 max-w-prose text-base text-muted">{how === "google"
+        ? "From Google we keep only your name, email address and account number. You can delete your account here at any time."
+        : "This is the sample version, so that account is pretend and Google isn't contacted."}</p>
     </div>
   );
 }

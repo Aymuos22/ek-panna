@@ -1,11 +1,12 @@
 import { type ReactNode, useDeferredValue, useState } from "react";
 import type { Book as BookInfo, BookDetails, Library } from "../shared/api.ts";
-import { languageName } from "../shared/languages.ts";
+import { languageName, originalStoryLanguage } from "../shared/languages.ts";
 import { Volume } from "./art/cover.tsx";
 import { LampOut, Shelf } from "./art/ornaments.tsx";
-import { Book, InkStroke, Page, Ruled } from "./book.tsx";
+import { Book, CONTENTS, InkStroke, Page, Ruled } from "./book.tsx";
 import { LanguageChoice } from "./LanguagePicker.tsx";
 import { useReaderNav } from "./notifications.tsx";
+import { lastOpened } from "./pages.ts";
 import { PORTRAITS } from "./portraits.ts";
 import { Trailers } from "./TrailerPage.tsx";
 import { isCovered } from "./turn.ts";
@@ -20,9 +21,14 @@ export function BookPage({ id }: { id: string }) {
   const [known] = useState(() => among("/api/books?", (library: Library) => library.books.find(b => b.id === id)));
   const book = details?.book ?? (state.kind === "loading" ? known : undefined);
   useTitle(book?.title ?? null);
+  if (book) lastOpened.book = id;
+  // The next page is the story, in the language that is chosen or that the main button starts with, if it can be played.
+  const [picked, setPicked] = useState<string>();
+  const told = details?.languages.filter(l => l.state === "ready") ?? [], language = picked ?? told.find(l => l.language === originalStoryLanguage(details!.book.originalLanguage))?.language ?? told[0]?.language;
+  const story = told.some(l => l.language === language) ? { to: `/listen/${encodeURIComponent(id)}/${language}`, label: `The story in ${languageName(language!)}` } : undefined;
   return (
     <main>
-      <Book>
+      <Book before={CONTENTS} after={story}>
         <Page folio="iv" head={<><Link to="/" className="link">Contents</Link><div className="flex shrink-0 gap-2 sm:gap-6 lg:hidden">{links}</div></>}>
           <p role="status">{news}</p>
           {(book || state.kind === "loading") && (
@@ -36,7 +42,7 @@ export function BookPage({ id }: { id: string }) {
           {!book && state.kind === "loading" && <div className="mt-6 lg:mt-10"><Ruled lines={8} label="Loading the book" /></div>}
           {state.kind === "missing" && <Note drawing={<Shelf />} title="We don't have that book" action={<Link to="/" className="btn">See the contents</Link>}><p>The address may be wrong, or the book was taken out.</p></Note>}
           {state.kind === "error" && <LoadError what="this book" drawing={<LampOut />} retry={retry} />}
-          {book && <TitlePage book={book} details={details} />}
+          {book && <TitlePage book={book} details={details} onPick={setPicked} />}
         </Page>
       </Book>
     </main>
@@ -65,7 +71,7 @@ function Portrait({ author: { id, name, nameNative, birthYear, deathYear } }: { 
 
 const Fact = ({ name, children }: { name: string; children: ReactNode }) => <><dt className="text-muted">{name}</dt><dd>{children}</dd></>;
 
-function TitlePage({ book, details }: { book: BookInfo; details: BookDetails | null }) {
+function TitlePage({ book, details, onPick }: { book: BookInfo; details: BookDetails | null; onPick: (language: string) => void }) {
   const { author, source } = book;
   const lower = useDeferredValue(details, isCovered() ? null : details);
   return (
@@ -75,7 +81,7 @@ function TitlePage({ book, details }: { book: BookInfo; details: BookDetails | n
       {book.description && <p className="mt-6 max-w-prose">{book.description}</p>}
       {/* How much room the languages need isn't known before they are here, so nothing is put below them until then. */}
       {!details && <div className="mt-8"><Ruled lines={5} label="Loading the languages" /></div>}
-      {lower && <><LanguageChoice details={lower} /><Trailers book={book.id} languages={lower.trailers} />
+      {lower && <><LanguageChoice details={lower} onPick={onPick} /><Trailers book={book.id} languages={lower.trailers} />
       <section aria-labelledby="edition" className="mt-10 border-t border-gold pt-6">
         <h2 id="edition" className="text-lg font-semibold">About the original</h2>
         <dl className="mt-4 grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-2 font-sans text-base wrap-anywhere">

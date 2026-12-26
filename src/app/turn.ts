@@ -11,8 +11,9 @@ let covered = false;
 export const isCovered = () => covered;
 
 /** Shows the next screen under a turning page. change must put the new screen in place before it returns.
+ * travels: whether a cover, a title or a portrait may move across; not when only the next leaf of the same screen is shown.
  * The new screen is live from the first moment. The sheet is a picture of a page that lies on top and never catches a tap; any tap or key takes it away. */
-export function turnPage(turn: Turn | null, change: () => void) {
+export function turnPage(turn: Turn | null, change: () => void, travels = true) {
   finish();
   const old = document.querySelector<HTMLElement>(".book");
   if (!turn || !old || still() || document.hidden) { change(); return inkIn(); }
@@ -20,10 +21,10 @@ export function turnPage(turn: Turn | null, change: () => void) {
   const spread = matchMedia("(min-width: 64rem)").matches, back = turn === "back", pages = [...old.children].filter(x => x.matches(".page"));
   if (spread && pages.length < 2) { change(); return inkIn(); }
   // The player's controls run across both pages: then the whole spread is copied, and each half shows its side of it.
-  const across = spread && pages.length < old.children.length, side = (right: boolean) => (across ? half(picture(old), right) : picture(pages[right ? 1 : 0]!));
+  const across = spread && [...old.children].some(x => !x.matches(".page, .turners")), side = (right: boolean) => (across ? half(picture(old), right) : picture(pages[right ? 1 : 0]!));
   const under = spread ? side(back) : back ? picture(old) : null; // stays until the sheet covers it
   let front = spread ? side(!back) : back ? null : picture(old);
-  const before = places(true);
+  const before = travels ? places(true) : new Map<string, Place>();
   covered = front !== null;
   change();
   covered = false;
@@ -115,6 +116,12 @@ function picture(page: Element): Picture {
   const parts = "section, li, dl, fieldset", there = [...page.querySelectorAll(parts)], here = [...copy.querySelectorAll<HTMLElement>(parts)];
   const below = there.map(x => x.getBoundingClientRect());
   below.forEach((r, i) => { if (r.top > innerHeight) { here[i]!.replaceChildren(); Object.assign(here[i]!.style, { height: `${r.height}px`, padding: "0" }); } });
+  // Of the flashcards only the side that is up can be seen; the row keeps the height the others gave it.
+  const deck = page.querySelector(".deck"), pile = copy.querySelector<HTMLElement>(".deck");
+  if (deck && pile) { pile.style.gridTemplateRows = getComputedStyle(deck).gridTemplateRows; for (const x of pile.querySelectorAll(".card[inert] .card-face, .card-face[aria-hidden='true']")) x.replaceChildren(); }
+  // The same goes for the leaves that follow the one that is seen.
+  const flow = page.querySelector<HTMLElement>(".flow"), end = r.right;
+  if (flow && flow.scrollWidth > flow.clientWidth + 60) below.forEach((x, i) => { if (x.width && x.left >= end) here[i]!.remove(); });
   for (const x of copy.querySelectorAll("img")) x.decoding = "sync";
   const whole = document.createDocumentFragment();
   if (page.previousElementSibling?.matches(".page")) whole.append(Object.assign(document.createElement("div"), { className: "page", hidden: true })); // a right-hand page is styled as the second one

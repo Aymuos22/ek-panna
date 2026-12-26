@@ -1,6 +1,7 @@
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import type { DraftChange, DraftScene, Flashcard, Part, Review, ReviewItem } from "../shared/api.ts";
 import { htmlLang, languageName } from "../shared/languages.ts";
+import { EmptyBook } from "./art/ornaments.tsx";
 import { AdminPage, adminSend } from "./AdminPage.tsx";
 import type { Answer } from "./send.ts";
 import { Link, Note } from "./ui.tsx";
@@ -14,7 +15,7 @@ export function Reviews() {
   return (
     <AdminPage<{ reviews: ReviewItem[] }> title="Texts to approve" url="/api/admin/reviews" what="the texts">
       {({ reviews }) => reviews.length === 0
-        ? <div className="mt-8 max-w-prose"><Note title="Nothing is waiting"><p>A story shows up here once its text is written.</p></Note></div>
+        ? <div className="mt-8 max-w-prose"><Note drawing={<EmptyBook />} title="Nothing is waiting"><p>A story shows up here once its text is written.</p></Note></div>
         : (
           <ul className="mt-8 max-w-3xl divide-y divide-gold border-y border-gold">
             {reviews.map(r => (

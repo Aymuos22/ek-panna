@@ -16,7 +16,7 @@ export function ReadingPlan(props: Props) {
   const options = state.kind === "ready" ? state.data.options.filter(o => o.state !== "unavailable") : [];
   if (state.kind === "missing" || (state.kind === "ready" && !options.length)) return null;
   return (
-    <section aria-labelledby="plan-title">
+    <section aria-labelledby="plan-title" className="overleaf">
       <h3 id="plan-title" className="text-xl font-semibold">Read it a little every day</h3>
       {state.kind === "loading" && <div className="mt-4"><Ruled lines={3} label="Loading the reading plans" /></div>}
       {state.kind === "error" && <div className="mt-4"><LoadError what="the reading plans" drawing={<LampOut />} retry={retry} /></div>}

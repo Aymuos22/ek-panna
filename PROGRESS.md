@@ -564,11 +564,11 @@ Turning on what was off (26 Dec 2026, asked for by the user):
   new reading plans (Sarvam's docs still give no price for an agent run, read again today; the balance before and after the trials would show it).
 - `LLM_PRICE_UNTIL` stops all new writing after 31 Dec 2026, until the new prices are entered.
 
-## Second redesign: one physical book, lit by one lamp (26 Dec 2026, steps 1 to 5 of 6 done)
+## Second redesign: one physical book, lit by one lamp (26 Dec 2026, all 6 steps done, not deployed)
 Plan: review, two art directions (both done), the owner's choice, a plan of steps to approve, then one screen at a time: opening, Contents, book page, player, flashcards, the rest.
 The brief replaces "no decoration" and "only the story animates". Presentation only: no change to the backend, the API or features.
 - Review: every screen at 360, 768 and 1440 px, day and night. The ten worst points with pictures: `out/design/directions/review.png` (not in git).
-- `/directions` shows both prototypes on real data while developing. No link leads there and a build leaves it out. Code: `src/app/directions/`.
+- Both directions were prototyped on real data at `/directions`. Deleted in step 6.
   A, Printed cloth: every book bound in its own block-printed cloth. B, Engraver's plates: half leather with an engraved scene for each genre. Recommended: A, which keeps the engraving inside the book.
 - No 3D library is needed so far. `engrave.tsx` shades drawings with lines that swell in the dark; by night plates are cut white on dark.
 Verified: 371 tests, types, build. 36 prototype screens: no WCAG A/AA finding from axe, no control under 44 px, no sideways scroll. Text on the lit pages 4.5:1 or more, worked out by hand because axe can't judge gradients.
@@ -582,7 +582,7 @@ The owner chose B, Engraver's plates, and approved six steps: 1 opening, 2 Conte
 - The boards, spine and cut edges are removed once the book is open, so nothing stays tilted. With reduced motion the book is open straight away.
 - For every screen, in `index.css`: lamp-lit paper and desk, three durations and two easings, line heights in 4 px steps, and hover, pressed, disabled and busy states.
 - The player's slider can be touched over 44 px (was 32). It looks the same.
-- Drawings moved to `src/app/art/`. `/directions` stays until step 6.
+- Drawings moved to `src/app/art/`.
 Verified: 371 tests, types, build. 66 screens (three sizes, day and night): no WCAG A/AA finding from axe, no control under 44 px, no sideways scroll. Text on pages 4.5:1 or more, worked out by hand.
 Skipping, keyboard, reduced motion and second visit tried in Chrome. Production build at phone size, processor slowed 4 times: opening 59-60 frames a second in three runs, at most one late frame (33 ms). Lighthouse mobile: performance 96, accessibility 100 on the cover, Contents and Godaan's page.
 Pictures and recordings: `out/design/step-1/` (not in git).
@@ -634,3 +634,17 @@ Verified: 371 tests, types, build. 78 screens, and these pages in three sizes by
 Lighthouse mobile: player page 96, accessibility 100. Production build, processor slowed 4 times: all four card movements 60 frames a second, no late frame, first frame within 44 ms.
 Pictures and recordings: `out/design/step-5/` (not in git).
 Open: no real phone, Safari or Firefox yet. On a phone a short question leaves most of its card empty, because the answers are long.
+
+### Step 6: the other screens, and a book that keeps its size (done)
+- Requests, account, trailer, text approval, feedback table and "page not found" follow the same pages as the rest. New drawings: a drawer of request slips, a key with a label, a torn leaf. The prototype at `/directions` is deleted.
+- Asked for by the owner during this step:
+  - The flashcards and feedback are a spread of their own after the story (`#afterword`). The page turns to them, by itself when the story ends, and nothing scrolls. Turning away pauses the sound; turning back finds the same place.
+  - The book keeps one size on a desktop (64rem and wider). It follows the window's height, at least 40rem. What doesn't fit continues on the next leaf, numbered "iii, 1 of 2". The two admin screens scroll inside the page instead. Phones and tablets scroll as before.
+  - Round arrow buttons at the outer edges turn the page: first through the leaves, then to the next or previous screen. On a phone they stand with words at the foot of the page. Browser back also returns to the right leaf.
+- Decision: leaves are CSS columns, so there is one copy of the text and the keyboard reaches all of it; focus brings its leaf into view.
+Verified: 372 tests, types, build. 252 combinations of screen, size and day or night without a finding from axe, a control under 44 px, sideways scroll or an error. The book's size was identical on every screen and leaf in six window sizes from 1024x768 to 1440x900 (before: 852 to 1580 px high in one window).
+Tried in Chrome: arrows, keyboard through every leaf, browser back, reload on the cards, the end of a teaser, reduced motion, phone size.
+Lighthouse mobile: Contents 99, Godaan 94, player 94, afterword 92, requests 97, account 94; accessibility 100 on all.
+Production build, processor slowed 4 times: opening 58 frames a second, flashcards 60, leaves 58-60 after the first frame, story to cards and back 53-57 after the first frame. That first frame comes 120-260 ms after the tap, so a page turn counted from the tap is 32-48.
+Pictures and recordings: `out/design/step-6/` (not in git).
+Open: no real phone, Safari or Firefox yet; the leaves need it most. The first frame of a page turn is late on a slow phone. The browser's "find in page" can't bring up text on a leaf that isn't open. In a small window (1024x768) a screen takes more leaves. Pages with little on them (no requests, error, not found) leave much of the fixed-size book empty.

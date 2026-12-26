@@ -1,7 +1,8 @@
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import type { Candidate } from "../shared/api.ts";
 import { LANGUAGES, languageName } from "../shared/languages.ts";
-import { Book, Page, Slip, Stamp, Tabs } from "./book.tsx";
+import { CardDrawer } from "./art/ornaments.tsx";
+import { Book, CONTENTS, Page, Slip, Stamp, Tabs } from "./book.tsx";
 import { NotifyMe, rememberAsked, useReaderNav } from "./notifications.tsx";
 import { type Answer, send } from "./send.ts";
 import { Link, go } from "./ui.tsx";
@@ -106,11 +107,12 @@ export function RequestPage() {
   const { news, links, unread } = useReaderNav("/request");
   return (
     <main className="pb-16 lg:pb-0">
-      <Book>
+      <Book before={CONTENTS}>
         <Page folio="Requests" head={<><Link to="/" className="link">Contents</Link><div className="flex shrink-0 gap-2 sm:gap-6 lg:hidden">{links}</div></>}>
           <p role="status">{news}</p>
           <h1 className="mt-2 text-3xl font-semibold lg:mt-10">Request a book</h1>
           <p className="mt-4 max-w-prose text-muted">{RULES}</p>
+          <div className="drawing-alone mt-12 max-lg:hidden"><CardDrawer /></div>
         </Page>
         <Page folio="Slip" quietHead head={<div className="ml-auto flex gap-6">{links}</div>}>
           <div className="lg:mt-10"><RequestSlip heading="h2" /></div>

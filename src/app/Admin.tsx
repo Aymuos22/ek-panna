@@ -1,5 +1,6 @@
 import type { AdminReport } from "../shared/api.ts";
 import { languageName } from "../shared/languages.ts";
+import { EmptyBook } from "./art/ornaments.tsx";
 import { AdminPage } from "./AdminPage.tsx";
 import { Link, Note } from "./ui.tsx";
 
@@ -12,7 +13,7 @@ export function Admin() {
 }
 
 function Report({ rows, comments }: AdminReport) {
-  if (!rows.length) return <div className="mt-8 max-w-prose"><Note title="Nothing yet"><p>Feedback and link clicks will show up here.</p></Note></div>;
+  if (!rows.length) return <div className="mt-8 max-w-prose"><Note drawing={<EmptyBook />} title="Nothing yet"><p>Feedback and link clicks will show up here.</p></Note></div>;
   const columns = ["Book", "Language", "Feedback", "Average stars", "Want to read: yes", "Maybe", "No", "Amazon", "Flipkart", "Free text"];
   return (
     <>

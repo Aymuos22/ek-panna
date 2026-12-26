@@ -1,12 +1,13 @@
 import { type ReactNode, useMemo, useState } from "react";
 import type { ManifestScene, Trailer } from "../shared/api.ts";
 import { htmlLang, languageName, originalStoryLanguage } from "../shared/languages.ts";
+import { LampOut, TornLeaf } from "./art/ornaments.tsx";
 import { Author } from "./Author.tsx";
-import { Book, InkLine, Page, Plate, Ruled } from "./book.tsx";
+import { Book, InkLine, Page, Plate, Ruled, type Way } from "./book.tsx";
 import { Stage, clock } from "./Listen.tsx";
 import { useReaderNav } from "./notifications.tsx";
 import { shorten } from "./subtitles.ts";
-import { Link, LoadError, useApi, useTitle } from "./ui.tsx";
+import { Link, LoadError, Note, useApi, useTitle } from "./ui.tsx";
 import { usePlayer } from "./usePlayer.ts";
 
 const at = (book: string, language: string) => `/trailer/${encodeURIComponent(book)}/${language}`;
@@ -24,20 +25,21 @@ export function Trailers({ book, languages, title = "Watch the trailer" }: { boo
 export function TrailerPage({ book, language }: { book: string; language: string }) {
   const [state, retry] = useApi<Trailer>(`/api/trailers/${encodeURIComponent(book)}/${encodeURIComponent(language)}`);
   const { news, links } = useReaderNav(at(book, language));
+  const before: Way = { to: `/book/${encodeURIComponent(book)}`, label: "About this book" };
   const about = <Link to={`/book/${encodeURIComponent(book)}`} className="link">About this book</Link>;
-  if (state.kind === "ready") return <Show trailer={state.data} about={about} news={news} links={links} />;
+  if (state.kind === "ready") return <Show trailer={state.data} before={before} about={about} news={news} links={links} />;
   return (
     <main>
-      <Book>
+      <Book before={before}>
         <Page head={about}>
           <p role="status">{news}</p>
-          <div aria-hidden className={`mt-2 ${state.kind === "loading" ? "" : "max-lg:hidden"}`}><Plate><div className="aspect-video bg-shade" /></Plate></div>
+          <div aria-hidden className={`mt-2 ${state.kind === "loading" ? "" : "max-lg:hidden"}`}><Plate><div className="well aspect-video" /></Plate></div>
         </Page>
         <Page quietHead head={<div className="ml-auto flex gap-6">{links}</div>}>
-          <h1 className={state.kind === "missing" ? "mt-2 text-2xl font-semibold" : "sr-only"}>{state.kind === "missing" ? `There's no trailer in ${languageName(language)} yet` : "Trailer"}</h1>
+          <h1 className="sr-only">Trailer</h1>
           {state.kind === "loading" && <div className="mt-2"><Ruled lines={5} label="Loading the trailer" /></div>}
-          {state.kind === "missing" && <><p className="mt-2">The book's own page shows what you can hear now.</p><Link to={`/book/${encodeURIComponent(book)}`} className="btn mt-6 self-start">See the book</Link></>}
-          {state.kind === "error" && <LoadError what="this trailer" retry={retry} />}
+          {state.kind === "missing" && <Note drawing={<TornLeaf />} title={`There's no trailer in ${languageName(language)} yet`} action={<Link to={`/book/${encodeURIComponent(book)}`} className="btn">See the book</Link>}><p>The book's own page shows what you can hear now.</p></Note>}
+          {state.kind === "error" && <LoadError what="this trailer" drawing={<LampOut />} retry={retry} />}
         </Page>
       </Book>
     </main>
@@ -45,7 +47,7 @@ export function TrailerPage({ book, language }: { book: string; language: string
 }
 
 /** The same spread as a story: the picture facing the author and their words, and the controls below both. */
-function Show({ trailer, about, news, links }: { trailer: Trailer; about: ReactNode; news: ReactNode; links: ReactNode }) {
+function Show({ trailer, before, about, news, links }: { trailer: Trailer; before: Way; about: ReactNode; news: ReactNode; links: ReactNode }) {
   const { book, language, pictures, durationMs, subtitles, dubbedFrom, narratorLabel } = trailer;
   const own = language === originalStoryLanguage(book.originalLanguage), title = (own && book.titleNative) || book.title;
   useTitle(`${title}, trailer`);
@@ -61,23 +63,22 @@ function Show({ trailer, about, news, links }: { trailer: Trailer; about: ReactN
   );
   return (
     <main className="player">
-      <Book>
-        <Page head={about}>
+      <Book before={before}>
+        <Page whole head={about}>
           <p role="status">{news}</p>
-          <div className="player-plate"><Plate><Stage scenes={shots} index={Math.max(0, pictures.findLastIndex(x => x.startMs <= p.positionMs))} playing={p.playing} /></Plate></div>
-          <div className="max-lg:hidden">{small}</div>
+          <div className="player-plate lg:my-auto"><Plate><Stage scenes={shots} index={Math.max(0, pictures.findLastIndex(x => x.startMs <= p.positionMs))} playing={p.playing} /></Plate><div className="max-lg:hidden">{small}</div></div>
         </Page>
-        <Page folio="Trailer" quietHead head={<div className="ml-auto flex gap-6">{links}</div>}>
+        <Page whole folio="Trailer" quietHead head={<div className="ml-auto flex gap-6">{links}</div>}>
           <div className="player-words">
             <div className="player-author">
-              <div className="player-portrait"><Author name={book.author.name} narrator={book.author.narrator} level={p.level} label={narratorLabel} /></div>
+              <div data-travels={`portrait ${book.author.id}`} className="player-portrait"><Author name={book.author.name} narrator={book.author.narrator} level={p.level} label={narratorLabel} /></div>
               <div className="min-w-0">
                 <h1 lang={own ? htmlLang(language) : "en"} className="text-xl font-semibold wrap-anywhere lg:text-2xl">{title}</h1>
                 <p className="font-sans text-sm text-muted">{narratorLabel}</p>
                 <p className="font-sans text-sm text-muted">Trailer, {Math.round(durationMs / 1000)} seconds</p>
               </div>
             </div>
-            {p.failed ? <div className="mt-4"><LoadError what="the audio" retry={p.retry} /></div> : <p lang={htmlLang(language)} className="player-line lg:min-h-40">{line?.text}</p>}
+            {p.failed ? <div className="mt-4"><LoadError what="the audio" drawing={<LampOut />} retry={p.retry} /></div> : <p lang={htmlLang(language)} className="player-line lg:min-h-[3lh]">{line?.text}</p>}
           </div>
           <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2">
             <Link to={`/book/${encodeURIComponent(book.id)}`} className="btn">Hear the whole story</Link>

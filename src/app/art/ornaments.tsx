@@ -76,3 +76,49 @@ export const EmptyBook = () => (
     <g transform="translate(196 84) rotate(24)"><Cut d="M-4 -12Q-15 -46 6 -78Q17 -44 4 -12Z" box={[-14, -78, 30, 68]} angle={36} gap={2.6} tone={x => 0.3 + x / 34} outline={1} /><path d="M5 -76Q3 -30 0 -10L-2 0L2 -9" fill="none" stroke={INK} strokeWidth="1.4" /></g>
   </>}</Print>
 );
+
+/** A drawer of a library's card catalogue, with one card pulled up: what has been asked for. */
+export const CardDrawer = () => (
+  <Print name="card drawer" box="0 0 240 142" className="drawing">{() => <>
+    <Table y={124} />
+    {[0, 1, 2, 3, 4].map(i => { const y = 30 + i * 8, up = i === 2 ? 22 : 0, x = 48 - i * 1.5, w = 144 + i * 3; return (
+      <g key={i}>
+        <Cut d={`M${x} ${y + 56}V${y - up}H${x + w}V${y + 56}Z`} box={[x, y - up, w, 60 + up]} gap={3} step={12} tone={(px, py) => 0.08 + (px - x) / w * 0.14 + (up ? 0 : (py - y) / 60)} outline={1} />
+        <path d={`M${x + 1} ${y - up + 7}H${x + w - 1}`} stroke={RED} strokeWidth="1.4" />
+        {up > 0 && <path d={`M${x + 12} ${y - up + 14}H${x + 86}M${x + 12} ${y - up + 20}H${x + 62}`} stroke={INK} strokeWidth="1.3" strokeDasharray="17 3 24 3" />}
+      </g>); })}
+    <Cut d="M34 74H206L202 124H38Z" box={[34, 74, 172, 50]} gap={2.8} step={8} bend={u => Math.sin(u / 21) * 1.4} tone={(x, y) => 0.32 + Math.abs(x - 96) / 260 + (y - 74) / 190} />
+    <Cut d="M92 84H148V101H92Z" flat={GOLD} box={[92, 84, 56, 17]} angle={90} gap={2.6} tone={x => Math.max(0, (x - 118) / 70)} /><path d="M99 90H140M99 95H126" stroke={INK} strokeWidth="1.1" />
+    <Cut d="M113 109Q120 104 127 109Q130 117 120 118Q110 117 113 109Z" flat={GOLD} box={[110, 104, 20, 15]} gap={2.2} tone={(_, y) => (y - 106) / 16} outline={1} />
+  </>}</Print>
+);
+
+/** A key with a paper label: the account. */
+export const LabelledKey = () => (
+  <Print name="key" box="0 0 240 118" className="drawing">{() => <>
+    <Table y={92} />
+    <path d="M62 52Q76 82 108 78T150 84" fill="none" stroke={RED} strokeWidth="1.8" />
+    <g transform="rotate(-7 120 56)">
+      <Cut d="M88 47H202V57H88Z" box={[88, 47, 114, 10]} gap={2.2} tone={(_, y) => 0.08 + (y - 46) / 13} />
+      <Cut d="M176 57V80H183V72H188V80H196V57Z" box={[176, 57, 20, 24]} angle={90} gap={2.4} tone={x => 0.2 + (x - 176) / 30} />
+      <Cut d="M84 43H94V61H84ZM100 44H104V60H100Z" flat={GOLD} box={[84, 43, 20, 18]} angle={90} gap={2.2} tone={x => (x - 84) / 40} outline={1} />
+      <path fillRule="evenodd" d="M58 26A26 26 0 1 1 57.900 26ZM58 38A14 14 0 1 0 58.100 38Z" fill={GOLD} stroke={INK} strokeWidth="1.300" />
+      <path d="M36 62A24 24 0 0 0 74 68M34 55A24 24 0 0 0 38 65" fill="none" stroke={INK} strokeWidth="1.6" /><path d="M40 58A19 19 0 0 0 68 68" fill="none" stroke={INK} strokeWidth="1" />
+    </g>
+    <g transform="rotate(9 172 88)"><Cut d="M150 76L160 68H212V100H160L150 92Z" box={[150, 68, 62, 32]} angle={-50} gap={3} tone={x => (x - 176) / 90} /><circle cx="158" cy="84" r="2.4" fill={INK} /><path d="M168 78H203M168 85H196M168 92H188" stroke={INK} strokeWidth="1.2" strokeDasharray="14 2.500 9 2.500" /></g>
+  </>}</Print>
+);
+
+/** A page that isn't there: an open book with one leaf torn out, on its way down. */
+export const TornLeaf = () => (
+  <Print name="torn leaf" box="0 -34 240 144" className="drawing">{() => <>
+    <Table y={86} />
+    <g transform="translate(108 40) scale(1.05)"><OpenBook blank /></g>
+    <path d="M109 42L112 26L114 36L117 20L119 34L122 24L123 40" fill={PAPER} stroke={INK} strokeWidth="1" strokeLinejoin="round" />
+    <g transform="rotate(16 178 -2)">
+      <Cut d="M146 -26L150 -20L145 -13L151 -6L146 2L152 9L147 16L151 22Q176 14 208 24Q202 0 210 -24Q178 -34 146 -26Z" box={[144, -34, 68, 60]} angle={62} gap={2.8} tone={(x, y) => 0.03 + (x - 150) / 150 + (y + 20) / 260} />
+      <path d="M160 -16Q180 -21 200 -15M159 -8Q180 -13 201 -7M161 0Q180 -5 190 -2" fill="none" stroke={INK} strokeWidth="1.1" strokeDasharray="13 2.400 19 2.400" />
+    </g>
+    <path d="M212 34Q226 30 224 18M140 -20Q132 -26 136 -34" fill="none" stroke={INK} strokeWidth="1" strokeLinecap="round" />
+  </>}</Print>
+);

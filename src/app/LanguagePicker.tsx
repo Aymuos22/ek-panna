@@ -16,7 +16,7 @@ export async function requestStory(book: string, language: string): Promise<Answ
   return r;
 }
 
-export function LanguageChoice({ details: { book, languages, sample } }: { details: BookDetails }) {
+export function LanguageChoice({ details: { book, languages, sample }, onPick }: { details: BookDetails; onPick: (language: string) => void }) {
   const usable = languages.filter(l => l.state !== "unavailable"), rest = languages.filter(l => l.state === "unavailable");
   const original = originalStoryLanguage(book.originalLanguage);
   const [picked, setPicked] = useState(() => (usable.find(l => l.language === original) ?? usable[0])?.language);
@@ -29,7 +29,7 @@ export function LanguageChoice({ details: { book, languages, sample } }: { detai
         <div className="mt-2 flex flex-wrap gap-2">
           {usable.map(({ language }) => (
             <label key={language} className="choice">
-              <input type="radio" name="language" value={language} checked={language === picked} onChange={() => setPicked(language)} className="sr-only" />
+              <input type="radio" name="language" value={language} checked={language === picked} onChange={() => { setPicked(language); onPick(language); }} className="sr-only" />
               {native(language) === languageName(language) ? languageName(language) : <><span lang={htmlLang(language)} className="font-native text-lg">{native(language)}</span><span className="text-sm">{languageName(language)}</span></>}
             </label>
           ))}

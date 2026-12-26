@@ -15,7 +15,7 @@ export function Talk({ book, manifest }: Props) {
   const [state, retry] = useApi<TalkOffer>(url);
   if (state.kind === "loading" || state.kind === "missing") return null; // most books have none, so nothing is promised
   return (
-    <section aria-labelledby="talk-title">
+    <section aria-labelledby="talk-title" className="keep">
       <h2 id="talk-title" className="text-xl font-semibold">Talk about this book</h2>
       {state.kind === "error" ? <div className="mt-4"><LoadError what="the conversation" retry={retry} /></div> : <Conversation url={url} minutes={state.data.minutes} book={book} manifest={manifest} />}
     </section>

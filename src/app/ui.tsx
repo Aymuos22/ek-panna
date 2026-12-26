@@ -20,18 +20,19 @@ export function Link({ to, className, current, children }: { to: string; classNa
 /** Changes the address without adding a history entry. */
 export function replaceQuery(params: Record<string, string>) {
   const query = new URLSearchParams(Object.entries(params).filter(([, v]) => v)).toString();
-  history.replaceState(history.state, "", location.pathname + (query ? `?${query}` : ""));
+  history.replaceState(history.state, "", location.pathname + (query ? `?${query}` : "") + location.hash);
 }
+const address = () => location.pathname + location.hash;
 /** The address, and the page turn when it changes. The browser would scroll the old page while it is still being turned, so the places are kept here. */
 export function usePath() {
-  const [path, setPath] = useState(location.pathname);
+  const [path, setPath] = useState(address);
   useEffect(() => {
     const scrolled = new Map<number, number>();
-    let shown = location.pathname, here = place();
+    let shown = address(), here = place();
     const update = (e: PopStateEvent) => {
       const from = shown, steps = e.isTrusted ? place() - here : 0;
       scrolled.set(here, scrollY);
-      [shown, here] = [location.pathname, place()];
+      [shown, here] = [address(), place()];
       const to = shown, top = e.isTrusted ? scrolled.get(here) ?? 0 : 0;
       turnPage(turnBetween(from, to, steps), () => { flushSync(() => setPath(to)); keepAt(top); });
     };
@@ -102,7 +103,7 @@ export const screenFiles: Record<string, () => Promise<unknown>> = {};
 /** What the screen behind a link will need. */
 export async function prepareFor(path: string) {
   try { // whatever fails here is asked for again by the screen, which says so
-    const [, page, book, language] = path.split("/").map(decodeURIComponent);
+    const [, page, book, language] = path.split("#")[0]!.split("/").map(decodeURIComponent);
     if ((page === "book" || page === "listen") && book) prepare(bookUrl(book));
     if (page === "listen" && book && language) prepare(storyUrl(book, language));
     await screenFiles[page!]?.();

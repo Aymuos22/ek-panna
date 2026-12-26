@@ -1,9 +1,11 @@
 import { type ComponentType, Suspense, lazy, useEffect, useRef, useState } from "react";
 import type { Part } from "../shared/api.ts";
-import { Boards, Book, Page, Ruled } from "./book.tsx";
+import { TornLeaf } from "./art/ornaments.tsx";
+import { Boards, Book, CONTENTS, Page, Ruled } from "./book.tsx";
 import { BOARDS, type Cover, Invitation, coverIsClosed, useOpening } from "./FrontCover.tsx";
 import { Library } from "./Library.tsx";
-import { ReaderSheet } from "./notifications.tsx";
+import { useReaderNav } from "./notifications.tsx";
+import { AFTERWORD } from "./pages.ts";
 import { Crash, Link, screenFiles, usePath, useTitle } from "./ui.tsx";
 
 /** A screen in its own file, so the contents page doesn't wait for the player. If it can't be fetched, Crash offers to reload.
@@ -27,35 +29,52 @@ const TrailerPage = screen(async () => (await import("./TrailerPage.tsx")).Trail
 Object.assign(screenFiles, { account: AccountPage.fetched, book: BookPage.fetched, listen: Listen.fetched, request: RequestPage.fetched, requests: Requests.fetched, trailer: TrailerPage.fetched });
 // Every shared part on one page, while developing. It is left out of a build.
 const Specimen = import.meta.env.DEV ? lazy(() => import("./Specimen.tsx")) : null;
-// Two art directions to choose from, while developing.
-const Directions = import.meta.env.DEV ? lazy(() => import("./directions/Directions.tsx")) : null;
 
 export function App() {
-  const path = usePath();
+  const address = usePath(), [path = "/", spread] = address.split("#"), after = spread !== undefined && AFTERWORD === `#${spread}`;
   const [cover, setCover] = useState<Cover>(() => (coverIsClosed() ? "closed" : "open")), closed = cover === "closed";
   const [started] = useState(cover); // on this visit
   const page = useRef<HTMLDivElement>(null), first = useRef(true);
   useOpening(page, cover, setCover);
   // After a link is followed, screen readers and the keyboard start at the new page, not at the old link.
-  useEffect(() => { if (first.current) first.current = false; else page.current?.focus({ preventScroll: true }); }, [path, closed]);
+  useEffect(() => { if (first.current) first.current = false; else page.current?.focus({ preventScroll: true }); }, [address, closed]);
   // The screens a page turns to, once this one has settled.
   useEffect(() => { const t = setTimeout(() => void Promise.all([BookPage, Listen, Requests, RequestPage].map(x => x.fetched())).catch(() => {}), 3_000); return () => clearTimeout(t); }, []);
   const waiting = <Book><Page><div className="pt-16"><Ruled label="Loading the page" /></div></Page><Page>{null}</Page></Book>;
   return (
     <div ref={page} tabIndex={-1} data-cover={cover === "open" ? undefined : cover} className={`outline-none ${started === "closed" && cover === "open" ? "was-closed" : ""}`} onClick={closed ? () => setCover("opening") : undefined}>
       {closed && <Invitation />}
-      <div inert={closed}><Boards value={cover === "open" ? null : BOARDS}><Crash key={path}><Suspense fallback={waiting}><Screen path={path} /></Suspense></Crash></Boards></div>
+      <div inert={closed}><Boards value={cover === "open" ? null : BOARDS}><Crash key={path}><Suspense fallback={waiting}><Screen path={path} after={after} /></Suspense></Crash></Boards></div>
     </div>
   );
 }
 
+function NotFound() {
+  const { news, links } = useReaderNav(location.pathname);
+  return (
+    <main>
+      <Book before={CONTENTS}>
+        <Page head={<><Link to="/" className="link">Contents</Link><div className="flex shrink-0 gap-2 sm:gap-6 lg:hidden">{links}</div></>}>
+          <p role="status">{news}</p>
+          <div className="drawing-alone mt-6 lg:mt-24"><TornLeaf /></div>
+        </Page>
+        <Page quietHead head={<div className="ml-auto flex gap-6">{links}</div>}>
+          <h1 className="mt-2 text-3xl font-semibold lg:mt-10">That page doesn't exist</h1>
+          <p className="mt-4">The address may be wrong, or the page was taken out.</p>
+          <Link to="/" className="btn mt-6 self-start">See the contents</Link>
+        </Page>
+      </Book>
+    </main>
+  );
+}
+
 const TITLES: Record<string, string> = { "/request": "Request a book", "/requests": "My requests", "/account": "Your account", "/admin": "Feedback and clicks", "/review": "Texts to approve" };
-function Screen({ path }: { path: string }) {
+function Screen({ path, after }: { path: string; after: boolean }) {
   useTitle(TITLES[path] ?? null);
   const [, page, book, language, part] = path.split("/").map(decodeURIComponent);
   if (page === "listen" && book && language) {
     const which: Part = part === "teaser" ? "teaser" : "story";
-    return <Listen key={path} book={book} language={language} part={which} />;
+    return <Listen key={path} book={book} language={language} part={which} after={after} />;
   }
   if (page === "trailer" && book && language) return <TrailerPage key={path} book={book} language={language} />;
   if (page === "book" && book) return <BookPage key={book} id={book} />;
@@ -65,9 +84,8 @@ function Screen({ path }: { path: string }) {
   if (path === "/requests") return <Requests />;
   if (path === "/admin") return <Admin />;
   if (Specimen && page === "specimen") return <Specimen />;
-  if (Directions && page === "directions") return <Directions />;
   if (path !== "/") {
-    return <ReaderSheet><h1 className="mt-4 text-3xl font-semibold lg:mt-10">That page doesn't exist</h1><p className="mt-4">The address may be wrong, or the page was taken out.</p><Link to="/" className="btn mt-6">See the contents</Link></ReaderSheet>;
+    return <NotFound />;
   }
   return <Library />;
 }

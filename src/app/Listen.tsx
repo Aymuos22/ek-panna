@@ -3,11 +3,12 @@ import type { Book as BookInfo, BookDetails, Manifest, ManifestScene, Part, Stor
 import { htmlLang } from "../shared/languages.ts";
 import { LampOut } from "./art/ornaments.tsx";
 import { Author } from "./Author.tsx";
-import { Book, Entry, Page, Plate, RibbonBar, Ruled } from "./book.tsx";
-import { Arrive, EndScreen, TeaserEnd } from "./EndScreen.tsx";
+import { Book, Entry, Page, Plate, RibbonBar, Ruled, type Way } from "./book.tsx";
+import { EndScreen, TeaserEnd } from "./EndScreen.tsx";
 import { LanguageSelect, requestStory } from "./LanguagePicker.tsx";
 import { Making } from "./Making.tsx";
 import { useReaderNav } from "./notifications.tsx";
+import { AFTERWORD, lastOpened } from "./pages.ts";
 import { shorten } from "./subtitles.ts";
 import { Link, LoadError, bookUrl, go, replaceQuery, storyUrl, useApi, useTitle } from "./ui.tsx";
 import { isCovered } from "./turn.ts";
@@ -16,7 +17,9 @@ import { usePlayer } from "./usePlayer.ts";
 
 export const clock = (ms: number) => { const s = Math.round(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
 
-export function Listen({ book, language, part }: { book: string; language: string; part: Part }) {
+/** after: the page has been turned to what follows the story. */
+export function Listen({ book, language, part, after }: { book: string; language: string; part: Part; after: boolean }) {
+  lastOpened.book = book;
   const [state, retry] = useApi<{ manifest: Manifest }>(storyUrl(book, language), { remember: true });
   const [details] = useApi<BookDetails>(bookUrl(book), { remember: true });
   // Arriving from another language, start at the scene the listener was on.
@@ -27,15 +30,16 @@ export function Listen({ book, language, part }: { book: string; language: strin
     go(`/listen/${encodeURIComponent(book)}/${choice.language}${part === "teaser" ? "/teaser" : scene.current ? `?scene=${scene.current + 1}` : ""}`);
   };
   const { news, links } = useReaderNav(`/listen/${book}/${language}`);
+  const before: Way = { to: `/book/${encodeURIComponent(book)}`, label: "About this book" };
   const head = {
     left: (small: ReactNode) => <><Link to={`/book/${encodeURIComponent(book)}`} className="link shrink-0">About this book</Link><div className="min-w-0 lg:hidden">{small}</div></>,
     select: details.kind === "ready" && <LanguageSelect details={details.data} value={language} onPick={pick} />,
     news, links,
   };
-  if (state.kind === "ready") return <StoryPlayer head={head} manifest={state.data.manifest} part={part} book={details.kind === "ready" ? details.data.book : null} first={first} onScene={i => { scene.current = i; }} />;
+  if (state.kind === "ready") return <StoryPlayer head={head} before={before} atEnd={after} manifest={state.data.manifest} part={part} book={details.kind === "ready" ? details.data.book : null} first={first} onScene={i => { scene.current = i; }} />;
   return (
     <main>
-      <Book>
+      <Book before={before}>
         <Page head={head.left(head.select)}>
           <p role="status">{news}</p>
           <div aria-hidden className={`mt-2 ${state.kind === "loading" ? "" : "max-lg:hidden"}`}><Plate><div className="well aspect-video" /></Plate></div>
@@ -53,26 +57,33 @@ export function Listen({ book, language, part }: { book: string; language: strin
 type Head = { left: (small: ReactNode) => ReactNode; select: ReactNode; news: ReactNode; links: ReactNode };
 
 /** The picture on one page, the author and their words on the other, and the controls below both. */
-function StoryPlayer({ head, manifest, part, book, first, onScene }: { head: Head; manifest: Manifest; part: Part; book: BookInfo | null; first: number; onScene: (index: number) => void }) {
+function StoryPlayer({ head, before, atEnd, manifest, part, book, first, onScene }: { head: Head; before: Way; atEnd: boolean; manifest: Manifest; part: Part; book: BookInfo | null; first: number; onScene: (index: number) => void }) {
   useTitle(manifest.title);
   const scenes = manifest.parts[part];
-  const p = usePlayer(scenes, Math.min(first, scenes.length - 1));
+  const p = usePlayer(scenes, Math.min(first, scenes.length - 1), !atEnd);
   useEffect(() => replaceQuery({}), []); // the scene in the address has done its job
   useEffect(() => { if (part === "story") onScene(p.index); }, [part, p.index]);
-  const [atEnd, setAtEnd] = useState(false); // stays open if the listener goes back to a scene
   const frame = useRef<HTMLDivElement>(null);
   const [full, setFull] = useFullScreen(frame);
-  useEffect(() => { if (p.ended) { setFull(false); setAtEnd(true); } }, [p.ended]);
   const scene = scenes[p.index]!, lang = htmlLang(manifest.language);
   const lines = useMemo(() => scene.subtitles.flatMap(shorten), [scene]);
   const line = lines.findLast(x => x.startMs <= p.sceneMs) ?? lines[0];
   const base = `/listen/${manifest.bookId}/${manifest.language}`;
+  const here = part === "teaser" ? `${base}/teaser` : base, next: Way = { to: here + AFTERWORD, label: part === "teaser" ? "After the teaser" : manifest.cards.length > 0 ? "Flashcards and feedback" : "Feedback and book links" };
+  // When the story is over the page turns by itself. The player stays as it was for whoever turns back.
+  useEffect(() => {
+    if (!p.ended || atEnd) return;
+    setFull(false);
+    const t = setTimeout(() => go(next.to));
+    return () => clearTimeout(t);
+  }, [p.ended]);
+  useEffect(() => { if (atEnd) { setFull(false); if (p.playing) p.toggle(); } }, [atEnd]); // nothing plays on a page without its controls
   const other = <Link to={part === "teaser" ? base : `${base}/teaser`} className="link">{part === "teaser" ? "Play the full story" : "Play the teaser"}</Link>;
   const plates = (
     <>
       {scenes.length > 1 && (
         <nav aria-label="Scenes">
-          <h2 className="font-serif text-lg font-semibold">Plates</h2>
+          <div className="flex flex-wrap items-center justify-between gap-x-4"><h2 className="font-serif text-lg font-semibold">Plates</h2><Link to={next.to} className="link max-md:hidden">{next.label}</Link></div>
           <ol className="lg:grid lg:grid-flow-col lg:gap-x-8" style={{ gridTemplateRows: `repeat(${Math.ceil(scenes.length / 2)}, auto)`, gridAutoColumns: "minmax(0, 1fr)" }}>
             {scenes.map((x, i) => (
               <li key={x.audio}><button type="button" onClick={() => p.seek(p.starts[i]!)} aria-current={i === p.index || undefined} className="block w-full cursor-pointer">
@@ -82,21 +93,25 @@ function StoryPlayer({ head, manifest, part, book, first, onScene }: { head: Hea
           </ol>
         </nav>
       )}
-      {scenes.length > 1 && !atEnd && <button type="button" onClick={() => setAtEnd(true)} className="link mt-2 self-start text-left">Skip to {manifest.cards.length > 0 ? "the flashcards, feedback" : "feedback"} and book links</button>}
     </>
   );
+  if (atEnd) {
+    const back: Way = { to: here, label: part === "teaser" ? "Back to the teaser" : "Back to the story" };
+    const heads = [<><Link to={here} className="link">{back.label}</Link><div className="flex shrink-0 gap-2 sm:gap-6 lg:hidden">{head.links}</div></>, <div className="ml-auto flex gap-6">{head.links}</div>] as const;
+    return <main>{part === "story" ? <EndScreen manifest={manifest} book={book} heads={heads} back={back} /> : <TeaserEnd manifest={manifest} book={book} to={base} heads={heads} back={back} />}</main>;
+  }
   return (
     <main>
       <div ref={frame} data-full={full || undefined} className="player">
-        <Book>
-          <Page head={head.left(head.select)}>
+        <Book before={before} after={next}>
+          <Page whole head={head.left(head.select)}>
             <p role="status" className="full:hidden">{head.news}</p>
             <div className={`player-plate ${scenes.length > 1 ? "" : "lg:my-auto"}`}>
               <Plate caption={<><span className="font-sans text-sm">Plate {p.index + 1}.</span> <span lang={lang}>{scene.title}</span></>}><Stage rises scenes={scenes} index={p.index} playing={p.playing} /></Plate>
             </div>
-            <div className="mt-6 max-lg:hidden full:hidden">{plates}</div>
+            <div className="player-list mt-4 max-lg:hidden full:hidden">{plates}</div>
           </Page>
-          <Page folio={part === "story" ? `Scene ${p.index + 1} of ${scenes.length}` : "Teaser"} quietHead head={<div className="ml-auto flex min-w-0 items-center gap-6">{head.select}{head.links}</div>}>
+          <Page whole folio={part === "story" ? `Scene ${p.index + 1} of ${scenes.length}` : "Teaser"} quietHead head={<div className="ml-auto flex min-w-0 items-center gap-6">{head.select}{head.links}</div>}>
             <div className="player-words">
               <div className="player-author">
                 <div data-travels={book ? `portrait ${book.author.id}` : undefined} className="player-portrait"><Author name={manifest.author.name} narrator={book?.author.narrator ?? null} level={p.level} label={manifest.narratorLabel} /></div>
@@ -126,12 +141,6 @@ function StoryPlayer({ head, manifest, part, book, first, onScene }: { head: Hea
           </div>
         </Book>
       </div>
-
-      {atEnd && (
-        <div inert={full}>
-          <Arrive>{part === "story" ? <EndScreen manifest={manifest} book={book} /> : <TeaserEnd manifest={manifest} book={book} to={base} />}</Arrive>
-        </div>
-      )}
     </main>
   );
 }

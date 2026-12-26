@@ -1,5 +1,6 @@
 import { type FormEvent, type ReactNode, useCallback, useEffect, useState } from "react";
 import type { Answer } from "./send.ts";
+import { LampOut, Shelf } from "./art/ornaments.tsx";
 import { Ruled } from "./book.tsx";
 import { ReaderSheet } from "./notifications.tsx";
 import { Link, LoadError, Note } from "./ui.tsx";
@@ -33,8 +34,8 @@ export function AdminPage<T extends object>({ title, url, what, children }: { ti
     <ReaderSheet>
       <h1 className="mt-4 text-3xl font-semibold">{title}</h1>
       {state === "loading" && <div className="mt-8 max-w-prose"><Ruled lines={6} label={`Loading ${what}`} /></div>}
-      {state === "error" && <div className="mt-8 max-w-prose"><LoadError what={what} retry={load} /></div>}
-      {state === "missing" && <div className="mt-8 max-w-prose"><Note title="There's nothing here to check" action={<Link to="/review" className="btn">See all texts</Link>}><p>The address may be wrong, or the text was written again.</p></Note></div>}
+      {state === "error" && <div className="mt-8 max-w-prose"><LoadError what={what} drawing={<LampOut />} retry={load} /></div>}
+      {state === "missing" && <div className="mt-8 max-w-prose"><Note drawing={<Shelf />} title="There's nothing here to check" action={<Link to="/review" className="btn">See all texts</Link>}><p>The address may be wrong, or the text was written again.</p></Note></div>}
       {(state === "locked" || state === "wrong") && (
         <form className="mt-6 max-w-sm" onSubmit={(e: FormEvent) => { e.preventDefault(); token = typed; void load(); }}>
           <p className="mb-4">Type the admin token, or <Link to="/account" className="text-cover underline decoration-1 underline-offset-4">sign in</Link> with an admin account.</p>

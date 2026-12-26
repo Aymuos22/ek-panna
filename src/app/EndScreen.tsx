@@ -1,34 +1,37 @@
-import { type CSSProperties, useEffect, useRef, useState } from "react";
+import { type CSSProperties, type ReactNode, useDeferredValue, useEffect, useState } from "react";
 import type { Book as BookInfo, Feedback, Flashcard, Manifest } from "../shared/api.ts";
 import { htmlLang, languageName, originalStoryLanguage } from "../shared/languages.ts";
 import { type Target, bookLinks } from "../shared/links.ts";
 import { COMMENT_LIMIT } from "../shared/voice.ts";
 import { SmallCover } from "./art/cover.tsx";
 import { LampOut, Ornament } from "./art/ornaments.tsx";
-import { Book, Page, Ruled, Slip } from "./book.tsx";
+import { Book, Page, Ruled, Slip, type Way } from "./book.tsx";
 import { send as sendToServer } from "./send.ts";
 import { ReadingPlan } from "./ReadingPlan.tsx";
 import { Speak } from "./Speak.tsx";
 import { Talk } from "./Talk.tsx";
+import { isCovered } from "./turn.ts";
 import { Link, LoadError, useApi } from "./ui.tsx";
 
 const heading = "text-xl font-semibold";
 
 /** After the story: cards, a conversation and the book itself on one page, facing the afterword with feedback and a plan for reading. */
-export function EndScreen({ manifest, book }: { manifest: Manifest; book: BookInfo | null }) {
+type Spread = { heads: readonly [ReactNode, ReactNode]; back: Way };
+export function EndScreen({ manifest, book, heads, back }: { manifest: Manifest; book: BookInfo | null } & Spread) {
+  const rest = useDeferredValue(true, !isCovered()); // what lies further down comes a step later, while the turning page still hides it
   return (
-    <Book>
-      <Page folio={manifest.cards.length > 0 ? "Flashcards" : undefined}>
-        <div className="space-y-12 pt-8 lg:pt-18">
+    <Book before={back}>
+      <Page head={heads[0]} folio={manifest.cards.length > 0 ? "Flashcards" : undefined}>
+        <div className="space-y-12 pt-2">
           {manifest.cards.length > 0 ? <Cards manifest={manifest} genre={book?.genre?.id ?? ""} /> : <p lang={htmlLang(manifest.language)} className="py-16 text-center text-2xl text-muted max-lg:hidden">{manifest.title}</p>}
-          {book && <Talk book={book} manifest={manifest} />}
-          {book && <BookLinks book={book} language={manifest.language} />}
+          {rest && book && <Talk book={book} manifest={manifest} />}
+          {rest && book && <BookLinks book={book} language={manifest.language} />}
         </div>
       </Page>
-      <Page folio="Afterword">
-        <div className="space-y-12 pt-4 lg:pt-18">
+      <Page quietHead head={heads[1]} folio="Afterword">
+        <div className="space-y-12 pt-4 lg:pt-2">
           <FeedbackForm bookId={manifest.bookId} language={manifest.language} />
-          {book && <ReadingPlan book={book} language={manifest.language} sample={manifest.sample} />}
+          {rest && book && <ReadingPlan book={book} language={manifest.language} sample={manifest.sample} />}
         </div>
       </Page>
     </Book>
@@ -36,11 +39,11 @@ export function EndScreen({ manifest, book }: { manifest: Manifest; book: BookIn
 }
 
 /** After the teaser: the whole story, or the book itself. */
-export function TeaserEnd({ manifest, book, to }: { manifest: Manifest; book: BookInfo | null; to: string }) {
+export function TeaserEnd({ manifest, book, to, heads, back }: { manifest: Manifest; book: BookInfo | null; to: string } & Spread) {
   return (
-    <Book>
-      <Page><div className="pt-8 lg:pt-18"><h2 className="text-2xl font-semibold">That was the teaser</h2><p className="mt-2">The whole story of <span lang={htmlLang(manifest.language)}>{manifest.title}</span> is ready to play.</p><Link to={to} className="btn mt-6">Play the full story</Link></div></Page>
-      <Page><div className="pt-4 lg:pt-18">{book && <BookLinks book={book} language={manifest.language} />}</div></Page>
+    <Book before={back} after={{ to, label: "The full story" }}>
+      <Page head={heads[0]}><div className="pt-2 lg:pt-10"><h2 className="text-2xl font-semibold">That was the teaser</h2><p className="mt-2">The whole story of <span lang={htmlLang(manifest.language)}>{manifest.title}</span> is ready to play.</p><Link to={to} className="btn mt-6">Play the full story</Link></div></Page>
+      <Page quietHead head={heads[1]}><div className="pt-4 lg:pt-10">{book && <BookLinks book={book} language={manifest.language} />}</div></Page>
     </Book>
   );
 }
@@ -59,6 +62,7 @@ function Cards({ manifest: { cards, language, original, sample }, genre }: { man
     <section aria-labelledby="cards-title">
       <h2 id="cards-title" className="text-2xl font-semibold">Think it over</h2>
       <p className="mt-2 text-base text-muted">{sample ? "Sample cards" : "Written by AI from the book"}. Each answer is one way to read the story.</p>
+      <div className="keep">
       <div className="deck-room">
         <div className="deck" style={{ "--under": cards.length - 1 } as CSSProperties}>
           {cards.map((card, i) => (
@@ -71,6 +75,7 @@ function Cards({ manifest: { cards, language, original, sample }, genre }: { man
         {step(-1, "Previous")}
         <p aria-live="polite" className="font-sans text-base text-muted tabular-nums">Card {at + 1} of {cards.length}</p>
         {step(1, "Next")}
+      </div>
       </div>
       <label key={at} className="mt-4 block">
         <span className="text-sm text-muted">Your own answer, if you like. Only you see it, and it isn't saved.</span>
@@ -93,7 +98,7 @@ function Card({ number, card, language, original, genre, depth, moves }: { numbe
         <i className="card-edge is-left" /><i className="card-edge is-right" />
         <span aria-hidden={!!flipped} className="card-face">
           {head("Question")}
-          <span className="flex grow flex-col p-4"><span lang={lang} className="card-lines block grow text-xl">{card.question}</span></span>
+          <span className="flex grow flex-col p-4"><span lang={lang} className="card-lines block grow text-xl low:min-h-[3lh]">{card.question}</span></span>
           {turn("Turn over for one answer")}
         </span>
         <span aria-hidden={!flipped} className="card-face card-back">
@@ -119,12 +124,10 @@ function FeedbackForm({ bookId, language }: { bookId: string; language: string }
   const [state, retry] = useApi<{ feedback: Feedback | null }>(url);
   return (
     <section aria-labelledby="feedback-title">
-      <h2 className="text-2xl font-semibold">Afterword</h2>
-      <h3 id="feedback-title" className={`mt-6 ${heading}`}>How was it?</h3>
-      <p className="mt-1 text-base text-muted">Optional, and you don't need an account.</p>
+      <h2 id="feedback-title" className="text-2xl font-semibold">How was it?</h2>
       {state.kind === "loading" && <div className="mt-4"><Ruled label="Loading your feedback" /></div>}
       {(state.kind === "error" || state.kind === "missing") && <div className="mt-4"><LoadError what="your feedback" drawing={<LampOut />} retry={retry} /></div>}
-      {state.kind === "ready" && <div className="mt-4"><Slip title="Reader's slip"><Form url={url} saved={state.data.feedback} /></Slip></div>}
+      {state.kind === "ready" && <div className="mt-4"><Slip long title="Reader's slip" end="Optional, no sign-in"><Form url={url} saved={state.data.feedback} /></Slip></div>}
     </section>
   );
 }
@@ -152,10 +155,10 @@ function Form({ url, saved }: { url: string; saved: Feedback | null }) {
     return fits;
   };
   return (
-    <form className="space-y-6" onSubmit={e => { e.preventDefault(); void send(); }}>
-      <fieldset>
-        <legend>Rate the story</legend>
-        <div className="mt-1 -ml-1.5 flex">
+    <form className="space-y-6 lg:space-y-5 low:space-y-3" onSubmit={e => { e.preventDefault(); void send(); }}>
+      <fieldset className="lg:flex lg:items-center lg:justify-between">
+        <legend className="lg:float-left">Rate the story</legend>
+        <div className="mt-1 -ml-1.5 flex lg:mt-0">
           {[1, 2, 3, 4, 5].map(n => (
             <label key={n} className="grid size-12 cursor-pointer place-items-center has-focus-visible:outline-3 has-focus-visible:outline-cover">
               <input type="radio" name="stars" checked={stars === n} onChange={() => edit(setStars)(n)} className="sr-only" aria-label={n === 1 ? "1 star" : `${n} stars`} />
@@ -174,7 +177,7 @@ function Form({ url, saved }: { url: string; saved: Feedback | null }) {
       </fieldset>
       <div>
       <label className="block">Anything to add?
-        <textarea value={comment} maxLength={COMMENT_LIMIT} onChange={e => edit(setComment)(e.target.value)} rows={3} className="field on-lines mt-2" />
+        <textarea value={comment} maxLength={COMMENT_LIMIT} onChange={e => edit(setComment)(e.target.value)} rows={2} className="field on-lines mt-2" />
         {comment.length >= 400 && <span className="mt-1 block font-sans text-sm tabular-nums text-muted">{COMMENT_LIMIT - comment.length} characters left</span>}
       </label>
       <Speak url={url.replace(/feedback$/, "dictate")} onText={add} />
@@ -201,7 +204,7 @@ export function BookLinks({ book, language }: { book: BookInfo; language: string
       className={style}>{label}</a>
   );
   return (
-    <section aria-labelledby="read-title">
+    <section aria-labelledby="read-title" className="keep">
       <div className="flex items-center gap-5">
         <SmallCover book={book} />
         <div><h3 id="read-title" className={heading}>Get this book</h3><p className="mt-1 text-base">{book.title} by {book.author.name}. Links open in a new tab.</p></div>
@@ -213,15 +216,4 @@ export function BookLinks({ book, language }: { book: BookInfo; language: string
       </div>
     </section>
   );
-}
-
-/** Brings the end of the story into view, for the eye and for screen readers. */
-export function Arrive({ children }: { children: React.ReactNode }) {
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    ref.current?.focus({ preventScroll: true });
-    ref.current?.scrollIntoView({ behavior: still ? "auto" : "smooth", block: "start" });
-  }, []);
-  return <div ref={ref} tabIndex={-1} className="scroll-mt-4 outline-none">{children}</div>;
 }

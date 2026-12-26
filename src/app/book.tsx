@@ -1,12 +1,52 @@
-import { type CSSProperties, type ReactNode, createContext, useContext } from "react";
+import { type CSSProperties, type ReactNode, createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { useTheme } from "./theme.ts";
-import { lampLight } from "./turn.ts";
+import { lampLight, turnPage } from "./turn.ts";
 import { Link } from "./ui.tsx";
 
-/** One page on a phone, two facing pages from 1024px. Give it two Pages. */
-export function Book({ children }: { children: ReactNode }) {
-  return <div className="desk"><div className="book">{children}{useContext(Boards)}</div></div>;
+/** Where an arrow at the edge of the book leads. */
+export type Way = { to: string; label: string };
+export const CONTENTS: Way = { to: "/", label: "Contents" };
+type Leaves = { leaf: number; report: (page: string, leaves: number) => void; show: (leaf: number) => void };
+const Leaves = createContext<Leaves>({ leaf: 0, report: () => {}, show: () => {} });
+const keptLeaf = () => (history.state as { leaf?: number } | null)?.leaf ?? 0;
+
+/** One page on a phone, two facing pages from 1024px. Give it two Pages.
+ * A spread always has the same size: what doesn't fit on a page goes on overleaf. The arrows at its edges turn the leaves, and after the last one the page to the next screen.
+ * restart: when this changes, the first leaf is shown again. */
+export function Book({ before, after, restart, children }: { before?: Way; after?: Way; restart?: string; children: ReactNode }) {
+  const [wanted, setWanted] = useState(keptLeaf); // the place is kept with the address, for whoever comes back
+  const [counts, setCounts] = useState<Record<string, number>>({});
+  const total = Math.max(1, ...Object.values(counts)), leaf = Math.min(wanted, total - 1);
+  const report = useCallback((page: string, leaves: number) => setCounts(old => (old[page] === leaves ? old : { ...old, [page]: leaves })), []);
+  const show = useCallback((to: number) => { history.replaceState({ ...history.state, leaf: to }, ""); setWanted(to); }, []);
+  const begun = useRef(restart);
+  useEffect(() => { if (begun.current !== restart) { begun.current = restart; show(0); } }, [restart, show]);
+  const ways = useRef<HTMLElement>(null);
+  const turn = (by: 1 | -1) => {
+    const held = ways.current?.contains(document.activeElement);
+    turnPage(by === 1 ? "forward" : "back", () => flushSync(() => show(leaf + by)), false);
+    if (held && !ways.current?.contains(document.activeElement)) ways.current?.querySelector<HTMLElement>(".turner")?.focus(); // the arrow that was pressed is gone at the last leaf
+  };
+  const arrow = (by: 1 | -1, way?: Way) => {
+    const inside = leaf + by >= 0 && leaf + by < total, className = `turner ${by === 1 ? "is-next" : "is-back"}`;
+    const face = (label: string) => <>
+      <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={by === 1 ? "M5 16H26M18 8L26 16L18 24" : "M27 16H6M14 8L6 16L14 24"} /></svg>
+      <span className="turner-label"><span className="sr-only">{by === 1 ? "Next page: " : "Previous page: "}</span>{label}</span></>;
+    if (inside) return <button type="button" onClick={() => turn(by)} className={className}>{face(`${leaf + by + 1} of ${total}`)}</button>;
+    return way && <Link to={way.to} className={className}>{face(way.label)}</Link>;
+  };
+  const leaves = useMemo(() => ({ leaf, report, show }), [leaf, report, show]);
+  return (
+    <div className="desk">
+      <div className="book">
+        <Leaves value={leaves}>{children}</Leaves>
+        <nav ref={ways} aria-label="Turn the page" className="turners">{arrow(-1, before)}{arrow(1, after)}</nav>
+        {total > 1 && <p role="status" className="sr-only">Leaf {leaf + 1} of {total}</p>}
+        {useContext(Boards)}
+      </div>
+    </div>
+  );
 }
 /** What makes the first book a solid thing while it is closed or being opened. Empty the rest of the time. */
 export const Boards = createContext<ReactNode>(null);
@@ -14,9 +54,45 @@ export const Boards = createContext<ReactNode>(null);
 /** One wide page, for tables and for texts side by side. */
 export const Sheet = ({ head, children }: { head: ReactNode; children: ReactNode }) => <div className="desk"><div className="sheet"><div className="running-head">{head}</div>{children}</div></div>;
 
-/** head: the running header. folio: the page number, shown only in a spread. quietHead: the header is empty on a phone. */
-export function Page({ head, folio, quietHead = false, children }: { head?: ReactNode; folio?: string; quietHead?: boolean; children: ReactNode }) {
-  return <div className="page">{head && <div className={`running-head ${quietHead ? "max-lg:hidden" : ""}`}>{head}</div>}{children}{folio && <p className="folio">{folio}</p>}</div>;
+/** head: the running header. folio: the page number, shown only in a spread. quietHead: the header is empty on a phone.
+ * In a spread the page is one column of a text that goes on in more columns, out of sight to the right; turning a leaf moves the next one in. A page with fewer leaves than the other stays on its last.
+ * whole: what is on it always fits, so it has no leaves. */
+export function Page({ head, folio, quietHead = false, whole = false, children }: { head?: ReactNode; folio?: string; quietHead?: boolean; whole?: boolean; children: ReactNode }) {
+  const { leaf, report, show } = useContext(Leaves), id = useId();
+  const flow = useRef<HTMLDivElement>(null), [count, setCount] = useState(1), own = Math.min(leaf, count - 1);
+  const step = () => flow.current!.clientWidth + parseFloat(getComputedStyle(flow.current!).columnGap);
+  useLayoutEffect(() => {
+    const text = flow.current;
+    if (!text) return;
+    let over = false;
+    const measure = () => {
+      if (over) return;
+      const n = getComputedStyle(text).columnCount === "1" ? Math.max(1, Math.round((text.scrollWidth + step() - text.clientWidth) / step())) : 1;
+      setCount(n);
+      report(id, n);
+    };
+    measure();
+    const size = new ResizeObserver(measure), words = new MutationObserver(measure);
+    size.observe(text);
+    words.observe(text, { subtree: true, childList: true, characterData: true, attributeFilter: ["open", "style"] });
+    text.addEventListener("load", measure, true);
+    void document.fonts.ready.then(measure);
+    return () => { over = true; size.disconnect(); words.disconnect(); text.removeEventListener("load", measure, true); report(id, 1); };
+  }, [id, report]);
+  // The keyboard goes on to the next leaf by itself.
+  const follow = (e: { target: Element }) => {
+    if (count === 1) return;
+    const to = Math.floor((e.target.getBoundingClientRect().left - flow.current!.getBoundingClientRect().left + 8) / step());
+    if (to >= 0 && to < count && to !== own) show(to);
+  };
+  const foot = [folio, count > 1 && `${own + 1} of ${count}`].filter(Boolean).join(", ");
+  return (
+    <div className="page">
+      {head && <div className={`running-head ${quietHead ? "max-lg:hidden" : ""}`}>{head}</div>}
+      {whole ? children : <div ref={flow} onFocus={follow} className="flow" style={{ "--leaf": own } as CSSProperties}>{children}</div>}
+      {foot && <p className="folio">{foot}</p>}
+    </div>
+  );
 }
 
 /** A line of a contents page: number, title, dots, and what the dots lead to. */
@@ -39,7 +115,7 @@ export function Entry({ number, title, lang, end, quiet = false, current = false
 
 /** ornament: a small drawing that stands on the line. */
 export function PartHeading({ number, ornament, children }: { number: number; ornament?: ReactNode; children: ReactNode }) {
-  return <div className="flex items-end justify-between gap-3 border-b border-gold"><div className="flex min-w-0 items-baseline gap-3 pb-2"><span className="shrink-0 font-sans text-sm text-muted">Part {number}</span><h3 className="text-xl font-semibold">{children}</h3></div>{ornament}</div>;
+  return <div className="heading flex items-end justify-between gap-3 border-b border-gold"><div className="flex min-w-0 items-baseline gap-3 pb-2"><span className="shrink-0 font-sans text-sm text-muted">Part {number}</span><h3 className="text-xl font-semibold">{children}</h3></div>{ornament}</div>;
 }
 
 /** A picture in a gold frame with its caption below. */
@@ -79,9 +155,9 @@ export function Stamp({ tone = "cover", at, children }: { tone?: "cover" | "ribb
   );
 }
 
-/** A library's request slip: a heading line, then what is written on it. */
-export function Slip({ title = "Request slip", end, children }: { title?: string; end?: ReactNode; children: ReactNode }) {
-  return <div className="slip"><p className="flex justify-between gap-4 border-b-2 border-cover px-4 py-2 font-sans text-sm text-muted"><span>{title}</span>{end && <span>{end}</span>}</p><div className="p-4 sm:p-6">{children}</div></div>;
+/** A library's request slip: a heading line, then what is written on it. long: it may go on overleaf. */
+export function Slip({ title = "Request slip", end, long = false, children }: { title?: string; end?: ReactNode; long?: boolean; children: ReactNode }) {
+  return <div className={`slip ${long ? "may-break" : ""}`}><p className="flex justify-between gap-4 border-b-2 border-cover px-4 py-2 font-sans text-sm text-muted"><span>{title}</span>{end && <span>{end}</span>}</p><div className="p-4 sm:p-6 low:py-3">{children}</div></div>;
 }
 
 /** Lines waiting for their words: each is drawn in ink, one after the other. label is read out. */

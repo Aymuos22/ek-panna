@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import type { BookRequest, Notification, RequestStatus } from "../shared/api.ts";
 import { languageName } from "../shared/languages.ts";
-import { Book, InkLine, Page, Ruled, Slip, Stamp } from "./book.tsx";
+import { CardDrawer, LampOut } from "./art/ornaments.tsx";
+import { Book, CONTENTS, InkLine, Page, Ruled, Slip, Stamp } from "./book.tsx";
 import { NotifyMe, refreshNews, useReaderNav } from "./notifications.tsx";
 import { RequestTabs } from "./RequestBook.tsx";
 import { Link, LoadError, Note, useApi } from "./ui.tsx";
@@ -44,9 +45,9 @@ export function Requests() {
   const ended = (r: BookRequest) => past.find(n => n.bookId === r.bookId && n.language === r.language && n.ready === (r.status === "ready"))?.at;
   return (
     <main className="pb-16 lg:pb-0">
-      <Book>
+      <Book before={CONTENTS}>
         <Page folio="Requests" head={<><Link to="/" className="link">Contents</Link><div className="flex shrink-0 gap-2 sm:gap-6 lg:hidden">{links}</div></>}>
-          <div className="lg:sticky lg:top-6">
+          <div>
             <h1 className="mt-4 text-3xl font-semibold lg:mt-10">My requests</h1>
             <p className="mt-4 text-muted">Every story you've asked for, newest first.</p>
             {news.length > 0 && (
@@ -62,13 +63,14 @@ export function Requests() {
             )}
             {working && <NotifyMe />}
             {requests.length > 0 && <Link to="/request" className="btn-quiet mt-6 max-lg:hidden">Request a book</Link>}
+            <div className={`drawing-alone mt-12 max-lg:hidden ${requests.length ? "low:hidden" : ""}`}><CardDrawer /></div>
           </div>
         </Page>
         <Page folio="Slips" quietHead head={<div className="ml-auto flex gap-6">{links}</div>}>
-          <div className="lg:mt-10">
+          <div className="lg:mt-2">
             {state.kind === "loading" && <Slip><Ruled label="Loading your requests" /></Slip>}
-            {(state.kind === "error" || state.kind === "missing") && <LoadError what="your requests" retry={retry} />}
-            {state.kind === "ready" && requests.length === 0 && <Note title="You haven't asked for a story yet" action={<Link to="/request" className="btn">Request a book</Link>}><p>When you do, its slip is kept here and shows how far along it is.</p></Note>}
+            {(state.kind === "error" || state.kind === "missing") && <LoadError what="your requests" drawing={<LampOut />} retry={retry} />}
+            {state.kind === "ready" && requests.length === 0 && <Note drawing={<div className="contents lg:hidden"><CardDrawer /></div>} title="You haven't asked for a story yet" action={<Link to="/request" className="btn">Request a book</Link>}><p>When you do, its slip is kept here and shows how far along it is.</p></Note>}
             {requests.length > 0 && <ul className="space-y-6">{requests.map(r => <li key={r.id}><RequestSlip request={r} ended={ended(r)} /></li>)}</ul>}
           </div>
         </Page>
@@ -92,7 +94,7 @@ function RequestSlip({ request: { title, author, bookId, language, status, perce
       {!over && percent !== null && <div className="mt-2"><InkLine percent={percent} label={`Progress of ${title} in ${name}`} /></div>}
       {status === "delayed" && resumesAt && <p className="mt-4 text-base">Today's limit is used up. Work continues {time(resumesAt)}.</p>}
       {status === "failed" && reason && <p className="mt-4 text-base">{reason}</p>}
-      <Link to={`/listen/${bookId}/${language}`} className={`mt-4 ${status === "ready" ? "btn" : "link"}`}>{status === "ready" ? "Listen" : status === "failed" ? "Try again" : "See the progress"}<span className="sr-only">: {title} in {name}</span></Link>
+      <Link to={`/listen/${bookId}/${language}`} className={status === "ready" ? "btn mt-4" : "link mt-2"}>{status === "ready" ? "Listen" : status === "failed" ? "Try again" : "See the progress"}<span className="sr-only">: {title} in {name}</span></Link>
     </Slip>
   );
 }

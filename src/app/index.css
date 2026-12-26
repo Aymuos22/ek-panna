@@ -77,6 +77,8 @@
   :focus-visible:not([tabindex="-1"]) { outline: 3px solid var(--color-cover); outline-offset: 3px }
 }
 
+/* A spread in a low window, where a page has no room for what is only decoration */
+@custom-variant low (@media (width >= 64rem) and (height < 52rem));
 @custom-variant full (&:where([data-full], [data-full] *));
 
 /* Names of languages in a list: the phone's own fonts, so that a list of eleven doesn't download nine files. */
@@ -122,19 +124,55 @@
   @media (min-width: 64rem) {
     :root { --thick: 40px; --over: 8px }
     .desk { @apply p-6 }
-    .sheet { @apply px-18 pb-18 }
+    .sheet { @apply overflow-y-auto px-18 pb-18 }
     .book { @apply grid grid-cols-2; background: none }
-    .book, .sheet { @apply mx-auto max-w-300; min-height: calc(100dvh - 3rem); box-shadow: 0 0 0 var(--over) color-mix(in srgb, var(--color-board), #000 var(--board-dim, 0%)), 0 18px 40px 6px rgb(var(--shadow) / 0.5) }
+    /* The book is one size on every screen. A very low window scrolls over it. */
+    :root { --book-height: max(calc(100dvh - 3rem), 40rem) }
+    .book { grid-template-rows: minmax(0, 1fr) }
+    .book, .sheet { @apply mx-auto max-w-300; height: var(--book-height); min-height: 0; box-shadow: 0 0 0 var(--over) color-mix(in srgb, var(--color-board), #000 var(--board-dim, 0%)), 0 18px 40px 6px rgb(var(--shadow) / 0.5) }
     :root[data-theme="night"] { --board-dim: 24% }
     .page { @apply relative; background: radial-gradient(150% 40rem at 130% -4%, var(--color-lit), var(--color-paper) 60%, var(--color-dim)) var(--color-paper) }
     .page + .page { background: radial-gradient(130% 34rem at 82% -4%, var(--color-lit), var(--color-paper) 55%, var(--color-dim)) var(--color-paper) }
     .page::after { content: ""; @apply pointer-events-none absolute inset-y-0 right-0 w-18; background: linear-gradient(270deg, rgb(var(--shadow) / 0.24), rgb(var(--shadow) / 0.06) 45%, transparent) } /* the pages dip into the fold */
     .page + .page::after { @apply right-auto left-0; transform: scaleX(-1) }
-    .page { @apply max-w-none pr-12 pb-6 pl-18 }
+    .page { @apply min-h-0 max-w-none overflow-clip pr-12 pb-6 pl-18 }
+    /* What doesn't fit on a page goes on in the next column, just past its edge. */
+    .flow { @apply relative min-h-0 grow basis-0; column-count: 1; column-fill: auto; column-gap: 7.5rem; left: calc(var(--leaf) * (-100% - 7.5rem)) }
+    .flow .slip { box-decoration-break: clone; -webkit-box-decoration-break: clone }
+    .flow :is(li, dl, fieldset, figure, label, .slip:not(.may-break), .deck-room, .btn, .btn-quiet, .keep) { break-inside: avoid }
+    .flow .overleaf { break-before: column } /* it grows when it is used, and must not move to another page then */
+    .flow :is(h1, h2, h3, h4, legend, .heading) { break-after: avoid }
+    .flow :is(p) { orphans: 2; widows: 2 }
+    /* What travels to another page must not be cut off at the edge of its own. */
+    .book:has(.travelling) { overflow: clip }
+    .book:has(.travelling) .page { overflow: visible }
     .page + .page { @apply pr-18 pl-12 }
     .page + .page .folio { @apply text-right }
     .running-head { @apply min-h-18 }
-    .folio { @apply mt-auto block pt-8 text-sm text-muted }
+    .folio { @apply mt-auto block pt-4 text-sm text-muted }
+  }
+
+  /* The arrows that turn the page. On a phone they stand at the foot of the page with their words; where there is a margin they lie in it, at the outer edges, and say the words when asked. */
+  .flow { @apply contents }
+  .turners { @apply mx-auto flex max-w-2xl justify-between gap-6 px-5 pb-6 }
+  .turner { @apply inline-flex min-h-12 min-w-12 cursor-pointer items-center gap-2 font-sans text-base text-cover }
+  .turner.is-next { @apply ml-auto flex-row-reverse text-right }
+  .turner > svg { @apply size-11 shrink-0 rounded-full border border-current bg-paper p-2; transition: transform var(--t-touch) var(--ease-lift) }
+  @media (hover: hover) { .turner:hover > svg { @apply bg-cover text-on-cover } .turner.is-next:hover > svg { transform: translateX(3px) } .turner.is-back:hover > svg { transform: translateX(-3px) } }
+  .turner:active > svg { transform: scale(0.92) }
+  @media (width >= 48rem) {
+    .turners { @apply m-0 block max-w-none p-0 }
+    .turner { @apply fixed top-1/2 z-6 -mt-6 size-11 justify-center }
+    .turner.is-back { @apply left-0.5 } .turner.is-next { @apply right-0.5 }
+    .turner-label { @apply pointer-events-none absolute w-max max-w-60 rounded-xs border border-muted bg-paper px-3 py-1 text-sm text-ink opacity-0 }
+    .is-back > .turner-label { @apply left-full } .is-next > .turner-label { @apply right-full }
+    .turner:is(:hover, :focus-visible) > .turner-label { @apply opacity-100; transition: opacity var(--t-touch) }
+    .copied .turners { @apply hidden }
+  }
+  @media (width >= 64rem) {
+    .flow { display: block }
+    .turner { @apply absolute size-12 }
+    .turner.is-back { @apply left-2 } .turner.is-next { @apply right-2 }
   }
 }
 
@@ -150,7 +188,7 @@
 [data-cover="closed"] .book { transform: translate3d(0, -7dvh, 0) rotateX(20deg) scale(0.66) }
 [data-cover] .page { overflow: hidden; flex: 0 1 auto }
 [data-cover] .page + .page { flex: 1 1 0; min-height: 0 }
-[data-cover] nav[aria-label="Main"] { opacity: 0 }
+[data-cover] :is(nav[aria-label="Main"], .turners) { opacity: 0 }
 .solid { position: absolute; inset: 0; transform-style: preserve-3d; pointer-events: none }
 .solid > *, .solid > .board > * { position: absolute; left: 0; width: 100% }
 .solid .outer, .solid .inner { inset: 0; overflow: hidden; backface-visibility: hidden }
@@ -181,11 +219,11 @@
 [data-cover="opening"] .lies { opacity: 0; transition: opacity var(--t-open) ease-in }
 /* the back board comes up level with the pages as the book flattens, so its edge is there before the book lies still */
 [data-cover="opening"] .under { transform: translateZ(-2px); transition: transform calc(var(--t-open) * 0.5) var(--ease-paper) calc(var(--t-open) * 0.5) }
-[data-cover="opening"] nav[aria-label="Main"] { opacity: 1; transition: opacity var(--t-move) var(--ease-paper) calc(var(--t-open) * 0.6) }
+[data-cover="opening"] :is(nav[aria-label="Main"], .turners) { opacity: 1; transition: opacity var(--t-move) var(--ease-paper) calc(var(--t-open) * 0.6) }
 [data-cover="opening"] .leaf { transition: transform calc(var(--t-open) * 0.78) var(--ease-paper) calc(var(--t-open) * 0.21) }
 @media (width >= 64rem) {
   [data-cover] .desk { height: 100dvh }
-  [data-cover] .book { display: grid; height: calc(100dvh - 3rem); transform-origin: 75% 50% }
+  [data-cover] .book { display: grid; height: var(--book-height); transform-origin: 75% 50% }
   [data-cover="closed"] .book { transform: translate3d(-25%, -8dvh, 0) rotateX(22deg) scale(0.7) }
   .solid > * { left: 50%; width: 50% }
   .solid > :is(.under, .under-foot, .board) { width: calc(50% + var(--over)) }
@@ -247,7 +285,7 @@
 .volume .print { width: auto; max-width: 100%; height: 58%; margin-top: auto; padding: 2.5% }
 .volume.is-waiting { border: 1px solid var(--color-gold) }
 @media (width >= 40rem) { .volume { --w: 9.5rem; --h: 13rem; --d: 1.9rem } }
-@media (width >= 64rem) { .volume { --w: 17rem; --h: 23.25rem; --d: 3rem } }
+@media (width >= 64rem) { .volume { --h: clamp(15rem, 100dvh - 27.5rem, 23.25rem); --w: calc(var(--h) * 0.731); --d: calc(var(--h) * 0.129) } }
 
 /* What is on both screens goes from its old place to its new one, above the turning sheet (turn.ts). */
 .travelling { position: relative; z-index: 6; transform-origin: 0 0; will-change: transform }
@@ -255,9 +293,10 @@
 /* A plate printed on the page, and the drawings beside a message */
 .plate { flex: none; width: min(34%, 15rem); padding: 3px; border: 1px solid var(--plate-ink) }
 .plate > * { display: block; width: 100%; border: 2px solid var(--plate-ink); background: var(--plate-paper) }
-@media (width >= 64rem) { .plate { width: 50%; padding: 5px } }
+@media (width >= 64rem) { .plate { width: min(50%, max(7rem, calc((100dvh - 41rem) * 0.95))); padding: 5px } }
 .drawing { flex: none; width: clamp(4.5rem, 34% - 3rem, 12rem); --plate-paper: var(--color-paper) }
 .drawing-alone .drawing { width: 13rem }
+@media (width >= 64rem) { .drawing-alone .drawing { width: min(20rem, 34dvh); margin-inline: auto } }
 
 /* Ink: strokes are drawn one after the other and wait, faint, for their words. Nothing shows in the first moment, so a quick answer doesn't flicker. */
 @keyframes stroke { from { transform: scaleX(0); opacity: 1 } 60% { transform: none; opacity: 1 } to { opacity: 0.45 } }
@@ -327,10 +366,13 @@
   }
   @media (width >= 40rem) and (width < 64rem) { .player-portrait { @apply w-32 } .player-line { @apply text-2xl } }
   @media (width >= 64rem) {
-    .player .book { grid-template-rows: 1fr auto }
+    .player .book { grid-template-rows: minmax(0, 1fr) auto }
     .player-author { @apply mt-2 items-end gap-6 }
-    .player-portrait { @apply w-40 p-2 xl:w-56 }
+    .player-portrait { @apply p-2; width: clamp(7rem, 26dvh, 14rem) }
+    .player-plate { width: 100%; max-width: max(18rem, calc((100dvh - 34.25rem) * 16 / 9)) } /* leaves room for the list of plates below it */
+    .player-list { @apply -mx-4 min-h-0 overflow-y-auto px-4 }
     .player-line { @apply mt-8 text-2xl; min-height: 5lh }
+    @media (height < 52rem) { .player-line { @apply mt-6; min-height: 3lh } .player-portrait { width: 19dvh } }
     .player-bar { @apply col-span-2 gap-6 px-18 py-4 }
   }
 }
@@ -422,6 +464,7 @@
 .card[data-moves="leaves"] { animation: leaves var(--t-move) var(--ease-paper) }
 .card[data-moves="returns"] { animation: returns var(--t-move) var(--ease-paper) }
 @media (hover: hover) { .card:hover .slab:not([data-flipped="true"]) { translate: 0 -2px } }
+@media (width >= 64rem) and (height < 52rem) { .card { font-size: var(--text-base); line-height: 1.5rem } .card .text-xl { font-size: var(--text-lg); line-height: 1.75rem } .card :lang(hi, mr, bn, gu, pa, kn, ml, or, ta, te).text-xl { line-height: 2rem } }
 /* Ruled like a card: a line under each line of the question, down to the foot */
 .card-lines { min-height: 5lh; background: linear-gradient(transparent calc(1lh - 1px), color-mix(in srgb, var(--color-gold), transparent 60%) 0) 0 0 / 100% 1lh }
 .on-lines { border-width: 0 0 1px; border-radius: 0; padding: 0; line-height: 2rem; min-height: 4rem; background: linear-gradient(transparent calc(2rem - 1px), color-mix(in srgb, var(--color-gold), transparent 45%) 0) 0 0 / 100% 2rem local }

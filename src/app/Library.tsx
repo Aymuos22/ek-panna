@@ -6,6 +6,7 @@ import { EmptyBook, Frontispiece, LampOut, Ornament, Shelf } from "./art/ornamen
 import { Book, Entry, InkStroke, Page, PartHeading, Tabs } from "./book.tsx";
 import { minutes } from "./LanguagePicker.tsx";
 import { RequestBook } from "./RequestBook.tsx";
+import { lastOpened } from "./pages.ts";
 import { useReaderNav } from "./notifications.tsx";
 import { Link, LoadError, Note, replaceQuery, useApi } from "./ui.tsx";
 
@@ -36,16 +37,17 @@ export function Library() {
   const parts: Choice[] = [{ id: "", name: "All parts" }, ...(data?.genres ?? [])];
   const languages: Choice[] = [{ id: "", name: "Any language" }, ...(data?.languages ?? []).map(l => ({ id: l, name: languageName(l) })).sort((a, b) => a.name.localeCompare(b.name))];
 
+  const ordered = data ? inParts(data).flatMap(p => p.books) : [], next = ordered.find(b => b.id === lastOpened.book) ?? ordered[0];
   return (
     <main className="pb-16 lg:pb-0">
-      <Book>
+      <Book restart={JSON.stringify([query, filters.genre, filters.language])} after={next && { to: `/book/${next.id}`, label: next.title }}>
         <Page folio="ii" head={<><span role="status" className="min-w-0">{news}</span><div className="flex shrink-0 gap-2 sm:gap-6 lg:hidden">{links}</div></>}>
-          <div className="lg:sticky lg:top-6">
+          <div>
             <div className="flex gap-5 sm:gap-8">
               <Frontispiece />
               <div className="min-w-0"><h1 className="text-3xl font-semibold">KITABE</h1><p className="mt-2 text-muted">Great novels, told in your language.</p></div>
             </div>
-            <hr className="my-4 border-gold lg:my-6" />
+            <hr className="my-4 border-gold lg:my-6 low:my-4" />
             <h2 className="mb-2 text-xl font-semibold max-lg:sr-only">Index</h2>
             <form role="search" onSubmit={e => { e.preventDefault(); search.current?.blur(); }}>
               <label className="block text-sm text-muted">Search by title or author
@@ -108,7 +110,7 @@ function IndexList({ label, choices, value, waiting, onPick }: { label: string; 
       <ul>
         {choices.map(c => (
           <li key={c.id}>
-            <button type="button" aria-pressed={c.id === value} onClick={() => onPick(c.id)} className={`relative min-h-12 w-full cursor-pointer text-left ${c.id === value ? "font-semibold text-cover" : "hover:underline hover:underline-offset-4"}`}>
+            <button type="button" aria-pressed={c.id === value} onClick={() => onPick(c.id)} className={`relative min-h-12 w-full cursor-pointer text-left low:min-h-11 ${c.id === value ? "font-semibold text-cover" : "hover:underline hover:underline-offset-4"}`}>
               {c.id === value && <span aria-hidden className="ribbon absolute top-3 -left-4" />}{c.name}
             </button>
           </li>
@@ -135,10 +137,11 @@ function Waiting() {
   );
 }
 
-function Parts({ data: { books, genres } }: { data: LibraryData }) {
-  const parts = [...genres.map((g, i) => ({ key: g.id, number: i + 1, name: g.name, books: books.filter(b => b.genre?.id === g.id) })),
-    { key: "", number: genres.length + 1, name: "Other books", books: books.filter(b => !genres.some(g => g.id === b.genre?.id)) }].filter(p => p.books.length);
-  const order = parts.flatMap(p => p.books);
+const inParts = ({ books, genres }: LibraryData) => [...genres.map((g, i) => ({ key: g.id, number: i + 1, name: g.name, books: books.filter(b => b.genre?.id === g.id) })),
+  { key: "", number: genres.length + 1, name: "Other books", books: books.filter(b => !genres.some(g => g.id === b.genre?.id)) }].filter(p => p.books.length);
+
+function Parts({ data }: { data: LibraryData }) {
+  const parts = inParts(data), order = parts.flatMap(p => p.books);
   return (
     <div className="space-y-8">
       {parts.map(p => (
