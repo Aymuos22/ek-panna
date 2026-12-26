@@ -25,7 +25,24 @@
   --text-2xl: 1.75rem;
   --text-3xl: 2.5rem;
 }
-:root { color-scheme: light }
+/* Four-pixel baseline; all new presentation motion uses these three durations and two easings. */
+:root {
+  color-scheme: light;
+  --baseline: 4px;
+  --motion-control: 160ms;
+  --motion-page: 520ms;
+  --motion-opening: 1200ms;
+  --ease-paper: cubic-bezier(.22, .68, .16, 1);
+  --ease-settle: cubic-bezier(.2, 0, .2, 1);
+  --binding-cloth: #9e2b35;
+  --binding-gold: #b08d46;
+  --binding-paper: #f6f1e7;
+  --binding-edge: #d9ccb3;
+  --binding-shadow: rgb(31 27 24 / .25);
+  --binding-thread-light: rgb(246 241 231 / .04);
+  --binding-thread-dark: rgb(31 27 24 / .08);
+  --lamp-warmth: rgb(176 141 70 / .18);
+}
 :root[data-theme="night"] {
   color-scheme: dark;
   --color-paper: #1b1815;
@@ -180,3 +197,75 @@
 /* Ruled like a card: one line under each line of the question, at least five */
 .card-lines { min-height: 5lh; background: linear-gradient(transparent calc(1lh - 1px), var(--color-shade) 0) 0 0 / 100% 1lh }
 @media (prefers-reduced-motion: reduce) { .card-face { transition: none } }
+
+/* Shared controls: state feedback changes ink/opacity, never the position of text. */
+@layer components {
+  :is(.btn, .btn-quiet, .btn-danger, .choice) { position: relative; isolation: isolate; touch-action: manipulation }
+  :is(.btn, .btn-quiet, .btn-danger, .choice)::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: currentColor; opacity: 0; transition: opacity var(--motion-control) var(--ease-settle) }
+  :is(.btn, .btn-quiet, .btn-danger, .choice):not(:disabled):not([aria-disabled="true"]):hover::after { opacity: .08 }
+  :is(.btn, .btn-quiet, .btn-danger, .choice):not(:disabled):not([aria-disabled="true"]):active::after { opacity: .16 }
+  .link:hover { text-decoration-thickness: 2px }
+  .link:active { opacity: .75 }
+  :is(.btn, .btn-quiet, .btn-danger, .link)[aria-disabled="true"] { cursor: default; color: var(--color-muted) }
+  :is(.btn, .btn-quiet, .btn-danger)[aria-busy="true"] { cursor: progress; border-style: dashed }
+  .field:hover:not(:disabled) { border-color: var(--color-cover) }
+  .field:disabled { opacity: .65; cursor: default }
+}
+
+/* The textile-press binding. All artwork is static; only the board and its shadow move. */
+.opening-desk { min-height: 100dvh; overflow: clip; display: flex; flex-direction: column; align-items: center; padding: 0 24px 24px; background: radial-gradient(ellipse at 79% 15%, var(--lamp-warmth), transparent 65%), var(--color-shade) }
+.opening-header { width: min(100%, 1120px); display: flex; align-items: center; justify-content: space-between; min-height: 96px; gap: 16px }
+.opening-imprint { font: 11px var(--font-sans); letter-spacing: .16em; color: var(--color-muted) }
+.opening-lamp { width: 64px; height: 80px; cursor: pointer; color: var(--color-cover); display: grid; place-items: center; border: 1px solid transparent }
+.opening-lamp svg { height: 72px; width: 56px }
+.opening-lamp:hover { border-color: var(--color-muted) }
+.opening-lamp:active { opacity: .7 }
+.lamp-pool { fill: var(--binding-gold); stroke: none; opacity: .12 }
+.opening-stage { perspective: 1600px; width: 100%; display: grid; place-items: center; margin-block: auto; padding: 32px 0 40px }
+.binding-volume { width: min(340px, 76vw); aspect-ratio: 34 / 45; position: relative; transform-style: preserve-3d; transform: rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, -6deg)); transition: transform var(--motion-page) var(--ease-paper) }
+.binding-pages { position: absolute; inset: 6px -10px -8px 8px; border: 1px solid var(--binding-gold); background: repeating-linear-gradient(0deg, var(--binding-edge) 0 1px, var(--binding-paper) 1px 3px); box-shadow: 16px 24px 40px var(--binding-shadow); transform: translateZ(-10px) }
+.binding-inside { position: absolute; inset: 0; background: var(--color-paper); border: 1px solid var(--binding-gold); display: grid; place-content: center; gap: 24px; text-align: center; padding: 24px; font-size: 16px }
+.binding-inside span:first-child { font-size: 28px; letter-spacing: .08em }
+.binding-lid { position: absolute; inset: 0; transform-style: preserve-3d; transform-origin: left; border-radius: 2px 5px 5px 2px }
+.binding-face { position: absolute; inset: 0; backface-visibility: hidden; transform: translateZ(1px); display: flex; flex-direction: column; justify-content: space-between; align-items: center; text-align: center; padding: 44px 28px 36px; color: var(--binding-paper); background: repeating-linear-gradient(0deg, transparent 0 3px, var(--binding-thread-light) 3px 4px), repeating-linear-gradient(90deg, transparent 0 3px, var(--binding-thread-dark) 3px 4px), var(--binding-cloth); box-shadow: inset 10px 0 8px var(--binding-shadow); border-radius: inherit }
+.binding-face::before { content: ""; position: absolute; inset: 16px; border: 4px double var(--binding-gold); pointer-events: none }
+.binding-face h1 { font-size: clamp(32px, 6vw, 44px); font-weight: 650; letter-spacing: .04em; line-height: 1.2 }
+.binding-subtitle { margin-top: 20px; font-size: 16px; line-height: 1.7 }
+.binding-small { font: 9px/1.6 var(--font-sans); letter-spacing: .16em }
+.binding-print { color: var(--binding-gold); width: 100%; height: auto; max-height: 144px }
+.binding-verso { position: absolute; inset: 0; transform: rotateY(180deg) translateZ(1px); backface-visibility: hidden; background: var(--color-shade); border: 1px solid var(--binding-gold); box-shadow: inset -12px 0 16px var(--color-fold) }
+.opening-actions { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 24px; margin-top: 8px }
+.opening-primary { gap: 24px }
+.opening-colophon { text-align: center; font: 12px/2 var(--font-sans); color: var(--color-muted); margin-top: 32px }
+.opening-echo { position: fixed; inset: 0; z-index: 50; pointer-events: none; overflow: clip; perspective: 1600px; background: radial-gradient(ellipse at 79% 15%, var(--lamp-warmth), transparent 65%), var(--color-shade) }
+.binding-opening { transition: none; transform: none }
+:root[data-theme="night"] .opening-desk, :root[data-theme="night"] .opening-echo { background: radial-gradient(ellipse at 79% 15%, var(--lamp-warmth), transparent 42%), var(--color-shade) }
+:root[data-theme="night"] .lamp-pool { opacity: .04 }
+@media (max-width: 600px) {
+  .opening-header { min-height: 80px }
+  .opening-stage { padding-block: 24px 32px }
+  .binding-face { padding: 32px 24px 28px }
+  .binding-subtitle { margin-top: 16px; font-size: 14px }
+  .binding-small { font-size: 8px }
+  .binding-print { max-height: 120px }
+  .opening-actions { gap: 16px }
+  .opening-primary { padding-inline: 20px; gap: 16px }
+  .opening-colophon { margin-top: 24px }
+}
+@media (max-height: 600px) and (min-width: 600px) {
+  .opening-header { min-height: 64px }
+  .binding-volume { width: 210px }
+  .binding-face { padding: 28px 20px }
+  .binding-face h1 { font-size: 28px }
+  .binding-subtitle { font-size: 12px; margin-top: 8px }
+  .binding-small { font-size: 7px }
+  .opening-stage { padding: 12px 0 24px }
+}
+@media (prefers-reduced-motion: reduce) {
+  .binding-volume { transform: none; transition: none }
+  :is(.btn, .btn-quiet, .btn-danger, .choice)::after { transition: none }
+}
+@supports not (transform-style: preserve-3d) {
+  .binding-volume { transform: none }
+  .binding-inside, .binding-verso { display: none }
+}

@@ -577,3 +577,15 @@ Turning on what was off (26 Dec 2026, asked for by the user):
 - Audit data uses local catalogue/draft content and existing reference art. Trailer, progress and admin responses are stand-ins. Live integrations, signed-in account variants and actual phone performance remain unverified.
 - The production page bend, shared-element travel, player, flashcards, complete ornament/state illustration set and final lighting await the chosen direction and an approved implementation plan.
 - STOP: awaiting the user's A/B choice. Then propose the plan and wait for approval; implement one screen at a time with evidence and local commits. Do not push or deploy.
+
+## Physical-book redesign: step 1, opening and shared foundations (approved direction B)
+
+- Implemented the textile-press opening in FrontCover.tsx: original leaf/stitch SVG, red cloth, page edges, inside board, pointer tilt and warm day/night lighting. Existing paper, brown, gold and Noto fonts retained.
+- Open mounts Contents immediately, under an inert 1.2-second decorative cover swing. Any further tap, key or scroll removes it without swallowing the event. Skip, reduced motion, missing CSS 3D and repeat visits change immediately; deep links bypass the opening. No sound or paid requests.
+- Shared four-pixel baseline and three motion durations/two easing tokens in index.css; hover, pressed, focus, disabled and busy styles for shared controls. Other screen compositions and their motion will be revised in their approved steps.
+- Restored dependencies with npm ci; package.json and lockfile unchanged. Tests ran under a temporary Node 24 installation outside the project. Build and type checks pass; 371 tests pass. Background Workflow teardown exceptions were also logged; backend untouched.
+- Six opening screenshots (360, 768, 1440; day/night), before/after viewer, silent recording and raw metrics: design-review/step-1/index.html. All inspected. No overflow, axe A/AA findings or opening controls below 44 px.
+- Browser checks: full animation present after 200 ms, immediate Contents mount, keyboard dismissal, remembered opening, deep links, blocked localStorage, reduced motion and unsupported CSS 3D. Found and fixed CSS minification converting 1200ms to 1.2s; runtime now handles both units.
+- Lighthouse mobile opening: 100 performance / 100 accessibility. Recorded desktop Chrome animation cadence about 60 fps; actual Android hardware and non-Chromium browsers remain unverified.
+- User subsequently asked to push the current code: this supersedes the earlier no-push instruction for this update. Sync the updated source to Desktop/Kitabe and push design/book-art-studies; do not deploy.
+- STOP after step 1. Contents is next, awaiting the user's continuation.

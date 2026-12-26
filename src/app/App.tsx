@@ -1,11 +1,9 @@
-import { flushSync } from "react-dom";
 import { type ComponentType, Suspense, lazy, useEffect, useRef, useState } from "react";
 import type { Part } from "../shared/api.ts";
 import { Book, Page, Ruled } from "./book.tsx";
 import { FrontCover, coverIsClosed } from "./FrontCover.tsx";
 import { Library } from "./Library.tsx";
 import { ReaderSheet } from "./notifications.tsx";
-import { turnPage } from "./turn.ts";
 import { Crash, Link, usePath, useTitle } from "./ui.tsx";
 
 /** A screen in its own file, so the contents page doesn't wait for the player. If it can't be fetched, Crash offers to reload.
@@ -37,7 +35,7 @@ export function App() {
   useEffect(() => { if (first.current) first.current = false; else page.current?.focus({ preventScroll: true }); }, [path, closed]);
   // The screens a page turns to, once this one has settled.
   useEffect(() => { const t = setTimeout(() => void Promise.all([BookPage, Listen, Requests, RequestPage].map(x => x.fetched())).catch(() => {}), 3_000); return () => clearTimeout(t); }, []);
-  if (closed) return <FrontCover onOpen={() => turnPage("forward", () => flushSync(() => setClosed(false)))} />;
+  if (closed) return <FrontCover onOpen={() => setClosed(false)} />;
   return <div ref={page} tabIndex={-1} className="outline-none"><Crash key={path}><Suspense fallback={<Book><Page><div className="pt-16"><Ruled label="Loading the page" /></div></Page><Page>{null}</Page></Book>}><Screen path={path} /></Suspense></Crash></div>;
 }
 
