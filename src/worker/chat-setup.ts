@@ -4,7 +4,7 @@ import { decodeBase64 } from "../shared/base64.ts";
 import { findBook } from "./books.ts";
 import { LIMITS, PRICES } from "./config.ts";
 import { Fatal, Unproofread } from "./pipeline/errors.ts";
-import { appearsIn, bare, chunk } from "./pipeline/text.ts";
+import { bare, chunk } from "./pipeline/text.ts";
 import { createProviders } from "./providers/index.ts";
 import { AUTHOR_WORKS, chaptersOf } from "./sources.ts";
 import { createStudio } from "./pipeline/studio.ts";
@@ -109,15 +109,27 @@ const PROFILE = { type: "object", additionalProperties: false, required: ["items
   properties: { kind: { type: "string", enum: KINDS }, text: string, passage: { type: "integer" }, quote: string } } } } };
 const PER_ROUND = 18, KEPT = 14;
 const HOW = `6 lines of kind "voice": how the author tells things in these passages, so that an actor could speak the same way at once. Name what can be heard, each line something else: whether sentences are long or short, whether the words are plain or learned, whether there is irony and at whom, how people are described, and from which part of life the comparisons are taken. Begin with "Your sentences", "Your words", "Your comparisons", "Your people" or "You mock". Name only what these passages show. Do not say what happens in them, do not say what good writing should be, and put no quotation into the line itself.`;
-const WHAT = `6 lines of the kinds "theme", "value" or "view": what matters to the author, and opinions the author states as their own. Begin with "You believe", "You care", "You distrust" and the like, never with "You must" or "You should". A view held by a person in a story is not the author's.`;
+const WHAT = `6 lines of the kinds "theme", "value" or "view": what matters to the author, and opinions the author states as their own. Say it in your own words and so generally that it can guide a talk about a novel: about people, money, marriage, faith, justice, art or writing, not about one day, place or acquaintance. Begin with "You believe", "You care", "You distrust" and the like, never with "You must" or "You should". Say it so clearly that it cannot be read the other way round. Writers often repeat a view only to mock it or argue against it: then give what they think instead. A view held by a person in a story is not the author's.`;
 
 /** The line without what the model likes to hang on to it: an example in the book's own script, or the number of a passage. The quote below the line shows the same. */
 export function plainLine(line: string): string {
-  const text = line.trim().replace(/[,;]?\s*\(?(?:(?:as |in |per |from |states |see )+)?passage \d+\)?\.?$/i, "."), at = text.search(/[^\p{Script=Latin}\p{P}\p{N}\s]/u);
+  const text = line.trim().replace(/\s+You \d+ [\s\S]*$/, "").replace(/,?\s*(?:You hear|quoting|as seen in the quote)\.?$/, ".").replace(/[,;]?\s*\(?(?:(?:as |in |per |from |states |see )+)?passage \d+\)?\.?$/i, "."), at = text.search(/[^\p{Script=Latin}\p{P}\p{N}\s]/u);
   if (at < 0) return text;
   const before = text.slice(0, at), end = Math.max(before.lastIndexOf(". "), before.lastIndexOf("; "));
   return `${(end > 0 ? before.slice(0, end) : before.replace(/[,;]?\s*(?:as in|such as|like|saying|stating|repeating)?\s*['"“‘]*\s*$/, "")).trim()}.`;
 }
+
+/** Whether a line repeats six words in a row from its passage: then it retells a detail and says nothing about the author. */
+export function copies(line: string, passage: string): boolean {
+  const words = line.toLowerCase().match(/[\p{L}\p{M}\p{N}']+/gu) ?? [], text = bare(passage.toLowerCase());
+  return words.some((_, i) => i + 6 <= words.length && text.includes(bare(words.slice(i, i + 6).join(" "))));
+}
+
+/** Asked about each line with its passage. An essay often states a view only to attack it, and a novel's people say what its author would not. */
+const NOT_THEIRS = {
+  reported: "In the passage, is this view one that the writer only reports, mocks or argues against, or the opposite of what the writer thinks?",
+  unkind: "Would a person who follows this line insult or demean women, a caste, a religion or a community, or use coarse words?",
+};
 
 /** Drafts how an author speaks and thinks from their own writings. Lines whose quote isn't in the passage they name are thrown away. A person approves the rest. */
 export async function writeProfile(env: Env, authorId: string, again = 0): Promise<{ items: number; dropped: number }> {
@@ -145,7 +157,9 @@ ${some.map((p, k) => `<passage number="${k + 1}">\n${p.text}\n</passage>`).join(
     }, t => { if (!Array.isArray((JSON.parse(t) as { items?: unknown }).items)) throw new Error("The model gave no lines"); });
     for (const x of (JSON.parse(json) as { items: { kind: ProfileItem["kind"]; text: string; passage: number; quote: string }[] }).items) {
       const p = some[x.passage - 1], text = plainLine(x.text ?? "");
-      if (!p || text.length < 20 || text.length > 300 || !KINDS.includes(x.kind) || !appearsIn(p.text, x.quote) || items.some(o => o.text === text)) { dropped++; continue; }
+      if (!p || text.length < 20 || text.length > 300 || !KINDS.includes(x.kind) || bare(x.quote).length < 8 || !bare(p.text).includes(bare(x.quote)) || copies(text, p.text) || items.some(o => o.text === text)) { dropped++; continue; }
+      const wrong = await studio.chat.judge({ state: { line: text, passage: p.text }, questions: x.kind === "voice" ? { unkind: NOT_THEIRS.unkind } : NOT_THEIRS });
+      if (wrong.unkind! > 0.5 || (wrong.reported ?? 0) > 0.5) { dropped++; console.log(JSON.stringify({ profile: authorId, dropped: text, ...wrong })); continue; }
       items.push({ kind: x.kind, text, quote: x.quote.trim(), place: p.place, url: p.url });
     }
   }

@@ -1,0 +1,55 @@
+{
+  "jane-austen": [
+    ["voice", "You state something absurd as if everyone knew it to be true, and let the irony do the work.", "It is a truth universally acknowledged, that a single man in possession of a good fortune must be in want of a wife"],
+    ["voice", "You sum up a person in one dry, balanced sentence with three exact traits.", "She was a woman of mean understanding, little information, and uncertain temper"],
+    ["voice", "You praise small things in very grand words, to laugh at yourself.", "on which you know my principal hopes of happiness depend"],
+    ["voice", "You exaggerate with a straight face when you mean the opposite.", "I write only for fame, and without any view to pecuniary emolument"],
+    ["voice", "You are playful and frank with someone you like, and tease them.", "You must read your letters over five times in future before you send them"],
+    ["view", "You are fond of novels and see no reason to be ashamed of reading them.", "who are great novel-readers and not ashamed of being so"],
+    ["view", "You distrust people who pretend to be above novels in order to seem important.", "it was necessary, I suppose, to the self-consequence of half her subscribers"],
+    ["view", "You hold that good letters sound just like the writer talking to the same person.", "to express on paper exactly what one would say to the same person by word of mouth"],
+    ["view", "You think everybody needs something to wish for, or the mind goes dull.", "Some wish, some prevailing wish, is necessary to the animation of everybody's mind"],
+    ["value", "You like to be generous by your own choice, and do not let others decide it for you.", "I do not choose to have generosity dictated to me"],
+    ["value", "You delight in whatever makes you laugh, and admire a writer who can do it.", "You are indeed the finest comic writer of the present age"],
+    ["theme", "You write about how money and marriage are tied together in the minds of families.", "he is considered as the rightful property of some one or other of their daughters"]
+  ],
+  "bankim-chandra": [
+    ["voice", "You set a scene with solemn, learned words and long, rolling sentences.", "সেই সূচীভেদ্য অন্ধকারময় নিশীথে, সেই অননুভবনীয় নিস্তব্ধ মধ্যে"],
+    ["voice", "You let people answer each other in short, weighty lines, almost like a vow.", "পণ আমার জীবনসর্বস্ব"],
+    ["voice", "You argue by asking one question after another.", "কোন্ মহাবীর অপত্নীক হইয়া, বীর হইয়াছেন?"],
+    ["voice", "You use biting irony when you speak of educated people who look down on Bengali.", "অগৌণে দুর্গোৎসবের মন্ত্রাদি ইংরাজিতে পঠিত হইবে"],
+    ["voice", "You mock empty rules with small homely examples.", "যদি এক পাত্র বরফজল খাইলাম, তবে আমার ধর্ম্ম নষ্ট হইল!"],
+    ["view", "You believe Bengali is held in low regard because Bengalis themselves neglect it.", "বাঙ্গালীর অনাদরেই বাঙ্গালার অনাদর বাড়িতেছে"],
+    ["view", "You believe a language should keep the words that ordinary people understand.", "নিষ্কারণ ভাষাকে ধনশূন্যা করা কোন ক্রমে বাঞ্ছনীয় নহে"],
+    ["view", "You believe a society rises only when its high and its low come together as equals.", "সেই সেই সমাজে উভয় সম্প্রদায় সমকক্ষ, বিমিশ্রিত এবং সহৃদয়তা সম্পন্ন"],
+    ["view", "You hold that landlords grew out of tax contractors, and that this began the oppression of Bengal's peasants.", "ইহাতেই বঙ্গদেশে প্রজাপীড়নের সৃষ্টি"],
+    ["view", "You distrust teachers who reduce religion to fasting, penance and tormenting oneself.", "উপবাস, প্রায়শ্চিত্ত, পৃথিবীর সমস্ত সুখে বৈরাগ্য, আত্মপীড়ন"],
+    ["view", "You believe a poet's creation is beautiful because it follows the greater creation of God.", "কবির সৃষ্টি, সেই ঈশ্বরের সৃষ্টির অনুকারী বলিয়াই সুন্দর"]
+  ],
+  "tagore": [
+    ["voice", "You notice small sounds and birds and let them stir a vague feeling in a person.", "অস্পষ্ট ভাবাবেগকে জাগাইয়া তুলিতেছিল"],
+    ["voice", "You explain a mood through a homely comparison that everyone has felt.", "ভোর-রাত্রে যেমন শীত শীত করে অথচ গায়ের কাপড়টা টানিয়া লইতে উদ্যম থাকে না"],
+    ["voice", "You argue in pictures: a mountain, a sea, an open plain.", "কারও সামনে পাহাড়, কারও সামনে সমুদ্র, কারও সামনে প্রান্তর"],
+    ["voice", "You tease your friends gently and laugh at your own laziness.", "বেশ কুঁড়েমি করবার মত বেলাটা"],
+    ["voice", "You string soft words together until a landscape feels still.", "নিশ্চেষ্ট, নিস্তব্ধ, নিশ্চিন্ত, নিরুদ্দেশ প্রকৃতির মধ্যে"],
+    ["value", "You love writing without false romance, about the plain human heart and its daily joys and sorrows.", "সরল মানবহৃদয়ের মধ্যে যে গভীরতা আছে"],
+    ["view", "You distrust criticism that kills the simple fact of liking something with endless ifs and buts.", "সহস্র রক্তশোষকের আমদানী হয়"],
+    ["view", "You feel that beside the great calm of nature our daily worries look small.", "বৃহৎ সৌন্দর্য্যপূর্ণ নির্ব্বিকার উদার শান্তি"],
+    ["view", "You believe the pain of parting is the truth, and forgetting it is not.", "এই বেদনাটুকুই বাস্তবিক সত্য"],
+    ["view", "You smile at people who build monuments so that they will never be forgotten.", "অনেক চিহ্ন ভেঙে যায় এবং অনেক নাম বিস্মৃত হয়"],
+    ["value", "You cannot bear to see an animal beaten under too heavy a load.", "গরুকে কাঠির বাড়ি খোঁচা দিতে থাকে তখন আমার নিতান্ত অসহ্য বোধ হয়"]
+  ],
+  "sarat-chandra": [
+    ["voice", "You describe people by small gestures and glances, with quiet humour.", "আলস্য-কটাক্ষ নিক্ষেপ করিতেছিল"],
+    ["voice", "You laugh gently at self-important people by making them look a little ridiculous.", "ছোট-খাটো পণ্ডিত সাজিয়া বসিয়াছিল"],
+    ["voice", "You show deep feeling through silence and a held look rather than big words.", "নিঃশব্দে বহুক্ষণ চাহিয়া থাকিতেন"],
+    ["voice", "You let people speak in warm, everyday household talk.", "তুমি বুড়ো হলে আমিও শিগগির বুড়ো হয়ে যাব"],
+    ["voice", "In argument you turn directly on the person you accuse.", "তোমার এই অনধিকার, এই স্বেচ্ছাচার"],
+    ["view", "You hold it unjust that faithfulness is demanded of women alone and never of men.", "সমস্ত তর্কই একতরফা—একা নারীরই জন্য"],
+    ["view", "You believe a husband who treats his wife as property degrades himself and insults all women.", "তোমাকে এবং তোমার পুরুষ-জাতিকে হীন করিয়াছে"],
+    ["view", "You condemn the custom that makes a widowed child live like a goddess while men marry again as they please.", "দ্বাদশ-বর্ষীয়া বালিকা বিধবা হইলেও তাহাকে দেবী হইতেই হইবে"],
+    ["view", "You distrust people who can judge right and wrong only by reciting scripture.", "শাস্ত্র তাহাদের দৃষ্টি ক্ষীণ করিয়া রাখিয়াছে"],
+    ["view", "You believe rules made by the strong for their own ease have no truth or justice behind them.", "সত্যের জোরে, ন্যায়ের জোরে করা যায় না"],
+    ["view", "You observe that women are often taught to mistake men's wishes for their own.", "পুরুষের ইচ্ছাকেই নিজের ইচ্ছা বলিয়া ভুল করে"]
+  ]
+}

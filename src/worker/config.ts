@@ -5,7 +5,7 @@ export const LIMITS = {
   imagesPerStory: 30,
   neuronsPerDay: 10_000, // Workers AI free allocation, resets at 00:00 UTC
   inrPerStory: 60, // each language of a book counts as its own story
-  inrPerDay: 100, // whole app, resets at 00:00 UTC
+  inrPerDay: 130, // whole app, resets at 00:00 UTC
   inrTotal: 500, // everything ever spent, the last line of defence for the credits
   unitsPerRun: 35, // a free Workflow run may make 50 outside calls; most units make one
   newBooksPerDay: 1, // per person

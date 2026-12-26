@@ -1,7 +1,7 @@
 import { env } from "cloudflare:workers";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import app from "../src/worker/index.ts";
-import { changeProfile, corpusState, finishIndex, indexPart, plainLine, readProfile, writeProfile } from "../src/worker/chat-setup.ts";
+import { changeProfile, corpusState, copies, finishIndex, indexPart, plainLine, readProfile, writeProfile } from "../src/worker/chat-setup.ts";
 import { LIMITS, LLM_PRICE_UNTIL } from "../src/worker/config.ts";
 import { checkSentence, oneScript, takeSentences } from "../src/worker/pipeline/guard.ts";
 import { chatRequest } from "../src/worker/pipeline/persona.ts";
@@ -139,7 +139,12 @@ describe("setting an author up", () => {
   it.each([
     ["You use irony to mock rich men. You write 'सिर में दर्द हो' in passage 1.", "You use irony to mock rich men."], ["Your words are plain, as in हां-हां, तू न दुहेगी?", "Your words are plain."],
     ["You care that beauty aids growth, per passage 5", "You care that beauty aids growth."], ["You believe literature is a lamp.", "You believe literature is a lamp."], ["हिन्दी", "."],
+    ["You mock a moral failing with a witty retort You 3 And yours he replied", "You mock a moral failing with a witty retort"], ["You voice inner thoughts plainly, quoting.", "You voice inner thoughts plainly."],
   ])("keeps the English part of a line: %s", (line, plain) => expect(plainLine(line)).toBe(plain));
+  it("throws away a line that only repeats its passage", () => {
+    expect(copies("You believe Kent is the only place for happiness", "Kent is the only place for happiness; everybody is rich there.")).toBe(true);
+    expect(copies("You laugh at people who think happiness needs money", "Kent is the only place for happiness; everybody is rich there.")).toBe(false);
+  });
   it("offers nobody a profile that no person has approved, except an admin", async () => {
     await call("/books/godaan/chat");
     await writeProfile(env, "premchand", 1);

@@ -684,7 +684,7 @@ The turning page arches too (26 Dec 2026, asked for by the owner, deployed with 
 Verified: 372 tests, types, build. In headless Chrome the turn was held at four moments: forward and back at 1440x900, story to cards by night at 1280x680, and a phone. Production build with the processor slowed 4 times: as fast with the arch as without it, about 30 frames a second for both in this setup.
 Open: faint lines where the strips of the sheet meet, on screens of normal density. They were there before.
 
-## Phase 10: Talk to the author (26 Dec 2026, deployed, version 80b8a2f7-b5ea-45f4-a442-30dc53fe00d4; no author set up yet)
+## Phase 10: Talk to the author (26 Dec 2026, deployed, version a4859521-5db0-482e-99a1-e9425a4afbdb; Premchand approved)
 Spent: Rs 5.88 on the app's own count, and about Rs 0.80 of direct measurements (at most Rs 1.30), of the approved Rs 40 for setup and trial.
 
 Done
@@ -711,7 +711,7 @@ Decisions
 - A name in the book's script is written in the reader's script by code.
 
 Open
-- Approved by the user on 26 Dec, waiting for the daily limit (Rs 107 used that day) to reset at 00:00 UTC on 27 Dec: index 5 books and 5 authors on the live site (at most Rs 7.40), five profiles (about Rs 0.20 each), approval by the user, then the full trial (45 messages, 6 spoken: about Rs 9).
+- The user has to approve the profiles of Tagore, Sarat Chandra, Bankim and Jane Austen. Then the full trial (45 messages, 6 spoken: about Rs 9), by a person, because of the bot check.
 - The processor time of a whole reply on Cloudflare's free plan (10 ms) can only be measured there. The search alone takes 2 to 4 ms here.
 - A fluent Bengali reader should read some answers; the starter questions in 9 other languages were written by Claude and need fluent readers too.
 - Asked to quote a line of the novel, it often says it has none. Honest, but it could.
@@ -723,3 +723,10 @@ Open
 - Any tap or key, or a second press, skips it. With reduced motion the colours change at once. Putting the lamp out is as before.
 Verified: 428 tests, types. In headless Chrome at 1440x900 and 360x740: mouse, keyboard, touch, skipping, double press, a link pressed meanwhile, reduced motion; no page errors.
 Open: frame rate not measured; no real phone, Safari or Firefox.
+
+### Set up on the live site (26 Dec 2026)
+- All five novels and the writings of all five authors are indexed. The user approved Premchand and tried the chat live: two answers, both read aloud, one question dictated.
+- The daily limit is Rs 130 instead of Rs 100, asked for by the user on 26 Dec for the setup. To be put back.
+- **The profiles of Tagore, Sarat Chandra, Bankim and Jane Austen were compiled by Claude**, not by the model: `catalog/author-profiles.json`, 45 lines, each with a quote that code found in the stored text. The model's drafts differed from run to run, took views the author argues against for the author's own, and copied trivia from letters. Drafts are now also checked by Prism for reported and unkind views, but still need a careful reader.
+- Devdas in Hindi (its run had died) and in Malayalam (too many outside calls in one run) were resumed; their texts wait at `/review`.
+- Under heavy load the test suite times out at 5 s here; `npx vitest run --maxWorkers=4` passes (428 tests).
