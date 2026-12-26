@@ -659,3 +659,9 @@ Verified: 372 tests, types, build. In headless Chrome at 1440x900, 1024x768 and 
 Full screen on a desktop: the picture stood small at the left, held by the width `.player-plate` has on the page. It now fills the room and is centred.
 
 Deployed 26 Dec 2026, version 854154fe-4d62-47c4-86d8-0aca2dad750d (before it: 3aa50c86-785f-408a-a0f2-1c64b49ae496). Checked live in headless Chrome, 1440 px day and night and 360 px day: the closed book, Contents, Godaan's page, player and full screen. Nothing was generated.
+
+Arched pages, thicker stack, flashcards with their answer box (26 Dec 2026, asked for by the owner, not deployed yet):
+- The open pages arch (`--arch` in `index.css`): each rises out of the fold and falls away to its outer edge, and the stack below has the same shape. Seven sheets, 14 px (before: five, 10 px); 10 px on a phone. On a phone the single page stays flat. The two admin screens have the stack without the arch.
+- On a spread the flashcards and the own answer always share a leaf. The pile takes the room that is left; in a low window a long answer scrolls on its card (wheel, finger, arrow keys) with a scrollbar that stays in sight. The conversation about the book is always on the next leaf now.
+Verified: 372 tests, types, build. In headless Chrome with the live Hindi Godaan cards at 1440x900, 1440x820 (night), 1440x760, 1280x680, 1024x768 and 360x740: the box is on the leaf of the cards each time, no sideways scroll; answers scroll only at 1280x680 and 1024x768. Also the closed book, the opening, a page turn, player and full screen.
+Open: frame rate, Lighthouse and axe were not run again. While a page turns, the turning sheet itself still has straight edges.

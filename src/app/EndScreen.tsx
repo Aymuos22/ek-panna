@@ -1,4 +1,4 @@
-import { type CSSProperties, type ReactNode, useDeferredValue, useEffect, useState } from "react";
+import { type KeyboardEvent, type CSSProperties, type ReactNode, useDeferredValue, useEffect, useState } from "react";
 import type { Book as BookInfo, Feedback, Flashcard, Manifest } from "../shared/api.ts";
 import { htmlLang, languageName, originalStoryLanguage } from "../shared/languages.ts";
 import { type Target, bookLinks } from "../shared/links.ts";
@@ -59,10 +59,9 @@ function Cards({ manifest: { cards, language, original, sample }, genre }: { man
     return <button type="button" aria-disabled={none} onClick={go} className={none ? "link cursor-default text-muted no-underline" : "link"}>{label}</button>;
   };
   return (
-    <section aria-labelledby="cards-title">
+    <section aria-labelledby="cards-title" className="cards keep">
       <h2 id="cards-title" className="text-2xl font-semibold">Think it over</h2>
       <p className="mt-2 text-base text-muted">{sample ? "Sample cards" : "Written by AI from the book"}. Each answer is one way to read the story.</p>
-      <div className="keep">
       <div className="deck-room">
         <div className="deck" style={{ "--under": cards.length - 1 } as CSSProperties}>
           {cards.map((card, i) => (
@@ -76,9 +75,8 @@ function Cards({ manifest: { cards, language, original, sample }, genre }: { man
         <p aria-live="polite" className="font-sans text-base text-muted tabular-nums">Card {at + 1} of {cards.length}</p>
         {step(1, "Next")}
       </div>
-      </div>
       <label key={at} className="mt-4 block">
-        <span className="text-sm text-muted">Your own answer, if you like. Only you see it, and it isn't saved.</span>
+        <span className="text-sm text-muted">Your own answer. Only you see it, and it isn't saved.</span>
         <textarea rows={2} className="field on-lines mt-1" />
       </label>
     </section>
@@ -92,18 +90,23 @@ function Card({ number, card, language, original, genre, depth, moves }: { numbe
   useEffect(() => { if (below) { const t = setTimeout(() => setFlipped(undefined), 600); return () => clearTimeout(t); } }, [below]); // under the pile it lies with the question up again
   const head = (side: string) => <span className="flex justify-between gap-4 border-b-2 border-ribbon px-4 py-2 font-sans text-sm text-muted"><span>{side}</span><span className="tabular-nums">{number}</span></span>;
   const turn = (label: string) => <span className="flex min-h-7 items-end justify-between gap-4 px-4 pb-4 font-sans text-base text-cover"><span className="underline decoration-1 underline-offset-4">{label}</span><Ornament genre={genre} /></span>;
+  // A long answer scrolls on its card: by the wheel or a finger, and by the arrow keys.
+  const scroll = (e: KeyboardEvent<HTMLElement>) => {
+    const text = e.currentTarget.querySelector(".card-face[aria-hidden='false'] .card-text"), by = { ArrowDown: 48, ArrowUp: -48 }[e.key];
+    if (text && by && text.scrollHeight > text.clientHeight) { e.preventDefault(); text.scrollBy(0, by); }
+  };
   return (
-    <button type="button" inert={below} onClick={() => setFlipped(!flipped)} className="card" data-moves={moves} style={{ "--depth": depth, "--aside": below ? [0, 1, -1, 0.6][depth % 4] : 0 } as CSSProperties}>
+    <button type="button" inert={below} onKeyDown={scroll} onClick={() => setFlipped(!flipped)} className="card" data-moves={moves} style={{ "--depth": depth, "--aside": below ? [0, 1, -1, 0.6][depth % 4] : 0 } as CSSProperties}>
       <span className="slab" data-flipped={flipped}>
         <i className="card-edge is-left" /><i className="card-edge is-right" />
         <span aria-hidden={!!flipped} className="card-face">
           {head("Question")}
-          <span className="flex grow flex-col p-4"><span lang={lang} className="card-lines block grow text-xl low:min-h-[3lh]">{card.question}</span></span>
+          <span className="card-text flex grow flex-col p-4"><span lang={lang} className="card-lines block grow text-xl low:min-h-[3lh]">{card.question}</span></span>
           {turn("Turn over for one answer")}
         </span>
         <span aria-hidden={!flipped} className="card-face card-back">
           {head("One answer")}
-          <span className="block grow p-4">
+          <span className="card-text block grow p-4">
             <span lang={lang} className="block text-xl font-semibold">{card.answer}</span>
             <span lang={lang} className="mt-2 block">{card.reasoning}</span>
             <span className="mt-4 block border-t border-gold pt-4 font-sans text-sm text-muted">From the book</span>

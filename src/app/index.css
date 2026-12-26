@@ -3,6 +3,8 @@
 
 /* How far the pages below the open one stand out, all of them together. Registered, so that they can fan out when the book has been opened. */
 @property --stack { syntax: "<length>"; inherits: true; initial-value: 0px }
+/* How far a page of the spread falls from its highest point to the fold. */
+@property --arch { syntax: "<length>"; inherits: true; initial-value: 0px }
 
 /* Every colour, size and font of the app. Nothing outside this block names a colour of its own, except the drawn author. */
 @theme static {
@@ -47,9 +49,9 @@
   --by-lamp: none; /* how the lamp changes solid things: by night they are dimmer and warmer */
   --board-love-story: #822832; --board-historical-fiction: #2f3a34; --board-social-novel: #6f4426; --board-other: #4a4633; /* the boards, by kind of novel */
   --thick: 26px; --over: 6px; /* how thick the book is, and how far its boards stand out */
-  --stack: 7px; --sheet-edge: var(--color-edge); --sheet-line: color-mix(in srgb, var(--color-edge), rgb(var(--shadow)) 42%); /* the pages below the open one, and the gaps between them */
+  --stack: 10px; --sheet-edge: var(--color-edge); --sheet-line: color-mix(in srgb, var(--color-edge), rgb(var(--shadow)) 42%); /* the pages below the open one, and the gaps between them */
 }
-@media (width >= 64rem) { :root { --stack: 10px } }
+@media (width >= 64rem) { :root { --stack: 14px; --arch: 20px } }
 :root[data-theme="night"] {
   color-scheme: dark;
   --color-paper: #241d16;
@@ -131,27 +133,39 @@
     :root { --thick: 40px; --over: 8px }
     .desk { @apply p-6 }
     .sheet { @apply overflow-y-auto px-18 pb-18 }
-    .book { @apply grid grid-cols-2; background: none }
+    .book { @apply grid grid-cols-2 }
     /* The book is one size on every screen. A very low window scrolls over it. */
     :root { --book-height: max(calc(100dvh - 3rem), 40rem) }
     .book { grid-template-rows: minmax(0, 1fr) }
-    .book, .sheet { @apply mx-auto max-w-300; height: var(--book-height); min-height: 0; 
-      /* five sheets, each a little further out and lower than the one above it, then the boards, then the shadow on the desk */
-      box-shadow: 0 calc(var(--stack) * 0.036) 0 calc(var(--stack) * 0.12) var(--sheet-edge),
-        0 calc(var(--stack) * 0.060) 0 calc(var(--stack) * 0.20) var(--sheet-line),
-        0 calc(var(--stack) * 0.096) 0 calc(var(--stack) * 0.32) var(--sheet-edge),
-        0 calc(var(--stack) * 0.120) 0 calc(var(--stack) * 0.40) var(--sheet-line),
-        0 calc(var(--stack) * 0.156) 0 calc(var(--stack) * 0.52) var(--sheet-edge),
-        0 calc(var(--stack) * 0.180) 0 calc(var(--stack) * 0.60) var(--sheet-line),
-        0 calc(var(--stack) * 0.216) 0 calc(var(--stack) * 0.72) var(--sheet-edge),
-        0 calc(var(--stack) * 0.240) 0 calc(var(--stack) * 0.80) var(--sheet-line),
-        0 calc(var(--stack) * 0.276) 0 calc(var(--stack) * 0.92) var(--sheet-edge),
-        0 calc(var(--stack) * 0.300) 0 calc(var(--stack) * 1.00) var(--sheet-line),
-        0 calc(var(--stack) * 0.3) 0 calc(var(--stack) + var(--over)) color-mix(in srgb, var(--color-board), #000 var(--board-dim, 0%)), 0 18px 40px 6px rgb(var(--shadow) / 0.5) }
+    .book, .sheet { @apply mx-auto max-w-300; height: var(--book-height); min-height: 0; --boards: color-mix(in srgb, var(--color-board), #000 var(--board-dim, 0%));
+      /* seven sheets, each a little further out and lower than the one above it */
+      --sheets: 0 calc(var(--stack) * 0.009) 0 calc(var(--stack) * 0.089) var(--sheet-edge),
+        0 calc(var(--stack) * 0.014) 0 calc(var(--stack) * 0.143) var(--sheet-line),
+        0 calc(var(--stack) * 0.023) 0 calc(var(--stack) * 0.232) var(--sheet-edge),
+        0 calc(var(--stack) * 0.028) 0 calc(var(--stack) * 0.286) var(--sheet-line),
+        0 calc(var(--stack) * 0.038) 0 calc(var(--stack) * 0.375) var(--sheet-edge),
+        0 calc(var(--stack) * 0.043) 0 calc(var(--stack) * 0.429) var(--sheet-line),
+        0 calc(var(--stack) * 0.052) 0 calc(var(--stack) * 0.518) var(--sheet-edge),
+        0 calc(var(--stack) * 0.057) 0 calc(var(--stack) * 0.571) var(--sheet-line),
+        0 calc(var(--stack) * 0.066) 0 calc(var(--stack) * 0.661) var(--sheet-edge),
+        0 calc(var(--stack) * 0.072) 0 calc(var(--stack) * 0.714) var(--sheet-line),
+        0 calc(var(--stack) * 0.080) 0 calc(var(--stack) * 0.804) var(--sheet-edge),
+        0 calc(var(--stack) * 0.086) 0 calc(var(--stack) * 0.857) var(--sheet-line),
+        0 calc(var(--stack) * 0.095) 0 calc(var(--stack) * 0.946) var(--sheet-edge),
+        0 calc(var(--stack) * 0.100) 0 calc(var(--stack) * 1.000) var(--sheet-line);
+      --bound: 0 0 0 calc(var(--stack) + var(--over)) var(--boards), 0 18px 40px 6px rgb(var(--shadow) / 0.5) } /* the boards, and the shadow on the desk */
+    .sheet { box-shadow: var(--sheets), var(--bound) }
+    /* The open pages arch: each rises steeply out of the fold and falls away slowly to its outer edge. The stack below them has the same shape, one half on each side. */
+    .book { isolation: isolate; box-shadow: var(--bound); background: linear-gradient(90deg, transparent 38%, rgb(var(--shadow) / 0.8) 50%, transparent 62%) var(--boards) }
+    .book::before, .book::after { content: ""; @apply pointer-events-none absolute inset-y-0 -z-1 w-1/2; background: var(--color-dim); box-shadow: var(--sheets) }
+    .book::before { left: 0; clip-path: inset(-3rem 0 -3rem -3rem) }
+    .book::after { right: 0; clip-path: inset(-3rem -3rem -3rem 0) }
+    .page, .book::before { --falls: calc(var(--arch) * 0.4); border-radius: 60% 40% 40% 60% / var(--falls) var(--arch) var(--arch) var(--falls) }
+    .page + .page, .book::after { --falls: calc(var(--arch) * 0.4); border-radius: 40% 60% 60% 40% / var(--arch) var(--falls) var(--falls) var(--arch) }
     :root[data-theme="night"] { --board-dim: 24% }
     .page { @apply relative; background: radial-gradient(150% 40rem at 130% -4%, var(--color-lit), var(--color-paper) 60%, var(--color-dim)) var(--color-paper) }
     .page + .page { background: radial-gradient(130% 34rem at 82% -4%, var(--color-lit), var(--color-paper) 55%, var(--color-dim)) var(--color-paper) }
-    .page::after { content: ""; @apply pointer-events-none absolute inset-y-0 right-0 w-18; background: linear-gradient(270deg, rgb(var(--shadow) / 0.24), rgb(var(--shadow) / 0.06) 45%, transparent) } /* the pages dip into the fold */
+    .page::after { content: ""; @apply pointer-events-none absolute inset-y-0 right-0 w-3/5; background: linear-gradient(270deg, rgb(var(--shadow) / 0.34), rgb(var(--shadow) / 0.12) 7%, rgb(var(--shadow) / 0.05) 20%, transparent 60%) } /* the pages dip into the fold */
     .page + .page::after { @apply right-auto left-0; transform: scaleX(-1) }
     .page { @apply min-h-0 max-w-none overflow-clip pr-12 pb-6 pl-18 }
     /* What doesn't fit on a page goes on in the next column, just past its edge. */
@@ -161,10 +175,8 @@
     .flow .overleaf { break-before: column } /* it grows when it is used, and must not move to another page then */
     .flow :is(h1, h2, h3, h4, legend, .heading) { break-after: avoid }
     .flow :is(p) { orphans: 2; widows: 2 }
-    /* The stack parts at the fold, at the foot of the book. */
-    .book::after { content: ""; @apply pointer-events-none absolute top-full left-1/2 -ml-9 w-18; height: calc(var(--stack) * 1.3); background: linear-gradient(90deg, transparent, rgb(var(--shadow) / 0.3) 35%, rgb(var(--shadow) / 0.85) 50%, rgb(var(--shadow) / 0.3) 65%, transparent) }
     /* What travels to another page must not be cut off at the edge of its own. */
-    .book:has(.travelling) { overflow: clip; overflow-clip-margin: 1rem }
+    .book:has(.travelling) { overflow: clip; overflow-clip-margin: 1.5rem }
     .book:has(.travelling) .page { overflow: visible }
     .page + .page { @apply pr-18 pl-12 }
     .page + .page .folio { @apply text-right }
@@ -206,8 +218,10 @@
 /* The opening (FrontCover.tsx). The pages inside the closed book are the contents page itself. While data-cover is set the book is a solid thing: two boards,
    a spine, cut edges and an endpaper. When it lies open these are taken away, nothing is transformed any more, and the page stays exactly where it is. */
 [data-cover] { position: relative; height: 100dvh; overflow: clip }
-[data-cover] { --stack: 0px } /* the solid book has cut edges of its own; the stack fans out once it lies open */
-@keyframes fan { from { --stack: 0px } }
+[data-cover] { --stack: 0px; --arch: 0px } /* the solid book has cut edges of its own; the stack fans out and the pages arch once it lies open */
+[data-cover] .book { isolation: auto; background: none }
+[data-cover] .book::before, [data-cover] .book::after { content: none }
+@keyframes fan { from { --stack: 0px; --arch: 0px } }
 .was-closed { animation: fan var(--t-move) var(--ease-lift) }
 [data-cover="closed"] { cursor: pointer }
 [data-cover] :is(.desk, .book) { height: 100dvh; min-height: 0 }
@@ -401,7 +415,8 @@
     .player-list { @apply -mx-4 min-h-0 overflow-y-auto px-4 }
     .player-line { @apply mt-8 text-2xl; min-height: 5lh }
     @media (height < 52rem) { .player-line { @apply mt-6; min-height: 3lh } .player-portrait { width: 19dvh } }
-    .player-bar { @apply col-span-2 gap-6 px-18 py-4 }
+    .player-bar { @apply col-span-2 gap-6 bg-transparent px-18 py-4 } /* it lies across both pages, whose lower edges are the stack's */
+    .player .page { border-end-start-radius: 0; border-end-end-radius: 0 }
   }
 }
 
@@ -410,9 +425,9 @@
   @apply fixed inset-0 z-30 bg-paper;
   .desk { @apply h-full p-0; background: var(--color-paper) !important }
   .desk::before { content: none }
-  .book { @apply flex h-full min-h-0 max-w-none flex-col shadow-none }
-  .page, .page + .page { background: none }
-  .book::after, .page::after, .running-head, .folio, figcaption { display: none }
+  .book { @apply flex h-full min-h-0 max-w-none flex-col bg-none bg-paper shadow-none }
+  .page, .page + .page { background: none; border-radius: 0 }
+  .book::before, .book::after, .page::after, .running-head, .folio, figcaption { display: none }
   .page { @apply m-0 max-w-none p-0 }
   .page:first-child { @apply min-h-0 grow }
   .page + .page { @apply shrink-0 px-5 py-3 }
@@ -425,7 +440,7 @@
   .player-portrait { @apply sm:w-24 }
   .player-line { background: none }
   .player-line { @apply mt-2 min-h-32 grow sm:mt-0 sm:text-xl lg:text-2xl }
-  .player-bar { @apply w-full }
+  .player-bar { @apply w-full bg-dim }
 }
 @media (orientation: landscape) and (height < 32rem) {
   .player[data-full] .book { display: grid; grid-template: minmax(0, 1fr) auto / 3fr 2fr }
@@ -492,8 +507,21 @@
 .card[data-moves="leaves"] { animation: leaves var(--t-move) var(--ease-paper) }
 .card[data-moves="returns"] { animation: returns var(--t-move) var(--ease-paper) }
 @media (hover: hover) { .card:hover .slab:not([data-flipped="true"]) { translate: 0 -2px } }
+/* On a spread the cards and the reader's own answer always share a leaf: the pile takes the room that is left, and a long answer scrolls on its card. */
+@media (width >= 64rem) {
+  .cards { display: flex; flex-direction: column; height: calc(var(--book-height) - 9rem) } /* the page without its head, foot and the space above. Not max-height: inside columns the pile would not shrink then */
+  .deck-room { display: flex; flex-direction: column; flex: 0 1 auto; min-height: 0 }
+  .deck { flex: 0 1 auto; min-height: 0; grid-template-rows: minmax(0, max-content) }
+  .card, .slab { grid-template-rows: minmax(0, 1fr); min-height: 0 }
+  .card-face { min-height: 0 }
+  .card-text { min-height: 0; margin-bottom: 0.25rem; overflow-y: auto }
+  .card-text::-webkit-scrollbar { width: 6px } /* drawn by us, so that it stays in sight: it says that there is more */
+  .card-text::-webkit-scrollbar-thumb { border-radius: 3px; background: var(--color-muted) }
+}
+@media (width >= 64rem) and (height < 52rem) { .deck-room { margin-top: 0.75rem } .cards > label { margin-top: 0.25rem } .cards > p { font-size: var(--text-sm); line-height: 1.25rem } }
 @media (width >= 64rem) and (height < 52rem) { .card { font-size: var(--text-base); line-height: 1.5rem } .card .text-xl { font-size: var(--text-lg); line-height: 1.75rem } .card :lang(hi, mr, bn, gu, pa, kn, ml, or, ta, te).text-xl { line-height: 2rem } }
 /* Ruled like a card: a line under each line of the question, down to the foot */
 .card-lines { min-height: 5lh; background: linear-gradient(transparent calc(1lh - 1px), color-mix(in srgb, var(--color-gold), transparent 60%) 0) 0 0 / 100% 1lh }
+@media (width >= 64rem) { .card-lines { min-height: 1lh } } /* it fills the card anyway */
 .on-lines { border-width: 0 0 1px; border-radius: 0; padding: 0; line-height: 2rem; min-height: 4rem; background: linear-gradient(transparent calc(2rem - 1px), color-mix(in srgb, var(--color-gold), transparent 45%) 0) 0 0 / 100% 2rem local }
 @media (prefers-reduced-motion: reduce) { .card, .slab { transition: none; animation: none !important } }
