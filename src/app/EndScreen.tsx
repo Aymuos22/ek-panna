@@ -1,9 +1,11 @@
-import { useEffect, useRef, useState } from "react";
+import { type CSSProperties, useEffect, useRef, useState } from "react";
 import type { Book as BookInfo, Feedback, Flashcard, Manifest } from "../shared/api.ts";
 import { htmlLang, languageName, originalStoryLanguage } from "../shared/languages.ts";
 import { type Target, bookLinks } from "../shared/links.ts";
 import { COMMENT_LIMIT } from "../shared/voice.ts";
-import { Book, Page, Ruled } from "./book.tsx";
+import { SmallCover } from "./art/cover.tsx";
+import { LampOut, Ornament } from "./art/ornaments.tsx";
+import { Book, Page, Ruled, Slip } from "./book.tsx";
 import { send as sendToServer } from "./send.ts";
 import { ReadingPlan } from "./ReadingPlan.tsx";
 import { Speak } from "./Speak.tsx";
@@ -12,20 +14,20 @@ import { Link, LoadError, useApi } from "./ui.tsx";
 
 const heading = "text-xl font-semibold";
 
-/** After the story: cards and a conversation on one page, facing the afterword with feedback, the book and a plan for reading it. */
+/** After the story: cards, a conversation and the book itself on one page, facing the afterword with feedback and a plan for reading. */
 export function EndScreen({ manifest, book }: { manifest: Manifest; book: BookInfo | null }) {
   return (
     <Book>
       <Page folio={manifest.cards.length > 0 ? "Flashcards" : undefined}>
         <div className="space-y-12 pt-8 lg:pt-18">
-          {manifest.cards.length > 0 ? <Cards manifest={manifest} /> : <p lang={htmlLang(manifest.language)} className="py-16 text-center text-2xl text-muted max-lg:hidden">{manifest.title}</p>}
+          {manifest.cards.length > 0 ? <Cards manifest={manifest} genre={book?.genre?.id ?? ""} /> : <p lang={htmlLang(manifest.language)} className="py-16 text-center text-2xl text-muted max-lg:hidden">{manifest.title}</p>}
           {book && <Talk book={book} manifest={manifest} />}
+          {book && <BookLinks book={book} language={manifest.language} />}
         </div>
       </Page>
       <Page folio="Afterword">
         <div className="space-y-12 pt-4 lg:pt-18">
           <FeedbackForm bookId={manifest.bookId} language={manifest.language} />
-          {book && <BookLinks book={book} language={manifest.language} />}
           {book && <ReadingPlan book={book} language={manifest.language} sample={manifest.sample} />}
         </div>
       </Page>
@@ -43,40 +45,55 @@ export function TeaserEnd({ manifest, book, to }: { manifest: Manifest; book: Bo
   );
 }
 
-function Cards({ manifest: { cards, language, original, sample } }: { manifest: Manifest }) {
-  const [at, setAt] = useState(0);
+/** The cards lie on one pile and all of them are there, so the page keeps its height. The one on top is read. */
+function Cards({ manifest: { cards, language, original, sample }, genre }: { manifest: Manifest; genre: string }) {
+  const [{ at, moved }, setPlace] = useState<{ at: number; moved: { card: number; how: "leaves" | "returns" } | null }>({ at: 0, moved: null });
   // aria-disabled, not disabled: the keyboard's place isn't lost at the first and last card.
-  const step = (by: number, label: string) => {
+  const step = (by: 1 | -1, label: string) => {
     const none = !cards[at + by];
-    return <button type="button" aria-disabled={none} onClick={() => { if (!none) setAt(at + by); }} className={none ? "link cursor-default text-muted no-underline" : "link"}>{label}</button>;
+    // Forward, the top card goes under the pile. Back, it comes out from there again.
+    const go = () => { if (!none) setPlace({ at: at + by, moved: by === 1 ? { card: at, how: "leaves" } : { card: at - 1, how: "returns" } }); };
+    return <button type="button" aria-disabled={none} onClick={go} className={none ? "link cursor-default text-muted no-underline" : "link"}>{label}</button>;
   };
   return (
     <section aria-labelledby="cards-title">
       <h2 id="cards-title" className="text-2xl font-semibold">Think it over</h2>
       <p className="mt-2 text-base text-muted">{sample ? "Sample cards" : "Written by AI from the book"}. Each answer is one way to read the story.</p>
-      <Card key={at} number={`${at + 1} of ${cards.length}`} card={cards[at]!} language={language} original={original} />
+      <div className="deck-room">
+        <div className="deck" style={{ "--under": cards.length - 1 } as CSSProperties}>
+          {cards.map((card, i) => (
+            <Card key={i} number={`${i + 1} of ${cards.length}`} card={card} language={language} original={original} genre={genre}
+              depth={(i - at + cards.length) % cards.length} moves={moved?.card === i ? moved.how : undefined} />
+          ))}
+        </div>
+      </div>
       <div className="mt-2 flex items-center justify-between">
         {step(-1, "Previous")}
         <p aria-live="polite" className="font-sans text-base text-muted tabular-nums">Card {at + 1} of {cards.length}</p>
         {step(1, "Next")}
       </div>
+      <label key={at} className="mt-4 block">
+        <span className="text-sm text-muted">Your own answer, if you like. Only you see it, and it isn't saved.</span>
+        <textarea rows={2} className="field on-lines mt-1" />
+      </label>
     </section>
   );
 }
 
-/** A ruled index card with the question on one side and an answer on the other. */
-function Card({ number, card, language, original }: { number: string; card: Flashcard; language: string; original: string }) {
-  const [flipped, setFlipped] = useState(false);
-  const [mine, setMine] = useState("");
-  const lang = htmlLang(language);
+/** A thick ruled card with the question on one side and an answer on the other. depth: how many cards lie on it. */
+function Card({ number, card, language, original, genre, depth, moves }: { number: string; card: Flashcard; language: string; original: string; genre: string; depth: number; moves?: "leaves" | "returns" }) {
+  const [flipped, setFlipped] = useState<boolean>(); // undefined until it is turned for the first time
+  const below = depth > 0, lang = htmlLang(language);
+  useEffect(() => { if (below) { const t = setTimeout(() => setFlipped(undefined), 600); return () => clearTimeout(t); } }, [below]); // under the pile it lies with the question up again
   const head = (side: string) => <span className="flex justify-between gap-4 border-b-2 border-ribbon px-4 py-2 font-sans text-sm text-muted"><span>{side}</span><span className="tabular-nums">{number}</span></span>;
-  const turn = (label: string) => <span className="block px-4 pb-4 font-sans text-base text-cover underline decoration-1 underline-offset-4">{label}</span>;
+  const turn = (label: string) => <span className="flex min-h-7 items-end justify-between gap-4 px-4 pb-4 font-sans text-base text-cover"><span className="underline decoration-1 underline-offset-4">{label}</span><Ornament genre={genre} /></span>;
   return (
-    <>
-      <button type="button" onClick={() => setFlipped(!flipped)} className="card mt-6 grid w-full cursor-pointer text-left font-serif text-lg" data-flipped={flipped}>
-        <span aria-hidden={flipped} className="card-face">
+    <button type="button" inert={below} onClick={() => setFlipped(!flipped)} className="card" data-moves={moves} style={{ "--depth": depth, "--aside": below ? [0, 1, -1, 0.6][depth % 4] : 0 } as CSSProperties}>
+      <span className="slab" data-flipped={flipped}>
+        <i className="card-edge is-left" /><i className="card-edge is-right" />
+        <span aria-hidden={!!flipped} className="card-face">
           {head("Question")}
-          <span className="grow p-4"><span lang={lang} className="card-lines block text-xl">{card.question}</span></span>
+          <span className="flex grow flex-col p-4"><span lang={lang} className="card-lines block grow text-xl">{card.question}</span></span>
           {turn("Turn over for one answer")}
         </span>
         <span aria-hidden={!flipped} className="card-face card-back">
@@ -90,12 +107,8 @@ function Card({ number, card, language, original }: { number: string; card: Flas
           </span>
           {turn("Back to the question")}
         </span>
-      </button>
-      <label className="mt-6 block">
-        <span className="text-sm text-muted">Your own answer, if you like. Only you see it, and it isn't saved.</span>
-        <textarea value={mine} onChange={e => setMine(e.target.value)} rows={2} className="field mt-1" />
-      </label>
-    </>
+      </span>
+    </button>
   );
 }
 
@@ -110,8 +123,8 @@ function FeedbackForm({ bookId, language }: { bookId: string; language: string }
       <h3 id="feedback-title" className={`mt-6 ${heading}`}>How was it?</h3>
       <p className="mt-1 text-base text-muted">Optional, and you don't need an account.</p>
       {state.kind === "loading" && <div className="mt-4"><Ruled label="Loading your feedback" /></div>}
-      {(state.kind === "error" || state.kind === "missing") && <div className="mt-4"><LoadError what="your feedback" retry={retry} /></div>}
-      {state.kind === "ready" && <Form url={url} saved={state.data.feedback} />}
+      {(state.kind === "error" || state.kind === "missing") && <div className="mt-4"><LoadError what="your feedback" drawing={<LampOut />} retry={retry} /></div>}
+      {state.kind === "ready" && <div className="mt-4"><Slip title="Reader's slip"><Form url={url} saved={state.data.feedback} /></Slip></div>}
     </section>
   );
 }
@@ -139,7 +152,7 @@ function Form({ url, saved }: { url: string; saved: Feedback | null }) {
     return fits;
   };
   return (
-    <form className="mt-4 space-y-6" onSubmit={e => { e.preventDefault(); void send(); }}>
+    <form className="space-y-6" onSubmit={e => { e.preventDefault(); void send(); }}>
       <fieldset>
         <legend>Rate the story</legend>
         <div className="mt-1 -ml-1.5 flex">
@@ -161,7 +174,7 @@ function Form({ url, saved }: { url: string; saved: Feedback | null }) {
       </fieldset>
       <div>
       <label className="block">Anything to add?
-        <textarea value={comment} maxLength={COMMENT_LIMIT} onChange={e => edit(setComment)(e.target.value)} rows={3} className="field mt-2" />
+        <textarea value={comment} maxLength={COMMENT_LIMIT} onChange={e => edit(setComment)(e.target.value)} rows={3} className="field on-lines mt-2" />
         {comment.length >= 400 && <span className="mt-1 block font-sans text-sm tabular-nums text-muted">{COMMENT_LIMIT - comment.length} characters left</span>}
       </label>
       <Speak url={url.replace(/feedback$/, "dictate")} onText={add} />
@@ -189,8 +202,10 @@ export function BookLinks({ book, language }: { book: BookInfo; language: string
   );
   return (
     <section aria-labelledby="read-title">
-      <h3 id="read-title" className={heading}>Get this book</h3>
-      <p className="mt-2 text-base">{book.title} by {book.author.name}. Links open in a new tab.</p>
+      <div className="flex items-center gap-5">
+        <SmallCover book={book} />
+        <div><h3 id="read-title" className={heading}>Get this book</h3><p className="mt-1 text-base">{book.title} by {book.author.name}. Links open in a new tab.</p></div>
+      </div>
       <div className="mt-4 grid gap-4 sm:grid-cols-2">
         {link("amazon", "Find it on Amazon", "btn px-3")}
         {link("flipkart", "Find it on Flipkart", "btn px-3")}

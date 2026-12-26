@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import type { Book, PlanAnswer, PlanDay, PlanOptions } from "../shared/api.ts";
 import { htmlLang, languageName, originalStoryLanguage } from "../shared/languages.ts";
+import { LampOut } from "./art/ornaments.tsx";
 import { Ruled } from "./book.tsx";
 import { countClick } from "./EndScreen.tsx";
 import { send } from "./send.ts";
@@ -18,7 +19,7 @@ export function ReadingPlan(props: Props) {
     <section aria-labelledby="plan-title">
       <h3 id="plan-title" className="text-xl font-semibold">Read it a little every day</h3>
       {state.kind === "loading" && <div className="mt-4"><Ruled lines={3} label="Loading the reading plans" /></div>}
-      {state.kind === "error" && <div className="mt-4"><LoadError what="the reading plans" retry={retry} /></div>}
+      {state.kind === "error" && <div className="mt-4"><LoadError what="the reading plans" drawing={<LampOut />} retry={retry} /></div>}
       {state.kind === "ready" && <Picker {...props} url={url} chapters={state.data.chapters} options={options} />}
     </section>
   );
@@ -71,7 +72,7 @@ function Plan({ url, again, ...props }: Props & { url: string; again: () => void
     void ask();
     return () => { over = true; clearTimeout(timer); };
   }, [url, attempt]);
-  if (answer === "offline") return <div className="mt-6"><LoadError what="the plan" retry={() => { setAnswer(null); setAttempt(n => n + 1); }} /></div>;
+  if (answer === "offline") return <div className="mt-6"><LoadError what="the plan" drawing={<LampOut />} retry={() => { setAnswer(null); setAttempt(n => n + 1); }} /></div>;
   if (answer?.state === "failed") return (
     <div role="alert" className="mt-6">
       <p>We couldn't make this plan. {answer.canStart ? "Another try may work." : "Try another number of days."}</p>

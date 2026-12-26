@@ -564,7 +564,7 @@ Turning on what was off (26 Dec 2026, asked for by the user):
   new reading plans (Sarvam's docs still give no price for an agent run, read again today; the balance before and after the trials would show it).
 - `LLM_PRICE_UNTIL` stops all new writing after 31 Dec 2026, until the new prices are entered.
 
-## Second redesign: one physical book, lit by one lamp (26 Dec 2026, steps 1 to 4 of 6 done)
+## Second redesign: one physical book, lit by one lamp (26 Dec 2026, steps 1 to 5 of 6 done)
 Plan: review, two art directions (both done), the owner's choice, a plan of steps to approve, then one screen at a time: opening, Contents, book page, player, flashcards, the rest.
 The brief replaces "no decoration" and "only the story animates". Presentation only: no change to the backend, the API or features.
 - Review: every screen at 360, 768 and 1440 px, day and night. The ten worst points with pictures: `out/design/directions/review.png` (not in git).
@@ -623,3 +623,14 @@ Verified: 371 tests, types, build. 78 screens and full screen in four sizes with
 Lighthouse mobile: player 95, accessibility 100. Production build, processor slowed 4 times: scene change 60 frames a second, no late frame, first frame within 32 ms.
 Pictures and recordings: `out/design/step-4/` (not in git).
 Open: from the book page to the player the first frame of the page turn takes about 235 ms on the slowed phone (about 255 in step 3 with the same script), and one or two later frames are late. No real phone, Safari or Firefox yet. Checked with the sample pictures only. On a desktop the lower half of the left page is empty while a story is loading or not available.
+
+### Step 5: the flashcards and the afterword (done)
+- The flashcards are one pile of thick cards in CSS 3D, and all of them are there: every card is as tall as the tallest, so nothing below moves between cards. A turned card is lifted by a little more than half its width, so it never cuts into the pile. Next puts the top card under the pile, Previous brings it back. 0.52 s each. The text of the card on top is flat and sharp.
+- Only the top card can be reached by the keyboard and screen readers. A card that went under the pile shows its question again when it comes back, as before.
+- Each card carries the ornament of the kind of novel. The own answer now stands under Previous and Next, on ruled lines.
+- Feedback is a reader's slip with lines to write on. "Get this book" has the book's own cover and moved to the left page, which was half empty; on a phone it now comes before the feedback.
+- The lantern gone out stands beside "couldn't load" for feedback and reading plans.
+Verified: 371 tests, types, build. 78 screens, and these pages in three sizes by day and night, without a finding from axe, a control under 44 px or sideways scroll. Tried in Chrome: Enter, Space and a click, Next in the middle of a turn, nine quick Next and Previous, reduced motion; and with made-up answers: feedback sent and failed, a plan shown and failed, the sample conversation, no cards, the end of the teaser.
+Lighthouse mobile: player page 96, accessibility 100. Production build, processor slowed 4 times: all four card movements 60 frames a second, no late frame, first frame within 44 ms.
+Pictures and recordings: `out/design/step-5/` (not in git).
+Open: no real phone, Safari or Firefox yet. On a phone a short question leaves most of its card empty, because the answers are long.

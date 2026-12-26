@@ -80,8 +80,8 @@ export function Stamp({ tone = "cover", at, children }: { tone?: "cover" | "ribb
 }
 
 /** A library's request slip: a heading line, then what is written on it. */
-export function Slip({ end, children }: { end?: ReactNode; children: ReactNode }) {
-  return <div className="slip"><p className="flex justify-between gap-4 border-b-2 border-cover px-4 py-2 font-sans text-sm text-muted"><span>Request slip</span>{end && <span>{end}</span>}</p><div className="p-4 sm:p-6">{children}</div></div>;
+export function Slip({ title = "Request slip", end, children }: { title?: string; end?: ReactNode; children: ReactNode }) {
+  return <div className="slip"><p className="flex justify-between gap-4 border-b-2 border-cover px-4 py-2 font-sans text-sm text-muted"><span>{title}</span>{end && <span>{end}</span>}</p><div className="p-4 sm:p-6">{children}</div></div>;
 }
 
 /** Lines waiting for their words: each is drawn in ink, one after the other. label is read out. */

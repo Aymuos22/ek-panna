@@ -394,13 +394,35 @@
 .slip { border: 1px solid var(--color-muted); background: var(--color-paper); box-shadow: 0 2px 8px var(--color-fold) }
 .slip .field { border-width: 0 0 1px; border-radius: 0; padding-inline: 0.25rem }
 
-/* Flashcards: both sides share one grid cell, so the card is as tall as its longer side */
-.card { perspective: 1400px }
-.card-face { display: flex; flex-direction: column; min-width: 0; grid-area: 1 / 1; border: 1px solid var(--color-muted); background: var(--color-paper); box-shadow: 0 2px 8px var(--color-fold); backface-visibility: hidden; transition: transform 450ms ease, visibility 0s 225ms }
-.card-back, .card[data-flipped="true"] > .card-face:first-child { visibility: hidden }
-.card-back { transform: rotateY(180deg) }
-.card[data-flipped="true"] > .card-face:first-child { transform: rotateY(-180deg) }
-.card[data-flipped="true"] > .card-back { transform: none; visibility: visible }
-/* Ruled like a card: one line under each line of the question, at least five */
-.card-lines { min-height: 5lh; background: linear-gradient(transparent calc(1lh - 1px), var(--color-shade) 0) 0 0 / 100% 1lh }
-@media (prefers-reduced-motion: reduce) { .card-face { transition: none } }
+/* Flashcards: thick cards on one pile. They share one grid cell, so all are as tall as the longest side of any. Each lies a step lower than the one on it, which shows its edge. */
+.deck-room { container-type: inline-size; overflow-x: clip; margin: 1.5rem -1.25rem 0; padding: 0 1.25rem }
+@media (width >= 64rem) { .deck-room { margin-inline: -4.5rem -3rem; padding-inline: 4.5rem 3rem } }
+.deck { --thick-card: 6px; --card-edge: var(--color-edge); display: grid; perspective: 1500px; transform-style: preserve-3d; padding-bottom: calc((var(--under) + 2) * var(--thick-card)) }
+.card { grid-area: 1 / 1; display: grid; min-width: 0; cursor: pointer; text-align: left; font-family: var(--font-serif); font-size: var(--text-lg); line-height: var(--text-lg--line-height); transform-style: preserve-3d;
+  --lies: translate3d(calc(var(--aside) * 2px), calc(var(--depth) * var(--thick-card)), calc(var(--depth) * -10px)) rotateZ(calc(var(--aside) * 0.35deg)); transform: var(--lies); transition: transform var(--t-move) var(--ease-lift) }
+.slab { display: grid; min-width: 0; transform-style: preserve-3d; transform-origin: 50% 50% -3px } /* it turns about its middle, so the side that is up always lies exactly on the page and its text stays sharp */
+.slab[data-flipped="true"] { transform: rotateY(180deg) }
+.card-face { display: flex; flex-direction: column; min-width: 0; grid-area: 1 / 1; border: 1px solid var(--color-muted); background: linear-gradient(170deg, var(--card-lit), var(--color-paper) 60%); --card-lit: var(--color-lit); backface-visibility: hidden }
+:root[data-theme="night"] .deck { --card-edge: color-mix(in srgb, var(--color-muted), var(--color-paper) 45%) }
+:root[data-theme="night"] .card-face { --card-lit: color-mix(in srgb, var(--color-lit), var(--color-paper) 55%) }
+.card-face::after { content: ""; position: absolute; inset: 100% -1px auto; height: var(--thick-card); border: 1px solid var(--color-muted); border-top: 0; background: repeating-linear-gradient(var(--card-edge) 0 1px, color-mix(in srgb, var(--card-edge), #000 14%) 1px 2px) }
+.card-back { transform: rotateY(180deg) translateZ(6px) }
+.card-edge { position: absolute; inset-block: 0; width: var(--thick-card); background: color-mix(in srgb, var(--card-edge), #000 18%) }
+.card-edge.is-left { left: -3px; transform: translateZ(-3px) rotateY(-90deg) }
+.card-edge.is-right { right: -3px; transform: translateZ(-3px) rotateY(90deg) }
+/* The shadow of the pile */
+.deck::before { content: ""; grid-area: 1 / 1; align-self: end; height: 40%; margin: 0 -4px calc((var(--under) + 1) * var(--thick-card) * -1); transform: translateZ(calc(var(--under) * -10px - 12px)); box-shadow: 0 8px 14px 2px rgb(var(--shadow) / 0.45) }
+/* While it turns, the card is held up by a little more than half its width at the steepest moment, so that no edge goes into the pile. */
+@keyframes turn-over { 0% { transform: translateZ(0cqw) rotateY(0deg); animation-timing-function: ease-in } 26% { transform: translateZ(27.5cqw) rotateY(30deg); animation-timing-function: linear } 39% { transform: translateZ(47.6cqw) rotateY(60deg); animation-timing-function: linear } 50% { transform: translateZ(55.0cqw) rotateY(90deg); animation-timing-function: linear } 61% { transform: translateZ(47.6cqw) rotateY(120deg); animation-timing-function: linear } 74% { transform: translateZ(27.5cqw) rotateY(150deg); animation-timing-function: ease-out } 100% { transform: translateZ(0cqw) rotateY(180deg) } }
+@keyframes turn-back { 0% { transform: translateZ(0cqw) rotateY(180deg); animation-timing-function: ease-in } 26% { transform: translateZ(27.5cqw) rotateY(150deg); animation-timing-function: linear } 39% { transform: translateZ(47.6cqw) rotateY(120deg); animation-timing-function: linear } 50% { transform: translateZ(55.0cqw) rotateY(90deg); animation-timing-function: linear } 61% { transform: translateZ(47.6cqw) rotateY(60deg); animation-timing-function: linear } 74% { transform: translateZ(27.5cqw) rotateY(30deg); animation-timing-function: ease-out } 100% { transform: translateZ(0cqw) rotateY(0deg) } }
+.slab[data-flipped="true"] { animation: turn-over var(--t-move) }
+.slab[data-flipped="false"] { animation: turn-back var(--t-move) }
+@keyframes leaves { from { transform: none } 45% { transform: translate3d(-46%, -1rem, 70px) rotateZ(-5deg) } 60% { transform: translate3d(-46%, 0, -70px) rotateZ(-4deg) } to { transform: var(--lies) } }
+@keyframes returns { from { transform: translate3d(0, calc(var(--under) * var(--thick-card)), calc(var(--under) * -10px)) } 40% { transform: translate3d(-46%, 0, -70px) rotateZ(-4deg) } 55% { transform: translate3d(-46%, -1rem, 70px) rotateZ(-5deg) } to { transform: none } }
+.card[data-moves="leaves"] { animation: leaves var(--t-move) var(--ease-paper) }
+.card[data-moves="returns"] { animation: returns var(--t-move) var(--ease-paper) }
+@media (hover: hover) { .card:hover .slab:not([data-flipped="true"]) { translate: 0 -2px } }
+/* Ruled like a card: a line under each line of the question, down to the foot */
+.card-lines { min-height: 5lh; background: linear-gradient(transparent calc(1lh - 1px), color-mix(in srgb, var(--color-gold), transparent 60%) 0) 0 0 / 100% 1lh }
+.on-lines { border-width: 0 0 1px; border-radius: 0; padding: 0; line-height: 2rem; min-height: 4rem; background: linear-gradient(transparent calc(2rem - 1px), color-mix(in srgb, var(--color-gold), transparent 45%) 0) 0 0 / 100% 2rem local }
+@media (prefers-reduced-motion: reduce) { .card, .slab { transition: none; animation: none !important } }
