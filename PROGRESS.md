@@ -653,3 +653,7 @@ Deployed 26 Dec 2026 (the version before it: e0f3b5b0-ef29-47fc-ae21-67a3ee63938
 
 The closed book on every visit (26 Dec 2026, asked for by the owner, not deployed yet): the plain home page now starts as the closed hardcover each time it is loaded, not only the first time. Turning back to Contents inside the app, and links straight to a book or a search, still show the open book. This replaces "Later visits start open" in step 1.
 Verified: 372 tests, types. In Chrome: closed on the first load and again on the next, open after coming back from a book page, open on a direct link.
+
+Stacked pages (26 Dec 2026, asked for by the owner, not deployed yet): the edges of the pages below the open one show around the spread, lower at the foot and parted at the fold, inside the boards; on a phone they show as a narrow strip along the right side. They fan out once the cover has been opened. CSS only (`--stack` in `index.css`).
+Verified: 372 tests, types, build. In headless Chrome at 1440x900, 1024x768 and 360x740, day and night: Contents, Godaan's page, player, full screen, the opening and a page turn; no sideways scroll. Frame rate and Lighthouse were not measured again.
+Open: in full screen on a desktop the picture stands at the left and is small, because `.player-plate` keeps its largest width there. This was so before.
