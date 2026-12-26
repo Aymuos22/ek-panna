@@ -749,5 +749,6 @@ Deployed 26 Dec 2026, version ff88fdb4-0b52-458a-9afb-9fa790f83ad4 (before it: 6
 - With reduced motion there is no pen and nothing waits.
 - Fixed on the way: on a phone the newest message was scrolled to behind the bar with the field.
 Verified: 428 tests, types. Sample version in headless Chrome with a pretended microphone: typing, sending, dictating at 1440x900 (day, night) and 360x740, a starter question in Hindi, reduced motion; no page errors, no sideways scroll.
-Open: kitabe.site is not among the addresses of the Turnstile key (error 110200), so the chat doesn't work there until the owner adds it. The site stands behind Vercel, so the limit on sign-in tries (by `cf-connecting-ip`) probably counts all its visitors together.
+kitabe.site was missing from the addresses of the Turnstile key (error 110200), so the chat failed there; since the evening of 26 Dec the key accepts it.
+Open: the site stands behind Vercel, so the limit on sign-in tries (by `cf-connecting-ip`) probably counts all its visitors together.
 Deployed 26 Dec 2026, version 748e0d6c-014c-4102-8213-66a3db5fd10d (before it: ff88fdb4-0b52-458a-9afb-9fa790f83ad4). Looked at live with made-up answers, so nothing was spent.
