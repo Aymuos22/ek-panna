@@ -3,15 +3,10 @@ import { WindowPlate } from "./art/plates.tsx";
 
 /** The closed book on the desk, the book while its cover swings open, and the rest of the visit. */
 export type Cover = "closed" | "opening" | "open";
-const KEY = "ek-panna-opened";
-const remember = () => { try { localStorage.setItem(KEY, "1"); } catch { /* private browsing: the cover shows again next time */ } };
 
-/** Asked once, when the app starts. Only a first visit to the plain home page has a cover. Whoever comes by a link to a book or a search is in already. */
-export function coverIsClosed() {
-  if (location.pathname === "/" && !location.search) { try { return localStorage.getItem(KEY) !== "1"; } catch { return true; } }
-  remember();
-  return false;
-}
+/** Asked once, when the app starts. The plain home page always starts as a closed book. Whoever comes by a link to a book or a search is in already,
+ * and so is whoever turns back to the contents from another screen. */
+export const coverIsClosed = () => location.pathname === "/" && !location.search;
 
 /** The parts of the binding, for Book. How they stand and move is in index.css, under "The opening". */
 export const BOARDS = (
@@ -61,7 +56,6 @@ export function useOpening(frame: RefObject<HTMLElement | null>, cover: Cover, s
 
   useEffect(() => {
     if (cover !== "opening") return;
-    remember();
     const book = frame.current?.querySelector<HTMLElement>(".book");
     if (book) book.style.rotate = "";
     let over = false;

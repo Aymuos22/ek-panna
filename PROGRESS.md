@@ -650,3 +650,6 @@ Pictures and recordings: `out/design/step-6/` (not in git).
 Open: no real phone, Safari or Firefox yet; the leaves need it most. The first frame of a page turn is late on a slow phone. The browser's "find in page" can't bring up text on a leaf that isn't open. In a small window (1024x768) a screen takes more leaves. Pages with little on them (no requests, error, not found) leave much of the fixed-size book empty.
 
 Deployed 26 Dec 2026 (the version before it: e0f3b5b0-ef29-47fc-ae21-67a3ee639389). Checked live in Chrome with Godaan in Hindi, 1440 px day and night and 360 px day: Contents, book page, playing, turn to the flashcards. The book kept its size on desktop, no page errors. Nothing was generated.
+
+The closed book on every visit (26 Dec 2026, asked for by the owner, not deployed yet): the plain home page now starts as the closed hardcover each time it is loaded, not only the first time. Turning back to Contents inside the app, and links straight to a book or a search, still show the open book. This replaces "Later visits start open" in step 1.
+Verified: 372 tests, types. In Chrome: closed on the first load and again on the next, open after coming back from a book page, open on a direct link.
