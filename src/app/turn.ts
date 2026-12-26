@@ -1,7 +1,7 @@
 import { printOf } from "./art/print.tsx";
 import type { Turn } from "./pages.ts";
 
-const TIME = 520, FADE = 160, LAMP = 350; // TIME and FADE are --t-move and --t-touch
+const TIME = 520, FADE = 160, LAMP = 350, LIGHTING = 1650; // TIME and FADE are --t-move and --t-touch; LIGHTING is the length of .lighter
 const STRIPS = 7, FRAMES = 18; // how many flat pieces make the bend, and how many poses the movement
 const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 type Box = { left: number; top: number; width: number; height: number };
@@ -212,7 +212,16 @@ function play(front: Picture, under: Picture | null, toRight: boolean, spread: b
   for (const event of ["pointerdown", "keydown", "wheel", "touchstart"]) addEventListener(event, done, { signal: skip.signal, passive: true, capture: true });
 }
 
-/** The reading lamp: switched on, its light spreads over the page; switched off, it draws back into the lamp. */
+export const canMove = () => !still() && !document.hidden;
+/** While someone lights the lamp: lit when they are done, skip at any tap or key outside the lamp itself, whose own press comes as a click. */
+export function waitForLight(lamp: Element, lit: () => void, skip: () => void) {
+  const over = new AbortController(), timer = setTimeout(() => { over.abort(); lit(); }, LIGHTING);
+  const stop = (e: Event) => { if (!lamp.contains(e.target as Node) || (e instanceof KeyboardEvent && e.key !== "Enter" && e.key !== " ")) skip(); };
+  for (const event of ["pointerdown", "keydown", "wheel"]) addEventListener(event, stop, { signal: over.signal, passive: true, capture: true });
+  return () => { clearTimeout(timer); over.abort(); };
+}
+
+/** The reading lamp: lit, its light spreads over the page; put out, it draws back into the lamp. */
 const pseudo = (name: string, frames: Keyframe[], options: KeyframeAnimationOptions) =>
   document.documentElement.animate(frames, { fill: "both", ...options, pseudoElement: `::view-transition-${name}` });
 export function lampLight(lamp: Element, on: boolean, change: () => void) {
@@ -224,7 +233,7 @@ export function lampLight(lamp: Element, on: boolean, change: () => void) {
     change();
     document.documentElement.dataset.returning = String(on); // the lit page is always the one on top
   });
-  lampPlay(view, () => { pseudo(on ? "new(root)" : "old(root)", on ? [circle(0), circle(far)] : [circle(far), circle(0)], { duration: LAMP, easing: on ? "ease-out" : "ease-in" }); });
+  lampPlay(view, () => { pseudo(on ? "new(root)" : "old(root)", on ? [circle(0), circle(far)] : [circle(far), circle(0)], { duration: on ? LAMP * 2 : LAMP, easing: on ? "ease-out" : "ease-in" }); });
 }
 
 /** Runs the change of light. A tap or a key ends it. */

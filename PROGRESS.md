@@ -717,3 +717,9 @@ Open
 - Asked to quote a line of the novel, it often says it has none. Honest, but it could.
 - All live calls stop after 31 Dec 2026 until the new price of sarvam-105b is entered.
 - Wikisource answers only one request every few seconds, so indexing a novel takes some minutes.
+
+## Lighting the lamp (26 Dec 2026, asked for by the owner, not deployed yet)
+- Pressing the unlit lamp in the running header: the page goes dim, someone kneeling by a brass oil lamp lights it with a taper, and the day colours spread from its flame (1.65 s, then 0.7 s). `LampLighter` in `art/lamplighter.tsx`, `.lighter` in `index.css`, `waitForLight` in `turn.ts`. The button's drawing is an oil lamp now.
+- Any tap or key, or a second press, skips it. With reduced motion the colours change at once. Putting the lamp out is as before.
+Verified: 428 tests, types. In headless Chrome at 1440x900 and 360x740: mouse, keyboard, touch, skipping, double press, a link pressed meanwhile, reduced motion; no page errors.
+Open: frame rate not measured; no real phone, Safari or Firefox.

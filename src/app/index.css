@@ -458,6 +458,20 @@
 ::view-transition-old(root) { z-index: 1 }
 :root[data-returning="true"]::view-transition-new(root) { z-index: 1 }
 
+/* Lighting the lamp (LampLighter, by night only): the page goes dim, the arm lifts the taper, the wick takes the flame. 1650 ms, LIGHTING in turn.ts. */
+.lighter { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; pointer-events: none; background: rgb(10 7 5 / 0.84); animation: lighter-in 260ms ease-out both }
+.lighter-scene { width: min(92vw, 34rem, 100dvh); overflow: visible }
+.lighter-arm { transform-origin: 180px 184px; animation: lighter-arm 1650ms var(--ease-paper) both }
+.lighter-taper { transform-box: fill-box; transform-origin: 50% 100%; animation: lighter-flicker 190ms ease-in-out infinite alternate }
+.lighter-flame { transform-box: fill-box; transform-origin: 50% 100%; animation: lighter-flame 600ms 880ms var(--ease-lift) both }
+.lighter-glow { transform-box: fill-box; transform-origin: center; animation: lighter-glow 700ms 900ms ease-out both }
+.lighter-lit { animation: lighter-in 500ms 950ms ease-out both }
+@keyframes lighter-in { from { opacity: 0 } }
+@keyframes lighter-arm { 0%, 10% { transform: rotate(34deg) } 48%, 64% { transform: rotate(0) } 100% { transform: rotate(20deg) } }
+@keyframes lighter-flicker { from { transform: scale(0.92, 0.9) rotate(-4deg) } to { transform: scale(1, 1.08) rotate(4deg) } }
+@keyframes lighter-flame { 0% { transform: scale(0) } 45% { transform: scale(0.7, 0.55) } 70% { transform: scale(1.05, 1.15) } 100% { transform: none } }
+@keyframes lighter-glow { from { opacity: 0; transform: scale(0.25) } }
+
 /* The page turn between the main screens (turn.ts): a sheet of narrow strips, each hanging on the one before, over the new screen. Below the bar at the bottom, which stays. */
 .passing { position: fixed; inset: 0; z-index: 7; overflow: hidden; pointer-events: none }
 .passing > *, .passing > * > * { position: absolute; transform-origin: 0 0 }

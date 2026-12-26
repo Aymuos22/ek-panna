@@ -1,7 +1,8 @@
 import { type CSSProperties, type ReactNode, createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { flushSync } from "react-dom";
+import { createPortal, flushSync } from "react-dom";
 import { useTheme } from "./theme.ts";
-import { lampLight, turnPage } from "./turn.ts";
+import { LampLighter } from "./art/lamplighter.tsx";
+import { canMove, lampLight, turnPage, waitForLight } from "./turn.ts";
 import { Link } from "./ui.tsx";
 
 /** Where an arrow at the edge of the book leads. */
@@ -168,20 +169,24 @@ export function Ruled({ lines = 4, label }: { lines?: number; label: string }) {
 /** One stroke of the pen. at: which one it is, in the order they are drawn. */
 export const InkStroke = ({ at, className = "" }: { at: number; className?: string }) => <span aria-hidden className={`ink-stroke ${className}`} style={{ "--at": at } as CSSProperties} />;
 
-/** A reading lamp: on for the day colours, off for the night ones. */
+/** The oil lamp in the running header: lit for the day colours, out for the night ones. Someone comes to light it; a second press, or any other tap or key, doesn't wait for them. */
 export function Lamp() {
-  const [theme, flip] = useTheme(), on = theme === "day";
+  const [theme, flip] = useTheme(), on = theme === "day", [lighting, setLighting] = useState(false);
+  const wick = useRef<SVGGElement>(null), button = useRef<HTMLButtonElement>(null);
+  const change = () => flushSync(() => { setLighting(false); flip(); });
+  useEffect(() => lighting ? waitForLight(button.current!, () => lampLight(wick.current!, true, change), change) : undefined, [lighting]);
   return (
-    <button type="button" role="switch" aria-checked={on} aria-label="Reading lamp" title={on ? "Turn the lamp off" : "Turn the lamp on"}
-      onClick={e => lampLight(e.currentTarget, !on, () => flushSync(flip))} className="-ml-2 grid h-12 w-11 shrink-0 cursor-pointer items-center justify-items-end text-cover">
-      <svg viewBox="0 0 32 32" className="size-8" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-        {on && <path d="M8 16H24L29 28H3Z" className="fill-gold stroke-none opacity-30" />}
-        <path d="M12 5H20L24 16H8Z" className={on ? "fill-gold" : ""} />
-        <path d="M16 16V27M11 28H21" />
-        <path d={on ? "M21 16V22" : "M21 16V20"} strokeWidth="1.2" />
-        {on && <path d="M5 11L2 10M7 5L5 3M25 5L27 3M27 11L30 10" />}
-      </svg>
-    </button>
+    <>
+      <button ref={button} type="button" role="switch" aria-checked={on} aria-label="Reading lamp" title={on ? "Put the lamp out" : "Light the lamp"}
+        onClick={e => lighting ? change() : !on && canMove() ? setLighting(true) : lampLight(e.currentTarget, !on, change)} className="-ml-2 grid h-12 w-11 shrink-0 cursor-pointer items-center justify-items-end text-cover">
+        <svg viewBox="0 0 32 32" className="size-8" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+          <path d="M5 17H27Q25 24 18 24H14Q7 24 5 17Z" className={on ? "fill-gold" : ""} />
+          <path d="M16 24V28M10 28.500H22" />
+          {on ? <><path d="M16 15Q10.500 11 16 3.500Q21.500 11 16 15Z" className="fill-gold" /><path d="M8 11L5.500 10M9.500 6L7.500 4M22.500 6L24.500 4M24 11L26.500 10" /></> : <path d="M16 17V13" />}
+        </svg>
+      </button>
+      {lighting && createPortal(<div className="lighter"><LampLighter wick={wick} /></div>, document.body)}
+    </>
   );
 }
 
