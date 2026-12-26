@@ -651,9 +651,11 @@ Open: no real phone, Safari or Firefox yet; the leaves need it most. The first f
 
 Deployed 26 Dec 2026 (the version before it: e0f3b5b0-ef29-47fc-ae21-67a3ee639389). Checked live in Chrome with Godaan in Hindi, 1440 px day and night and 360 px day: Contents, book page, playing, turn to the flashcards. The book kept its size on desktop, no page errors. Nothing was generated.
 
-The closed book on every visit (26 Dec 2026, asked for by the owner, not deployed yet): the plain home page now starts as the closed hardcover each time it is loaded, not only the first time. Turning back to Contents inside the app, and links straight to a book or a search, still show the open book. This replaces "Later visits start open" in step 1.
+The closed book on every visit (26 Dec 2026, asked for by the owner, deployed): the plain home page now starts as the closed hardcover each time it is loaded, not only the first time. Turning back to Contents inside the app, and links straight to a book or a search, still show the open book. This replaces "Later visits start open" in step 1.
 Verified: 372 tests, types. In Chrome: closed on the first load and again on the next, open after coming back from a book page, open on a direct link.
 
-Stacked pages (26 Dec 2026, asked for by the owner, not deployed yet): the edges of the pages below the open one show around the spread, lower at the foot and parted at the fold, inside the boards; on a phone they show as a narrow strip along the right side. They fan out once the cover has been opened. CSS only (`--stack` in `index.css`).
+Stacked pages (26 Dec 2026, asked for by the owner, deployed): the edges of the pages below the open one show around the spread, lower at the foot and parted at the fold, inside the boards; on a phone they show as a narrow strip along the right side. They fan out once the cover has been opened. CSS only (`--stack` in `index.css`).
 Verified: 372 tests, types, build. In headless Chrome at 1440x900, 1024x768 and 360x740, day and night: Contents, Godaan's page, player, full screen, the opening and a page turn; no sideways scroll. Frame rate and Lighthouse were not measured again.
-Open: in full screen on a desktop the picture stands at the left and is small, because `.player-plate` keeps its largest width there. This was so before.
+Full screen on a desktop: the picture stood small at the left, held by the width `.player-plate` has on the page. It now fills the room and is centred.
+
+Deployed 26 Dec 2026, version 854154fe-4d62-47c4-86d8-0aca2dad750d (before it: 3aa50c86-785f-408a-a0f2-1c64b49ae496). Checked live in headless Chrome, 1440 px day and night and 360 px day: the closed book, Contents, Godaan's page, player and full screen. Nothing was generated.
