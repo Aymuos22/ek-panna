@@ -125,7 +125,7 @@ describe("translating a story", () => {
 describe("spending limits", () => {
   it("pauses at the daily rupee limit across all stories, then continues the next day", async () => {
     await make("hi-IN");
-    await env.DB.prepare("INSERT INTO usage (provider, operation, unit, amount) SELECT 'mock', 'another story', 'inr', 99.9 - sum(amount) FROM usage WHERE unit = 'inr'").run();
+    await env.DB.prepare("INSERT INTO usage (provider, operation, unit, amount) SELECT 'mock', 'another story', 'inr', ? - sum(amount) FROM usage WHERE unit = 'inr'").bind(LIMITS.inrPerDay - 0.1).run();
     const stop = await make("bn-IN");
     expect(stop.error).toBeInstanceOf(Paused);
     expect((stop.error as Paused).resumeAt).toMatch(/T00:00:00.000Z$/);

@@ -665,3 +665,12 @@ Arched pages, thicker stack, flashcards with their answer box (26 Dec 2026, aske
 - On a spread the flashcards and the own answer always share a leaf. The pile takes the room that is left; in a low window a long answer scrolls on its card (wheel, finger, arrow keys) with a scrollbar that stays in sight. The conversation about the book is always on the next leaf now.
 Verified: 372 tests, types, build. In headless Chrome with the live Hindi Godaan cards at 1440x900, 1440x820 (night), 1440x760, 1280x680, 1024x768 and 360x740: the box is on the leaf of the cards each time, no sideways scroll; answers scroll only at 1280x680 and 1024x768. Also the closed book, the opening, a page turn, player and full screen.
 Open: frame rate, Lighthouse and axe were not run again. While a page turns, the turning sheet itself still has straight edges.
+
+## Gora in Bengali and Pride and Prejudice in English: text ready to read (26 Dec 2026, approved: at most Rs 60 each)
+- Both wait for approval at `/review`, no blockers. Gora: 9 scenes, 9,242 characters, voices at most Rs 18.49. Pride and Prejudice: 8 scenes, 9,975 characters, at most Rs 19.95.
+- The daily limit was Rs 120 for about half an hour, with the user's approval, so both could be written the same day. It is Rs 100 again (live version 01c1fdb8-2766-4d70-8822-ccbd1a20b26d).
+  The test of the daily limit had Rs 100 written into it; it now follows the setting.
+- **Claude rewrote every scene, teaser and picture description of both by hand.** The model's texts copied passages, read its own notes aloud ("Since the last scene"), mixed up speakers,
+  slipped into old literary Bengali and left out both endings. Its choice of scenes was kept, except that each scene now also tells what happens between them.
+- Facts were checked against passages of `.sources/*/text.txt`, and every quotation is in the book. `/review` still marks them, because it compares with one passage only.
+- Open: no fluent Bengali reader has checked Gora. Neither book has flashcards: the model's failed the checks.
