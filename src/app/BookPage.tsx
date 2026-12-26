@@ -10,7 +10,7 @@ import { Link, LoadError, Note, useApi, useTitle } from "./ui.tsx";
 
 /** The author faces the title page, as in a printed book. */
 export function BookPage({ id }: { id: string }) {
-  const [state, retry] = useApi<BookDetails>(`/api/books/${encodeURIComponent(id)}`);
+  const [state, retry] = useApi<BookDetails>(`/api/books/${encodeURIComponent(id)}`, { remember: true });
   const { news, links } = useReaderNav(`/book/${id}`);
   const details = state.kind === "ready" ? state.data : null;
   useTitle(details?.book.title ?? null);

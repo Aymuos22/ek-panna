@@ -5,15 +5,15 @@ const GOLD = "var(--plate-gold)", RED = "var(--plate-red)", INK = "var(--plate-i
 const rect = (x: number, y: number, w: number, h: number) => `M${x} ${y}H${x + w}V${y + h}H${x}Z`;
 
 /** A hurricane lantern, standing on 0,0 and 152 high. */
-export function Lantern() {
+export function Lantern({ lit = true }: { lit?: boolean }) {
   const tube = "M-30 -22C-47 -30 -45 -60 -43 -84Q-40 -108 -10 -110";
   const metal = (x: number) => 0.2 + Math.abs(x + 8) / 46;
   return (
     <g>
       <path d="M-43 -84Q-46 -150 0 -152Q46 -150 43 -84" fill="none" stroke={INK} strokeWidth="1.6" />
       {[1, -1].map(side => <g key={side} transform={`scale(${side} 1)`}><path d={tube} fill="none" stroke={INK} strokeWidth="8" /><path d={tube} fill="none" stroke="var(--plate-paper)" strokeWidth="5.4" /><path d={tube} fill="none" stroke={INK} strokeWidth="1" transform="translate(-1.4 0)" /></g>)}
-      <path d="M-14 -36Q-36 -64 -12 -92H12Q36 -64 14 -36Z" fill={GOLD} opacity="0.55" />
-      <path d="M0 -76Q10 -57 0 -45Q-10 -57 0 -76Z" fill={GOLD} stroke={INK} strokeWidth="1" />
+      <path d="M-14 -36Q-36 -64 -12 -92H12Q36 -64 14 -36Z" fill={lit ? GOLD : "var(--plate-paper)"} opacity={lit ? 0.55 : 1} />
+      {lit ? <path d="M0 -76Q10 -57 0 -45Q-10 -57 0 -76Z" fill={GOLD} stroke={INK} strokeWidth="1" /> : <path d="M-3 -38V-47H3V-38" fill={INK} stroke={INK} strokeWidth="1" />}
       <path d="M-14 -36Q-36 -64 -12 -92H12Q36 -64 14 -36Z" fill="none" stroke={INK} strokeWidth="1.4" />
       <path d="M-17 -54Q-20 -68 -12 -82M16 -46Q22 -58 20 -68" fill="none" stroke={INK} strokeWidth="0.9" />
       <Cut d="M-14 -28V-37H14V-28Z" box={[-14, -37, 28, 9]} angle={90} gap={2.4} tone={metal} />
@@ -24,7 +24,7 @@ export function Lantern() {
 }
 
 /** An open book lying on a table, seen from the reader's side. 180 wide. */
-export function OpenBook() {
+export function OpenBook({ blank = false }: { blank?: boolean }) {
   const page = "M0 0Q-35 -17 -76 -5L-90 34Q-42 19 0 38Z";
   return (
     <g>
@@ -32,7 +32,7 @@ export function OpenBook() {
       {[1, -1].map(side => (
         <g key={side} transform={`scale(${side} 1)`}>
           <Cut d={page} box={[-90, -18, 90, 58]} angle={70} gap={2.6} tone={x => 0.62 + x / 34} />
-          {[0, 1, 2, 3, 4, 5].map(i => { const y = 3 + i * 5.2, x = 13 + i * 0.4; return <path key={i} d={`M${-x} ${y}Q${-40 - i} ${y - 13} ${-68 - i * 1.7} ${y - 6}`} fill="none" stroke={INK} strokeWidth="1.1" strokeDasharray={i === 5 ? "26 90" : `${17 + wobble(i) * 14} 2.4 ${9 + wobble(i + 3) * 12} 2.4`} />; })}
+          {!blank && [0, 1, 2, 3, 4, 5].map(i => { const y = 3 + i * 5.2, x = 13 + i * 0.4; return <path key={i} d={`M${-x} ${y}Q${-40 - i} ${y - 13} ${-68 - i * 1.7} ${y - 6}`} fill="none" stroke={INK} strokeWidth="1.1" strokeDasharray={i === 5 ? "26 90" : `${17 + wobble(i) * 14} 2.4 ${9 + wobble(i + 3) * 12} 2.4`} />; })}
         </g>
       ))}
       <path d="M2 2Q8 22 5 40L9 62L12.500 57L17 61Q11 30 5 2Z" fill={RED} />

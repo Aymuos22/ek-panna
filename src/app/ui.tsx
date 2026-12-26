@@ -81,20 +81,26 @@ export class Crash extends Component<{ children: ReactNode }, { failed: boolean 
 
 export type Loaded<T> = { kind: "loading" } | { kind: "missing" } | { kind: "error" } | { kind: "ready"; data: T };
 
-/** keep: show the previous result while the next one loads. */
-export function useApi<T>(url: string, { keep = false } = {}): [Loaded<T>, () => void, boolean] {
-  const [state, setState] = useState<Loaded<T>>({ kind: "loading" });
+/** The last answers of this visit, so that a page turned back to is already written. */
+const answers = new Map<string, unknown>();
+
+/** keep: show the previous result while the next one loads. remember: start from what this address last answered, and ask again. */
+export function useApi<T>(url: string, { keep = false, remember = false } = {}): [Loaded<T>, () => void, boolean] {
+  const known = (): Loaded<T> => (remember && answers.has(url) ? { kind: "ready", data: answers.get(url) as T } : { kind: "loading" });
+  const [state, setState] = useState<Loaded<T>>(known);
   const [busy, setBusy] = useState(true);
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     const abort = new AbortController();
-    setBusy(true);
-    setState(old => (keep && old.kind === "ready" ? old : { kind: "loading" }));
+    setBusy(known().kind === "loading"); // asking again for what is already here is nobody's business
+    setState(old => { const now = known(); return now.kind === "loading" && keep && old.kind === "ready" ? old : now; });
     fetch(url, { signal: abort.signal })
       .then(async r => {
         if (r.status === 404) return setState({ kind: "missing" });
         if (!r.ok) throw new Error(String(r.status));
-        setState({ kind: "ready", data: (await r.json()) as T });
+        const data = (await r.json()) as T;
+        if (remember) answers.set(url, data);
+        setState({ kind: "ready", data });
       })
       .catch(() => { if (!abort.signal.aborted) setState({ kind: "error" }); })
       .finally(() => { if (!abort.signal.aborted) setBusy(false); });
@@ -104,10 +110,11 @@ export function useApi<T>(url: string, { keep = false } = {}): [Loaded<T>, () =>
 }
 
 /** Nothing here, or something went wrong: say what, and what to do next. */
-export function Note({ title, alert = false, children, action }: { title?: string; alert?: boolean; children: ReactNode; action?: ReactNode }) {
-  return <div role={alert ? "alert" : undefined} className="border-y border-gold py-6">{title && <p className="mb-2 text-xl font-semibold">{title}</p>}<div>{children}</div>{action && <div className="mt-4">{action}</div>}</div>;
+export function Note({ title, alert = false, drawing, children, action }: { title?: string; alert?: boolean; drawing?: ReactNode; children: ReactNode; action?: ReactNode }) {
+  const words = <div className="min-w-0 grow">{title && <p className="mb-2 text-xl font-semibold">{title}</p>}<div>{children}</div>{action && <div className="mt-4">{action}</div>}</div>;
+  return <div role={alert ? "alert" : undefined} className="border-y border-gold py-6">{drawing ? <div className="flex items-center gap-5 sm:gap-8">{drawing}{words}</div> : words}</div>;
 }
 
-export function LoadError({ what, retry }: { what: string; retry: () => void }) {
-  return <Note alert action={<button type="button" onClick={retry} className="btn">Try again</button>}><p>We couldn't load {what}. Check your connection and try again.</p></Note>;
+export function LoadError({ what, drawing, retry }: { what: string; drawing?: ReactNode; retry: () => void }) {
+  return <Note alert drawing={drawing} action={<button type="button" onClick={retry} className="btn">Try again</button>}><p>We couldn't load {what}. Check your connection and try again.</p></Note>;
 }

@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import type { Book as BookInfo, Library as LibraryData } from "../shared/api.ts";
 import { languageName, originalStoryLanguage } from "../shared/languages.ts";
-import { Book, Entry, Page, PartHeading, Ruled, Tabs } from "./book.tsx";
+import { SmallCover } from "./art/cover.tsx";
+import { EmptyBook, Frontispiece, LampOut, Ornament, Shelf } from "./art/ornaments.tsx";
+import { Book, Entry, InkStroke, Page, PartHeading, Tabs } from "./book.tsx";
 import { minutes } from "./LanguagePicker.tsx";
 import { RequestBook } from "./RequestBook.tsx";
 import { useReaderNav } from "./notifications.tsx";
@@ -26,7 +28,7 @@ export function Library() {
     return () => removeEventListener("popstate", back);
   }, []);
 
-  const [state, retry, busy] = useApi<LibraryData>(`/api/books?${new URLSearchParams({ q: query, genre: filters.genre, language: filters.language })}`, { keep: true });
+  const [state, retry, busy] = useApi<LibraryData>(`/api/books?${new URLSearchParams({ q: query, genre: filters.genre, language: filters.language })}`, { keep: true, remember: true });
   const change = (part: Partial<typeof NONE>) => setFilters(f => ({ ...f, ...part }));
   const filtered = Boolean(filters.q || filters.genre || filters.language);
   const data = state.kind === "ready" ? state.data : null;
@@ -38,9 +40,11 @@ export function Library() {
       <Book>
         <Page folio="ii" head={<><span role="status" className="min-w-0">{news}</span><div className="flex shrink-0 gap-2 sm:gap-6 lg:hidden">{links}</div></>}>
           <div className="lg:sticky lg:top-6">
-            <h1 className="text-3xl font-semibold">KITABE</h1>
-            <p className="mt-2 text-muted">Great novels, told in your language.</p>
-            <hr className="my-6 border-gold" />
+            <div className="flex gap-5 sm:gap-8">
+              <Frontispiece />
+              <div className="min-w-0"><h1 className="text-3xl font-semibold">KITABE</h1><p className="mt-2 text-muted">Great novels, told in your language.</p></div>
+            </div>
+            <hr className="my-4 border-gold lg:my-6" />
             <h2 className="mb-2 text-xl font-semibold max-lg:sr-only">Index</h2>
             <form role="search" onSubmit={e => { e.preventDefault(); search.current?.blur(); }}>
               <label className="block text-sm text-muted">Search by title or author
@@ -51,24 +55,24 @@ export function Library() {
                 <Pick label="Written in" choices={languages} value={filters.language} onPick={language => change({ language })} />
               </div>
               <div className="mt-6 grid grid-cols-2 gap-8 max-lg:hidden">
-                <IndexList label="Parts" choices={parts} value={filters.genre} onPick={genre => change({ genre })} />
-                <IndexList label="Written in" choices={languages} value={filters.language} onPick={language => change({ language })} />
+                <IndexList waiting={state.kind === "loading"} label="Parts" choices={parts} value={filters.genre} onPick={genre => change({ genre })} />
+                <IndexList waiting={state.kind === "loading"} label="Written in" choices={languages} value={filters.language} onPick={language => change({ language })} />
               </div>
             </form>
           </div>
         </Page>
 
         <Page folio="iii" quietHead head={<div className="ml-auto flex gap-6">{links}</div>}>
-          <h2 className="mt-2 text-2xl font-semibold lg:mt-0">Contents</h2>
-          <div aria-busy={busy} className="mt-8">
-            {state.kind === "loading" && <Ruled lines={8} label="Loading books" />}
-            {(state.kind === "error" || state.kind === "missing") && <LoadError what="the books" retry={retry} />}
+          <h2 className="mt-2 text-2xl font-semibold lg:mt-0 lg:pt-1 lg:leading-13">Contents</h2>
+          <div aria-busy={busy} className="results mt-5 lg:mt-7">
+            {state.kind === "loading" && <Waiting />}
+            {(state.kind === "error" || state.kind === "missing") && <LoadError what="the books" drawing={<LampOut />} retry={retry} />}
             {data && (
               <>
                 <p role="status" className="sr-only">{data.books.length ? `${data.books.length} ${data.books.length === 1 ? "book" : "books"}` : "No books"}</p>
                 {data.books.length > 0 && <Parts data={data} />}
                 {data.books.length === 0 && (
-                  <Note title={filtered ? "No books match your search" : "No books here yet"} action={filtered && <button type="button" onClick={() => setFilters(NONE)} className="btn">Show all books</button>}>
+                  <Note drawing={filtered ? <Shelf /> : <EmptyBook />} title={filtered ? "No books match your search" : "No books here yet"} action={filtered && <button type="button" onClick={() => setFilters(NONE)} className="btn">Show all books</button>}>
                     <p>{filtered ? "Try another spelling, or look in every part and language." : "The first ones are being prepared. You can ask for one you'd like to hear."}</p>
                   </Note>
                 )}
@@ -96,7 +100,7 @@ function Pick({ label, choices, value, onPick }: { label: string; choices: Choic
   );
 }
 
-function IndexList({ label, choices, value, onPick }: { label: string; choices: Choice[]; value: string; onPick: (id: string) => void }) {
+function IndexList({ label, choices, value, waiting, onPick }: { label: string; waiting: boolean; choices: Choice[]; value: string; onPick: (id: string) => void }) {
   return (
     <div role="group" aria-label={label}>
       <h3 className="border-b border-gold pb-2 text-base font-semibold">{label}</h3>
@@ -108,7 +112,24 @@ function IndexList({ label, choices, value, onPick }: { label: string; choices: 
             </button>
           </li>
         ))}
+        {waiting && [0, 1, 2].map(i => <li key={i} aria-hidden className="grid h-12 items-center"><InkStroke at={i + 2} className="w-2/3" /></li>)}
       </ul>
+    </div>
+  );
+}
+
+/** The contents before they are known: the same lines in the same places, being written. */
+function Waiting() {
+  return (
+    <div role="status" className="space-y-8"><span className="sr-only">Loading books</span>
+      {[1, 2, 2].map((books, part) => (
+        <div key={part} aria-hidden>
+          <div className="flex h-10.25 items-center border-b border-gold"><InkStroke at={part * 3} className="w-1/2" /></div>
+          <div className="mt-2">{Array.from({ length: books }, (_, i) => (
+            <div key={i} className="chapter"><span className="small-cover is-waiting" /><div className="grid gap-4"><InkStroke at={part * 3 + i + 1} /><InkStroke at={part * 3 + i + 2} className="w-3/5" /></div></div>
+          ))}</div>
+        </div>
+      ))}
     </div>
   );
 }
@@ -121,7 +142,7 @@ function Parts({ data: { books, genres } }: { data: LibraryData }) {
     <div className="space-y-8">
       {parts.map(p => (
         <section key={p.key} aria-label={p.name}>
-          <PartHeading number={p.number}>{p.name}</PartHeading>
+          <PartHeading number={p.number} ornament={<Ornament genre={p.key} />}>{p.name}</PartHeading>
           <ol className="mt-2">{p.books.map(b => <li key={b.id}><Chapter book={b} number={order.indexOf(b) + 1} /></li>)}</ol>
         </section>
       ))}
@@ -133,10 +154,12 @@ function Chapter({ book, number }: { book: BookInfo; number: number }) {
   const { stories, author } = book;
   const story = stories.find(s => s.language === originalStoryLanguage(book.originalLanguage)) ?? stories[0];
   return (
-    <Link to={`/book/${book.id}`} className="group block">
+    <Link to={`/book/${book.id}`} className="chapter group">
+      <SmallCover book={book} />
       <Entry number={number} title={<span className="group-hover:underline group-hover:decoration-1 group-hover:underline-offset-4">{book.title}</span>} end={story ? minutes(story.durationMs) : "Not told yet"} quiet={!story}>
-        {book.titleNative && book.titleNative !== book.title && <><span lang={book.originalLanguage} className="text-base">{book.titleNative}</span> · </>}
-        {author.name} · {[languageName(book.originalLanguage), book.publishedYear].filter(Boolean).join(", ")}
+        <span className="block">{author.name}</span>
+        {book.titleNative && book.titleNative !== book.title && <><span lang={book.originalLanguage} className="text-base/5">{book.titleNative}</span> · </>}
+        {[languageName(book.originalLanguage), book.publishedYear].filter(Boolean).join(", ")}
         {stories.length > 0 && <span className="block">Listen in {stories.map(s => languageName(s.language)).join(", ")}</span>}
       </Entry>
     </Link>

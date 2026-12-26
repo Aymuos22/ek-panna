@@ -7,6 +7,9 @@ type Lines = { box: [x: number, y: number, w: number, h: number]; gap?: number; 
 /** By night a plate is cut the other way round, as white-line wood engraving: the lines carry the light instead of the dark. */
 export const WhiteLine = createContext(false);
 
+/** How much coarser than usual the lines are cut, for a plate that is printed small. */
+export const Coarse = createContext(1);
+
 /** Shading as an engraver does it: parallel lines that swell where it is dark and thin out to nothing in the light. */
 export function hatch({ box: [x, y, w, h], gap = 3.2, angle = 0, tone, bend, step = 5 }: Lines, invert = false): string {
   const a = (angle * Math.PI) / 180, c = Math.cos(a), s = Math.sin(a), cx = x + w / 2, cy = y + h / 2;
@@ -33,21 +36,21 @@ const cut = new Map<string, string>();
 
 /** One cut shape: a flat colour or bare paper, its shading, and its outline. The flat colour sits slightly off, as in a two-block print. */
 export function Cut({ d, flat, outline = 1.2, cross, ...lines }: Partial<Lines> & { d: string; flat?: string; outline?: number; cross?: number }) {
-  const id = useId(), white = useContext(WhiteLine);
-  const { box, tone, gap, angle, bend, step } = lines;
+  const id = useId(), white = useContext(WhiteLine), coarse = useContext(Coarse);
+  const { box, tone, angle, bend, step } = lines, gap = (lines.gap ?? 3.2) * coarse;
   const shade = useMemo(() => {
     if (!box || !tone) return "";
     const [x, y, w, h] = box, key = [d, gap, angle, cross, white, tone(x + w * 0.3, y + h * 0.4), tone(x + w * 0.8, y + h * 0.9)].join();
     let lines = cut.get(key);
     if (lines === undefined) cut.set(key, lines = hatch({ box, tone, gap, angle, bend, step }, white) + (cross === undefined ? "" : hatch({ box, gap, bend, step, angle: cross, tone: (px, py) => (tone(px, py) - 0.5) * 1.3 })));
     return lines;
-  }, [d, white]);
+  }, [d, white, coarse]);
   return (
     <g>
       <path d={d} fill="var(--plate-paper)" />
       {flat && <path d={d} fill={flat} transform="translate(1.1 0.9)" />}
       {shade && <><clipPath id={id}><path d={d} /></clipPath><path d={shade} fill="var(--plate-ink)" clipPath={`url(#${id})`} /></>}
-      {outline > 0 && <path d={d} fill="none" stroke="var(--plate-ink)" strokeWidth={outline} strokeLinejoin="round" />}
+      {outline > 0 && <path d={d} fill="none" stroke="var(--plate-ink)" strokeWidth={outline * Math.sqrt(coarse)} strokeLinejoin="round" />}
     </g>
   );
 }

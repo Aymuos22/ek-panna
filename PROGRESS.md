@@ -564,7 +564,7 @@ Turning on what was off (26 Dec 2026, asked for by the user):
   new reading plans (Sarvam's docs still give no price for an agent run, read again today; the balance before and after the trials would show it).
 - `LLM_PRICE_UNTIL` stops all new writing after 31 Dec 2026, until the new prices are entered.
 
-## Second redesign: one physical book, lit by one lamp (26 Dec 2026, step 1 of 6 done)
+## Second redesign: one physical book, lit by one lamp (26 Dec 2026, steps 1 and 2 of 6 done)
 Plan: review, two art directions (both done), the owner's choice, a plan of steps to approve, then one screen at a time: opening, Contents, book page, player, flashcards, the rest.
 The brief replaces "no decoration" and "only the story animates". Presentation only: no change to the backend, the API or features.
 - Review: every screen at 360, 768 and 1440 px, day and night. The ten worst points with pictures: `out/design/directions/review.png` (not in git).
@@ -586,4 +586,15 @@ The owner chose B, Engraver's plates, and approved six steps: 1 opening, 2 Conte
 Verified: 371 tests, types, build. 66 screens (three sizes, day and night): no WCAG A/AA finding from axe, no control under 44 px, no sideways scroll. Text on pages 4.5:1 or more, worked out by hand.
 Skipping, keyboard, reduced motion and second visit tried in Chrome. Production build at phone size, processor slowed 4 times: opening 59-60 frames a second in three runs, at most one late frame (33 ms). Lighthouse mobile: performance 96, accessibility 100 on the cover, Contents and Godaan's page.
 Pictures and recordings: `out/design/step-1/` (not in git).
-Open: Chrome on this computer only, no real phone, Safari or Firefox. Step 2: KITABE and Contents are not on one line, and Contents is slightly taller than a 900 px window. Step 4: the player's words leave a hole, and its bar hides the last scene at 1440.
+Open: Chrome on this computer only, no real phone, Safari or Firefox. Done in step 2: KITABE and Contents on one line. Step 4: the player's words leave a hole, and its bar hides the last scene at 1440.
+
+### Step 2: Contents and the page turn (done)
+- Contents: the engraved window faces the list, every book has a small cover with its scene, and every part has an ornament (fort, flowering branch, ear of grain; a plain sprig for any other kind). Search and filters are unchanged.
+- Drawings for the other states: an empty place on the shelf (no match), a lantern gone out (error), an empty book (no books). While loading, the lines are drawn in ink where the words will be.
+- The page turn (`turn.ts`): a sheet of 7 strips that bends, with a shaded back and a shadow on the pages. 0.57 s. On a phone the page curls away to the left and comes back from there. The new page works at once, and a tap or key ends the turn. Only transform and opacity move. It no longer needs View Transitions. With reduced motion there is no sheet.
+- Each drawing is made once and then kept as one picture (`art/print.tsx`). This cut the wait at the tap from about 300 to about 100 ms on the slowed phone.
+- Contents and book pages show their last answer at once when turned back to, and ask again in the background (`remember` in `useApi`).
+Verified: 371 tests, types, build. 78 screens (three sizes, day and night, all states): no WCAG A/AA finding from axe, no control under 44 px, no sideways scroll. Tried in Chrome: taps during a turn, six quick turns, back and forward with the place kept, search and filters, reduced motion.
+Lighthouse mobile: cover 100, Contents 100, Godaan's page 96; accessibility 100 on all three. Production build, processor slowed 4 times: opening 58 frames a second. Page turn 41-55 counted from the tap: the first frame takes 40-160 ms, and one or two later frames are late.
+Pictures and recordings: `out/design/step-2/` (not in git).
+Open: the page turn is under the 60 frames a second aimed for on the slowed processor; step 3 prepares the next page before the tap. No real phone, Safari or Firefox yet. On a 740 px high phone "Show all books" is just below the fold when nothing matches.

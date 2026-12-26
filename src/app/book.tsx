@@ -1,4 +1,4 @@
-import { type ReactNode, createContext, useContext } from "react";
+import { type CSSProperties, type ReactNode, createContext, useContext } from "react";
 import { flushSync } from "react-dom";
 import { useTheme } from "./theme.ts";
 import { lampLight } from "./turn.ts";
@@ -22,7 +22,7 @@ export function Page({ head, folio, quietHead = false, children }: { head?: Reac
 /** A line of a contents page: number, title, dots, and what the dots lead to. */
 export function Entry({ number, title, lang, end, quiet = false, current = false, children }: { number: number; title: ReactNode; lang?: string; end: ReactNode; quiet?: boolean; current?: boolean; children?: ReactNode }) {
   return (
-    <span className="relative grid w-full grid-cols-[2rem_minmax(0,1fr)] py-2 text-left font-serif text-lg">
+    <span className="relative grid w-full grid-cols-[var(--number,2rem)_minmax(0,1fr)] py-2 text-left font-serif text-lg">
       {current && <span aria-hidden className="ribbon absolute top-3 -left-3.5" />}
       <span className="text-muted tabular-nums">{number}</span>
       <span className="min-w-0">
@@ -37,8 +37,9 @@ export function Entry({ number, title, lang, end, quiet = false, current = false
   );
 }
 
-export function PartHeading({ number, children }: { number: number; children: ReactNode }) {
-  return <div className="flex items-baseline gap-3 border-b border-gold pb-2"><span className="font-sans text-sm text-muted">Part {number}</span><h3 className="text-xl font-semibold">{children}</h3></div>;
+/** ornament: a small drawing that stands on the line. */
+export function PartHeading({ number, ornament, children }: { number: number; ornament?: ReactNode; children: ReactNode }) {
+  return <div className="flex items-end justify-between gap-3 border-b border-gold"><div className="flex min-w-0 items-baseline gap-3 pb-2"><span className="shrink-0 font-sans text-sm text-muted">Part {number}</span><h3 className="text-xl font-semibold">{children}</h3></div>{ornament}</div>;
 }
 
 /** A picture in a gold frame with its caption below. */
@@ -83,10 +84,13 @@ export function Slip({ end, children }: { end?: ReactNode; children: ReactNode }
   return <div className="slip"><p className="flex justify-between gap-4 border-b-2 border-cover px-4 py-2 font-sans text-sm text-muted"><span>Request slip</span>{end && <span>{end}</span>}</p><div className="p-4 sm:p-6">{children}</div></div>;
 }
 
-/** Lines waiting for their words. label is read out. */
+/** Lines waiting for their words: each is drawn in ink, one after the other. label is read out. */
 export function Ruled({ lines = 4, label }: { lines?: number; label: string }) {
-  return <div role="status"><span className="sr-only">{label}</span>{Array.from({ length: lines }, (_, i) => <div key={i} aria-hidden className="h-8 border-b border-gold"><div className={`h-5 bg-shade ${i === lines - 1 ? "w-1/2" : i % 2 ? "w-5/6" : "w-full"}`} /></div>)}</div>;
+  return <div role="status"><span className="sr-only">{label}</span>{Array.from({ length: lines }, (_, i) => <div key={i} aria-hidden className="h-8 border-b border-gold"><InkStroke at={i} className={`translate-y-3 ${i === lines - 1 ? "w-1/2" : i % 2 ? "w-5/6" : "w-full"}`} /></div>)}</div>;
 }
+
+/** One stroke of the pen. at: which one it is, in the order they are drawn. */
+export const InkStroke = ({ at, className = "" }: { at: number; className?: string }) => <span aria-hidden className={`ink-stroke ${className}`} style={{ "--at": at } as CSSProperties} />;
 
 /** A reading lamp: on for the day colours, off for the night ones. */
 export function Lamp() {
