@@ -41,7 +41,7 @@ npm run build
 | Content Studio (Dubbing) | Preset voice, never a clone | `https://api.sarvam.ai/dubbing/jobs` | [`sarvam.ts`](src/worker/providers/sarvam.ts) | Dubs the 30-second trailer | On: *Godaan* in English and Bengali |
 | Dictate | The API's default | `https://api.sarvam.ai/v2/dictate` | [`sarvam.ts`](src/worker/providers/sarvam.ts) | Lets readers speak their feedback and their questions instead of typing them | On |
 | Managed Agents, the API behind Cowork | Agent on `deepseekv4.1-flash-1017` | `https://chat.sarvamclaw.sarvam.ai/v1/responses` | [`planner.ts`](src/worker/providers/planner.ts) | Splits a book's chapters over the reader's days, with a question for each day | One plan (*Godaan*, Hindi, 7 days). New ones are off until the price of a run is known |
-| Voice Agents (Samvaad) | `@sarvam/voice-agents-sdk` | `https://apps.sarvam.ai/api/app-runtime/` | [`talker.ts`](src/worker/providers/talker.ts), [`call.ts`](src/app/call.ts) | Talks with a reader about the book for up to 3 minutes, as a companion and not as the author | Built, not connected yet |
+| Voice Agents (Samvaad) | `@sarvam/voice-agents-sdk` | `https://apps.sarvam.ai/api/app-runtime/` | [`talker.ts`](src/worker/providers/talker.ts), [`call.ts`](src/app/call.ts) | Talks with a reader about the book for up to 3 minutes, as a companion and not as the author | Built |
 
 The two DeepSeek models and EmbeddingGemma are not Sarvam's own, but run on its platform and are paid for with the same credits.
 Voice cloning is left out on purpose. Pictures
