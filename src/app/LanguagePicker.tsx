@@ -42,7 +42,7 @@ export function LanguageChoice({ details: { book, languages, sample } }: { detai
 }
 
 /** The main button. On a phone it stays within reach of a thumb while its page is on the screen. */
-const Reach = ({ children }: { children: ReactNode }) => <div className="mt-4 max-sm:sticky max-sm:bottom-0 max-sm:z-1 max-sm:-mx-5 max-sm:grid max-sm:border-t max-sm:border-muted max-sm:bg-paper max-sm:px-5 max-sm:pt-3 max-sm:pb-[calc(0.75rem+env(safe-area-inset-bottom))]">{children}</div>;
+const Reach = ({ children }: { children: ReactNode }) => <div className="mt-4 max-sm:sticky max-sm:bottom-0 max-sm:z-1 max-sm:-mx-5 max-sm:grid max-sm:border-t max-sm:border-muted max-sm:bg-dim max-sm:px-5 max-sm:pt-3 max-sm:pb-[calc(0.75rem+env(safe-area-inset-bottom))]">{children}</div>;
 
 function Action({ book, choice: { language, state, durationMs }, isOriginal }: { book: string; choice: StoryLanguage; isOriginal: boolean }) {
   const [busy, setBusy] = useState(false);

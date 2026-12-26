@@ -8,8 +8,8 @@ import { PORTRAITS } from "../portraits.ts";
 import { useTheme } from "../theme.ts";
 import { LoadError, replaceQuery, useApi, useTitle } from "../ui.tsx";
 import { Cloth, dyeOf, plateSeed } from "./cloth.tsx";
-import { WhiteLine } from "./engrave.tsx";
-import { GenrePlate, WindowPlate } from "./plates.tsx";
+import { WhiteLine } from "../art/engrave.tsx";
+import { GenrePlate, WindowPlate } from "../art/plates.tsx";
 import "./directions.css";
 
 type Direction = "a" | "b";

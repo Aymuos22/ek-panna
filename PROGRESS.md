@@ -564,7 +564,7 @@ Turning on what was off (26 Dec 2026, asked for by the user):
   new reading plans (Sarvam's docs still give no price for an agent run, read again today; the balance before and after the trials would show it).
 - `LLM_PRICE_UNTIL` stops all new writing after 31 Dec 2026, until the new prices are entered.
 
-## Second redesign: one physical book, lit by one lamp (26 Dec 2026, waiting for a choice of art direction)
+## Second redesign: one physical book, lit by one lamp (26 Dec 2026, step 1 of 6 done)
 Plan: review, two art directions (both done), the owner's choice, a plan of steps to approve, then one screen at a time: opening, Contents, book page, player, flashcards, the rest.
 The brief replaces "no decoration" and "only the story animates". Presentation only: no change to the backend, the API or features.
 - Review: every screen at 360, 768 and 1440 px, day and night. The ten worst points with pictures: `out/design/directions/review.png` (not in git).
@@ -574,3 +574,16 @@ The brief replaces "no decoration" and "only the story animates". Presentation o
 Verified: 371 tests, types, build. 36 prototype screens: no WCAG A/AA finding from axe, no control under 44 px, no sideways scroll. Text on the lit pages 4.5:1 or more, worked out by hand because axe can't judge gradients.
 By keyboard, and with reduced motion. Production build, phone size, processor slowed 4 times: opening 57-58 frames a second, lifting a book 51-52, late frames only at the tap (up to 100 ms).
 Open: Chrome on this computer only, no real phone, Safari or Firefox. No Lighthouse yet: the prototypes are not in a build. The page turn, player and flashcards are not prototyped.
+
+The owner chose B, Engraver's plates, and approved six steps: 1 opening, 2 Contents, 3 book page, 4 player, 5 flashcards and Afterword, 6 the rest. Each waits for the owner's word.
+
+### Step 1: the opening (done)
+- First visit: a closed half-leather book on an engraved desk. It leans up to 3 degrees with the pointer and opens in 1.2 s onto the real Contents screen, not a copy. Any tap, key or scroll ends it at once. Later visits start open.
+- The boards, spine and cut edges are removed once the book is open, so nothing stays tilted. With reduced motion the book is open straight away.
+- For every screen, in `index.css`: lamp-lit paper and desk, three durations and two easings, line heights in 4 px steps, and hover, pressed, disabled and busy states.
+- The player's slider can be touched over 44 px (was 32). It looks the same.
+- Drawings moved to `src/app/art/`. `/directions` stays until step 6.
+Verified: 371 tests, types, build. 66 screens (three sizes, day and night): no WCAG A/AA finding from axe, no control under 44 px, no sideways scroll. Text on pages 4.5:1 or more, worked out by hand.
+Skipping, keyboard, reduced motion and second visit tried in Chrome. Production build at phone size, processor slowed 4 times: opening 59-60 frames a second in three runs, at most one late frame (33 ms). Lighthouse mobile: performance 96, accessibility 100 on the cover, Contents and Godaan's page.
+Pictures and recordings: `out/design/step-1/` (not in git).
+Open: Chrome on this computer only, no real phone, Safari or Firefox. Step 2: KITABE and Contents are not on one line, and Contents is slightly taller than a 900 px window. Step 4: the player's words leave a hole, and its bar hides the last scene at 1440.

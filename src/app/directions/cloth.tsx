@@ -1,6 +1,6 @@
 import { useId } from "react";
 import type { Book } from "../../shared/api.ts";
-import { wobble } from "./engrave.tsx";
+import { wobble } from "../art/engrave.tsx";
 
 /* Dyes for the cloth, all mixed from the app's own ink, brown, red, gold and paper. */
 const CREAM = "#efe4cb", BROWN = "#5a301a", RED = "#822832", INK = "#2b2420", GOLD = "#c29d55";

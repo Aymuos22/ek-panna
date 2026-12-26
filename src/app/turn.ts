@@ -11,7 +11,7 @@ export function turnPage(turn: Turn | null, change: () => void) {
   if (!turn || !document.startViewTransition || document.hidden) return change();
   const old = document.querySelector(".book")?.getBoundingClientRect(), inBook = old !== undefined;
   const sheet = document.createElement("div");
-  sheet.className = inBook ? "turning" : "turning turning-cover";
+  sheet.className = "turning";
   sheet.ariaHidden = "true";
   let run = () => {};
   const view = document.startViewTransition(() => {

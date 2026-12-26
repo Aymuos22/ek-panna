@@ -15,38 +15,64 @@
   --color-fold: rgb(31 27 24 / 0.1);
   --color-board: #5a301a; /* the front cover, the same by day and night */
   --color-on-board: #f6f1e7;
+  --color-leather: #4f2914; /* the spine and corners of a binding, and the stamping on it */
+  --color-gilt: #e3c27c;
+  --color-lit: #fbf7ee; /* paper close to the lamp, and far from it */
+  --color-dim: #ebe1cc;
+  --color-desk-lit: #efe6d2;
+  --color-desk-dim: #d6c7a6;
+  --color-edge: #d8caac; /* the cut edges of the pages */
   --font-serif: "Noto Serif", "Noto Serif Devanagari", "Noto Serif Bengali", "Noto Serif Gujarati", "Noto Serif Gurmukhi", "Noto Serif Kannada", "Noto Serif Malayalam", "Noto Serif Oriya", "Noto Serif Tamil", "Noto Serif Telugu", serif;
   --font-sans: "Noto Sans", "Noto Serif Devanagari", "Noto Serif Bengali", "Noto Serif Gujarati", "Noto Serif Gurmukhi", "Noto Serif Kannada", "Noto Serif Malayalam", "Noto Serif Oriya", "Noto Serif Tamil", "Noto Serif Telugu", sans-serif;
   --text-*: initial;
-  --text-sm: 0.875rem;
-  --text-base: 1rem;
-  --text-lg: 1.125rem;
-  --text-xl: 1.375rem;
-  --text-2xl: 1.75rem;
-  --text-3xl: 2.5rem;
+  /* Every line of type is a whole number of 0.25rem steps high, like every gap, so that facing pages keep in line. */
+  --text-sm: 0.875rem; --text-sm--line-height: 1.25rem;
+  --text-base: 1rem; --text-base--line-height: 1.5rem;
+  --text-lg: 1.125rem; --text-lg--line-height: 1.75rem;
+  --text-xl: 1.375rem; --text-xl--line-height: 2rem;
+  --text-2xl: 1.75rem; --text-2xl--line-height: 2.5rem;
+  --text-3xl: 2.5rem; --text-3xl--line-height: 3.25rem;
 }
-:root { color-scheme: light }
+:root {
+  color-scheme: light;
+  /* Motion: a touch, a move, the opening of the book. Paper turns with one easing and things are lifted with the other. */
+  --t-touch: 160ms; --t-move: 520ms; --t-open: 1200ms;
+  --ease-paper: cubic-bezier(0.45, 0.05, 0.25, 1); --ease-lift: cubic-bezier(0.22, 0.7, 0.2, 1);
+  /* An engraved plate: paper, ink and two flat colours */
+  --plate-paper: #f3ead7; --plate-ink: #1f1b18; --plate-gold: #cfa655; --plate-red: #9e2b35;
+  --shadow: 50 28 12; /* its red, green and blue; each use says how strong */
+  --by-lamp: none; /* how the lamp changes solid things: by night they are dimmer and warmer */
+  --thick: 26px; --over: 6px; /* how thick the book is, and how far its boards stand out */
+}
 :root[data-theme="night"] {
   color-scheme: dark;
-  --color-paper: #1b1815;
-  --color-shade: #27231e;
+  --color-paper: #241d16;
+  --color-shade: #352b20;
   --color-ink: #e9e1d2;
   --color-muted: #b3a896;
   --color-cover: #e0b684;
   --color-on-cover: #1b1815;
+  --color-lit: #493620;
+  --color-dim: #171310;
+  --color-desk-lit: #5a4529;
+  --color-desk-dim: #0f0c0a;
   --color-gold: #8f7440;
   --color-ribbon: #e58a8c;
   --color-fold: rgb(0 0 0 / 0.45);
+  --plate-paper: #241d16; --plate-ink: #dccba8; --plate-gold: #c8963f; --plate-red: #a83c44;
+  --shadow: 0 0 0;
+  --by-lamp: brightness(0.76) sepia(0.38);
 }
 
 @layer base {
   @media (width < 64rem) { html { scroll-padding-bottom: 5rem } } /* the keyboard's focus never hides behind the bar at the bottom */
-  body { @apply bg-paper font-serif text-lg text-ink antialiased; line-height: 1.6 }
-  h1, h2, h3 { line-height: 1.3; text-wrap: balance }
+  body { @apply bg-paper font-serif text-lg text-ink antialiased }
+  h1, h2, h3 { text-wrap: balance }
+  p, dd, figcaption { text-wrap: pretty } /* no single word left on the last line */
   button, input, select, textarea, label, legend, nav { @apply font-sans text-base }
   select { font-family: "Noto Sans", system-ui, sans-serif } /* a dropdown measures every option, which would download every script */
-  :lang(hi, mr, bn, gu, pa, kn, ml, or, ta, te) { font-family: var(--font-serif); line-height: 1.8; letter-spacing: normal; text-transform: none }
-  :is(h1, h2, h3):lang(hi, mr, bn, gu, pa, kn, ml, or, ta, te) { line-height: 1.5 }
+  :lang(hi, mr, bn, gu, pa, kn, ml, or, ta, te) { font-family: var(--font-serif); line-height: 1.8; letter-spacing: normal; text-transform: none;
+    --text-sm--line-height: 1.5rem; --text-base--line-height: 1.75rem; --text-lg--line-height: 2rem; --text-xl--line-height: 2.5rem; --text-2xl--line-height: 3rem; --text-3xl--line-height: 3.75rem }
   :focus-visible:not([tabindex="-1"]) { outline: 3px solid var(--color-cover); outline-offset: 3px }
 }
 
@@ -56,38 +82,140 @@
 @utility font-native { font-family: system-ui, sans-serif }
 
 @layer components {
-  .btn, .btn-quiet, .btn-danger { @apply inline-flex min-h-12 cursor-pointer items-center justify-center rounded-xs border border-cover bg-cover px-6 py-2 text-center font-sans text-base text-on-cover   }
-  :is(.btn, .btn-quiet, .btn-danger):disabled { @apply cursor-default border-muted bg-transparent text-muted }
-  .btn-quiet { @apply bg-transparent text-cover }
-  .btn-danger { @apply border-ribbon bg-ribbon }
+  /* A control answers a pointer by lifting, a press by going down, the keyboard with an outline (above), and waiting with a running line. */
+  .btn, .btn-quiet, .btn-danger { @apply relative inline-flex min-h-12 cursor-pointer items-center justify-center overflow-hidden rounded-xs border border-(--face) bg-(--face) px-6 py-2 text-center font-sans text-base text-on-cover; --face: var(--color-cover);
+    box-shadow: inset 0 0 0 3px var(--face), inset 0 0 0 4px color-mix(in srgb, currentColor 45%, transparent); transition: transform var(--t-touch) var(--ease-lift) }
+  .btn-danger { --face: var(--color-ribbon) }
+  .btn-quiet { @apply bg-transparent text-cover; box-shadow: none }
+  :is(.btn, .btn-quiet, .btn-danger):disabled { @apply cursor-default border-muted bg-transparent text-muted; box-shadow: none }
+  :is(.btn, .btn-quiet, .btn-danger)[aria-busy="true"]::after { content: ""; @apply absolute inset-x-0 bottom-0 h-1 origin-left bg-cover; animation: ink-line var(--t-open) var(--ease-paper) infinite }
   .link { @apply inline-flex min-h-12 cursor-pointer items-center font-sans text-base text-cover underline decoration-1 underline-offset-4 }
   .field { @apply block min-h-12 w-full rounded-xs border border-muted bg-transparent px-3 py-2 text-base }
   .field option, .field optgroup { @apply bg-paper text-ink }
-  .choice { @apply relative inline-flex min-h-12 cursor-pointer items-center gap-2 rounded-xs border border-muted px-4 has-checked:border-cover has-checked:bg-cover has-checked:text-on-cover has-focus-visible:outline-3 has-focus-visible:outline-offset-3 has-focus-visible:outline-cover }
+  .field:disabled { @apply text-muted }
+  .choice { @apply relative inline-flex min-h-12 cursor-pointer items-center gap-2 rounded-xs border border-muted px-4 has-checked:border-cover has-checked:bg-cover has-checked:text-on-cover has-disabled:cursor-default has-focus-visible:outline-3 has-focus-visible:outline-offset-3 has-focus-visible:outline-cover; transition: transform var(--t-touch) var(--ease-lift) }
+  @media (hover: hover) {
+    :is(.btn, .btn-quiet, .btn-danger):enabled:hover, a:is(.btn, .btn-quiet):hover, .choice:not(:has(:disabled)):hover { transform: translateY(-2px) }
+    .link:hover { @apply decoration-2 }
+    .field:enabled:hover { @apply border-ink }
+  }
+  :is(.btn, .btn-quiet, .btn-danger):enabled:active, a:is(.btn, .btn-quiet):active, .choice:not(:has(:disabled)):active { transform: translateY(1px) }
+  .link:active { @apply text-ink }
 
   /* The end of a ribbon, beside whatever is selected or being played */
   .ribbon { @apply block h-6 w-1.5 shrink-0 bg-ribbon; clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 75%, 0 100%) }
   .leader { @apply min-w-6 grow -translate-y-1 border-b-2 border-dotted border-muted opacity-60 }
 
   /* One page, or from 1024px two facing pages with wider outer margins */
-  .book, .sheet { @apply min-h-dvh bg-paper }
+  .book, .sheet { @apply relative min-h-dvh; background: radial-gradient(130% 34rem at 82% -4%, var(--color-lit), var(--color-paper) 55%, var(--color-dim)) var(--color-paper) }
+  /* The desk is engraved too: its lines are drawn away from the lamp, and by night only where the lamp reaches. */
+  .desk { @apply relative; background: radial-gradient(120vmax 100vmax at 74% -8%, var(--color-desk-lit), var(--color-desk-dim) 78%) }
+  .desk::before { content: ""; @apply pointer-events-none absolute inset-0 opacity-40; background: repeating-linear-gradient(0deg, var(--plate-ink) 0 1.2px, transparent 1.2px 5px); mask-image: radial-gradient(120vmax 105vmax at 74% -8%, transparent 26%, #000) }
+  :root[data-theme="night"] .desk { background: radial-gradient(82vmax 74vmax at 74% -4%, var(--color-desk-lit), var(--color-desk-dim) 82%) }
+  :root[data-theme="night"] .desk::before { @apply opacity-30; mask-image: radial-gradient(80vmax 70vmax at 74% -4%, #000, transparent 90%) }
   .sheet { @apply px-5 pb-16 }
   .page { @apply mx-auto flex w-full max-w-2xl min-w-0 flex-col px-5 pb-8 }
   .running-head { @apply flex min-h-14 items-center justify-between gap-4 font-sans text-sm text-muted }
   .running-head .link { @apply text-sm }
   .folio { @apply hidden }
   @media (min-width: 64rem) {
-    .desk { @apply bg-shade p-6 }
+    :root { --thick: 40px; --over: 8px }
+    .desk { @apply p-6 }
     .sheet { @apply px-18 pb-18 }
-    .book { @apply relative grid grid-cols-2 }
-    .book, .sheet { @apply mx-auto max-w-300; min-height: calc(100dvh - 3rem); box-shadow: 0 0 0 1px var(--color-fold), 0 8px 24px var(--color-fold) }
-    .book::before { content: ""; position: absolute; inset: 0 calc(50% - 40px); pointer-events: none; opacity: 0.7; background: linear-gradient(90deg, transparent, var(--color-fold) 50%, transparent) }
+    .book { @apply grid grid-cols-2; background: none }
+    .book, .sheet { @apply mx-auto max-w-300; min-height: calc(100dvh - 3rem); box-shadow: 0 0 0 var(--over) color-mix(in srgb, var(--color-board), #000 var(--board-dim, 0%)), 0 18px 40px 6px rgb(var(--shadow) / 0.5) }
+    :root[data-theme="night"] { --board-dim: 24% }
+    .page { @apply relative; background: radial-gradient(150% 40rem at 130% -4%, var(--color-lit), var(--color-paper) 60%, var(--color-dim)) var(--color-paper) }
+    .page + .page { background: radial-gradient(130% 34rem at 82% -4%, var(--color-lit), var(--color-paper) 55%, var(--color-dim)) var(--color-paper) }
+    .page::after { content: ""; @apply pointer-events-none absolute inset-y-0 right-0 w-18; background: linear-gradient(270deg, rgb(var(--shadow) / 0.24), rgb(var(--shadow) / 0.06) 45%, transparent) } /* the pages dip into the fold */
+    .page + .page::after { @apply right-auto left-0; transform: scaleX(-1) }
     .page { @apply max-w-none pr-12 pb-6 pl-18 }
     .page + .page { @apply pr-18 pl-12 }
     .page + .page .folio { @apply text-right }
     .running-head { @apply min-h-18 }
     .folio { @apply mt-auto block pt-8 text-sm text-muted }
   }
+}
+
+@keyframes ink-line { from { transform: scaleX(0) } 60% { transform: none; opacity: 1 } to { transform: none; opacity: 0 } }
+
+/* The opening (FrontCover.tsx). The pages inside the closed book are the contents page itself. While data-cover is set the book is a solid thing: two boards,
+   a spine, cut edges and an endpaper. When it lies open these are taken away, nothing is transformed any more, and the page stays exactly where it is. */
+[data-cover] { position: relative; height: 100dvh; overflow: clip }
+[data-cover="closed"] { cursor: pointer }
+[data-cover] :is(.desk, .book) { height: 100dvh; min-height: 0 }
+[data-cover] .desk { perspective: 2200px }
+[data-cover] .book { display: flex; flex-direction: column; box-shadow: none; transform-style: preserve-3d; will-change: transform; transform: translate3d(0, 0, 0) rotateX(0deg) scale(1) }
+[data-cover="closed"] .book { transform: translate3d(0, -7dvh, 0) rotateX(20deg) scale(0.66) }
+[data-cover] .page { overflow: hidden; flex: 0 1 auto }
+[data-cover] .page + .page { flex: 1 1 0; min-height: 0 }
+[data-cover] nav[aria-label="Main"] { opacity: 0 }
+.solid { position: absolute; inset: 0; transform-style: preserve-3d; pointer-events: none }
+.solid > *, .solid > .board > * { position: absolute; left: 0; width: 100% }
+.solid .outer, .solid .inner { inset: 0; overflow: hidden; backface-visibility: hidden }
+.solid :is(.outer, .rim, .spine, .cut) { filter: var(--by-lamp) }
+.solid .rim { background: color-mix(in srgb, var(--color-leather), #000 25%) }
+.solid > .lies { inset-block: 1% -3%; transform: translateZ(calc(var(--thick) * -1 - 2px)); background: rgb(var(--shadow) / 0.6); filter: blur(26px) }
+.solid > .under { inset-block: calc(var(--over) * -1); width: calc(100% + var(--over)); transform: translateZ(calc(var(--thick) * -1)); background: var(--color-board) }
+.solid > .under-foot { top: calc(100% + var(--over)); width: calc(100% + var(--over)); height: 5px; transform-origin: top; transform: translateZ(calc(var(--thick) * -1)) rotateX(-90deg) }
+.solid > .cut { background: repeating-linear-gradient(var(--grain), rgb(var(--shadow) / 0.3) 0 1px, transparent 1px 3px), var(--color-edge) }
+.solid > .foot { --grain: 0deg; top: 100%; height: var(--thick); transform-origin: top; transform: rotateX(-90deg) }
+.solid > .fore { --grain: 90deg; left: 100%; width: var(--thick); height: 100%; transform-origin: left; transform: rotateY(90deg) }
+.solid > .spine { inset-block: calc(var(--over) * -1); width: calc(var(--thick) + 10px); transform-origin: left; transform: translateZ(5px) rotateY(90deg); background: linear-gradient(90deg, rgb(0 0 0 / 0.35), transparent 45%, rgb(0 0 0 / 0.5)), var(--color-leather) }
+.solid > .leaf { inset-block: 0; transform-origin: left; transform: translateZ(1px); backface-visibility: hidden; background: linear-gradient(90deg, rgb(var(--shadow) / 0.25), transparent 14%), var(--color-paper) }
+.solid .cast { inset: 0; transform: translateZ(0.5px); pointer-events: none; background: linear-gradient(90deg, rgb(var(--shadow) / 0.7), rgb(var(--shadow) / 0.12)); opacity: 0 }
+.solid .leaf > .cast { position: absolute; transform: none }
+.solid > .board { inset-block: calc(var(--over) * -1); width: calc(100% + var(--over)); transform-origin: left; transform-style: preserve-3d }
+.board > .outer { transform: translateZ(5px) }
+.board > .inner { transform: translateZ(1px) rotateY(180deg); padding: 14px; background: linear-gradient(var(--color-dim) 0 0) content-box, var(--color-board) }
+.board > .rim-foot { top: 100%; height: 4px; transform-origin: top; transform: translateZ(5px) rotateX(-90deg) }
+.board > .rim-fore { left: 100%; width: 4px; height: 100%; transform-origin: left; transform: translateZ(5px) rotateY(90deg) }
+
+[data-cover="opening"] .book { transition: transform var(--t-open) var(--ease-paper), rotate var(--t-open) var(--ease-paper) }
+[data-cover="closed"] .solid > .cast { opacity: 0.8 }
+[data-cover="opening"] .board { transform: rotateY(-180deg); transition: transform calc(var(--t-open) * 0.8) var(--ease-paper) calc(var(--t-open) * 0.06) }
+[data-cover="opening"] .leaf { transform: rotateY(-180deg) translateZ(1px) }
+[data-cover="opening"] .leaf > .cast { opacity: 0.7 }
+[data-cover="opening"] .cast { transition: opacity calc(var(--t-open) * 0.8) var(--ease-paper) calc(var(--t-open) * 0.15) }
+[data-cover="opening"] .lies { opacity: 0; transition: opacity var(--t-open) ease-in }
+/* the back board comes up level with the pages as the book flattens, so its edge is there before the book lies still */
+[data-cover="opening"] .under { transform: translateZ(-2px); transition: transform calc(var(--t-open) * 0.5) var(--ease-paper) calc(var(--t-open) * 0.5) }
+[data-cover="opening"] nav[aria-label="Main"] { opacity: 1; transition: opacity var(--t-move) var(--ease-paper) calc(var(--t-open) * 0.6) }
+[data-cover="opening"] .leaf { transition: transform calc(var(--t-open) * 0.78) var(--ease-paper) calc(var(--t-open) * 0.21) }
+@media (width >= 64rem) {
+  [data-cover] .desk { height: 100dvh }
+  [data-cover] .book { display: grid; height: calc(100dvh - 3rem); transform-origin: 75% 50% }
+  [data-cover="closed"] .book { transform: translate3d(-25%, -8dvh, 0) rotateX(22deg) scale(0.7) }
+  .solid > * { left: 50%; width: 50% }
+  .solid > :is(.under, .under-foot, .board) { width: calc(50% + var(--over)) }
+  .solid > .fore { left: 100%; width: var(--thick) }
+  .solid > .spine { width: calc(var(--thick) + 10px) }
+  .solid > .cast { left: 50%; right: auto }
+  /* the left page is the back of the endpaper: it comes over with it */
+  [data-cover] .page:has(+ .page) { transform-origin: right; backface-visibility: hidden; transform: rotateY(180deg) }
+  [data-cover="opening"] .page:has(+ .page) { transform: rotateY(0deg); transition: transform calc(var(--t-open) * 0.78) var(--ease-paper) calc(var(--t-open) * 0.21) }
+}
+@media (height < 32rem) { [data-cover="closed"] .book { transform: translate3d(0, -17dvh, 0) rotateX(20deg) scale(0.5) } }
+@media (height < 32rem) and (width >= 64rem) { [data-cover="closed"] .book { transform: translate3d(-25%, -17dvh, 0) rotateX(20deg) scale(0.5) } }
+
+/* Half leather: spine and corners in leather with a gilt line, paper on the boards, and a printed plate let into it. A plate on a cover is a thing, so by night it is only dimmed. */
+.binding { position: absolute; inset: 0; container-type: size; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4%; padding: 9% 9% 9% 22%; background:
+  linear-gradient(225deg, var(--color-leather) 13%, var(--color-gold) 13% 13.6%, transparent 13.6%), linear-gradient(315deg, var(--color-leather) 13%, var(--color-gold) 13% 13.6%, transparent 13.6%),
+  linear-gradient(90deg, var(--color-leather) 15%, var(--color-gold) 15% 15.7%, transparent 15.7%), var(--color-board) }
+.binding::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(100deg, rgb(0 0 0 / 0.34), transparent 5%, rgb(255 255 255 / 0.1) 7%, transparent 11%), radial-gradient(90% 70% at 78% 0, rgb(255 236 196 / 0.22), transparent), repeating-linear-gradient(0deg, rgb(0 0 0 / 0.1) 0 1px, transparent 1px 3px), repeating-linear-gradient(90deg, rgb(255 255 255 / 0.06) 0 1px, transparent 1px 3px) }
+.binding > .gilt { color: var(--color-gilt); font-weight: 600; font-size: min(13cqw, 9cqh); letter-spacing: 0.1em; line-height: 1.2 }
+.binding > .print { position: relative; z-index: 1; width: min(100%, 60cqh); aspect-ratio: 5 / 6; padding: 3%; --plate-paper: #f3ead7; --plate-ink: #1f1b18; --plate-gold: #cfa655; --plate-red: #9e2b35; background: var(--plate-paper); box-shadow: 0 0 0 1px var(--plate-ink), 0 0 0 4px var(--plate-paper), 0 0 0 5px var(--color-gold) }
+
+.invite { position: absolute; z-index: 1; inset: auto 0 0; display: grid; justify-items: center; gap: 1rem; padding: 0 1.25rem calc(2.5rem + env(safe-area-inset-bottom)); text-align: center }
+.invite > p { padding-block: 0.25rem; background: radial-gradient(closest-side, var(--color-desk-dim) 70%, transparent) }
+
+/* With reduced motion the closed book is simply replaced by the open one, which comes up like ink. */
+@keyframes ink { from { opacity: 0 } }
+@media (prefers-reduced-motion: reduce) {
+  [data-cover="opening"] *, [data-cover="opening"] { transition: none !important }
+  .was-closed { animation: ink var(--t-touch) }
+  :is(.btn, .btn-quiet, .btn-danger, .choice) { transition: none }
+  :is(.btn, .btn-quiet, .btn-danger)[aria-busy="true"]::after { animation: none }
 }
 
 /* The bot check, on the rare visit when it needs a tap */
@@ -113,7 +241,7 @@
   .player-author { @apply flex items-center gap-4 }
   .player-portrait { @apply w-16 shrink-0 border border-gold }
   .player-line { @apply mt-4 min-h-40 max-w-prose text-lg text-pretty }
-  .player-bar { @apply sticky bottom-0 z-1 flex items-center gap-4 border-t border-muted bg-paper px-5 py-3; padding-bottom: calc(0.75rem + env(safe-area-inset-bottom)) }
+  .player-bar { @apply sticky bottom-0 z-1 flex items-center gap-4 border-t border-muted bg-dim px-5 py-3; padding-bottom: calc(0.75rem + env(safe-area-inset-bottom)) }
   @media (width < 64rem) {
     .player .page { @apply pb-0 }
     .player .page + .page { @apply pb-8 }
@@ -132,9 +260,11 @@
 /* Full screen: the picture, the words and the controls. Beside each other when a phone lies on its side. Not in a layer, so that it wins over the classes in the markup. */
 .player[data-full] {
   @apply fixed inset-0 z-30 bg-paper;
-  .desk { @apply h-full bg-paper p-0 }
+  .desk { @apply h-full p-0; background: var(--color-paper) !important }
+  .desk::before { content: none }
   .book { @apply flex h-full min-h-0 max-w-none flex-col shadow-none }
-  .book::before, .running-head, .folio, figcaption { display: none }
+  .page { background: none }
+  .page::after, .running-head, .folio, figcaption { display: none }
   .page { @apply m-0 max-w-none p-0 }
   .page:first-child { @apply min-h-0 grow }
   .page + .page { @apply shrink-0 px-5 py-3 }
@@ -164,7 +294,6 @@
 :root[data-returning="true"]::view-transition-new(root) { z-index: 1 }
 ::view-transition-new(turning) { transform-origin: left; width: 100%; height: 100% }
 .turning { position: fixed; z-index: 40; pointer-events: none; view-transition-name: turning; background: linear-gradient(90deg, var(--color-paper) 60%, var(--color-shade)); box-shadow: 0 0 24px var(--color-fold), 0 0 0 1px var(--color-fold) }
-.turning-cover { background: var(--color-board) }
 
 /* A request slip: its fields are lines to write on */
 .slip { border: 1px solid var(--color-muted); background: var(--color-paper); box-shadow: 0 2px 8px var(--color-fold) }

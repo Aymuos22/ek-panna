@@ -2,7 +2,7 @@ import { useSyncExternalStore } from "react";
 
 export type Theme = "day" | "night";
 const KEY = "ek-panna-theme", CHANGED = "ek-panna-theme"; // index.html reads the same key before the first paint
-const PAPER: Record<Theme, string> = { day: "#f6f1e7", night: "#1b1815" };
+const PAPER: Record<Theme, string> = { day: "#f6f1e7", night: "#241d16" };
 const current = (): Theme => (document.documentElement.dataset.theme === "night" ? "night" : "day");
 
 function show(theme: Theme) {

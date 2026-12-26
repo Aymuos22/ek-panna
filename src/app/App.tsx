@@ -1,11 +1,9 @@
-import { flushSync } from "react-dom";
 import { type ComponentType, Suspense, lazy, useEffect, useRef, useState } from "react";
 import type { Part } from "../shared/api.ts";
-import { Book, Page, Ruled } from "./book.tsx";
-import { FrontCover, coverIsClosed } from "./FrontCover.tsx";
+import { Boards, Book, Page, Ruled } from "./book.tsx";
+import { BOARDS, type Cover, Invitation, coverIsClosed, useOpening } from "./FrontCover.tsx";
 import { Library } from "./Library.tsx";
 import { ReaderSheet } from "./notifications.tsx";
-import { turnPage } from "./turn.ts";
 import { Crash, Link, usePath, useTitle } from "./ui.tsx";
 
 /** A screen in its own file, so the contents page doesn't wait for the player. If it can't be fetched, Crash offers to reload.
@@ -33,14 +31,21 @@ const Directions = import.meta.env.DEV ? lazy(() => import("./directions/Directi
 
 export function App() {
   const path = usePath();
-  const [closed, setClosed] = useState(coverIsClosed);
+  const [cover, setCover] = useState<Cover>(() => (coverIsClosed() ? "closed" : "open")), closed = cover === "closed";
+  const [started] = useState(cover); // on this visit
   const page = useRef<HTMLDivElement>(null), first = useRef(true);
+  useOpening(page, cover, setCover);
   // After a link is followed, screen readers and the keyboard start at the new page, not at the old link.
   useEffect(() => { if (first.current) first.current = false; else page.current?.focus({ preventScroll: true }); }, [path, closed]);
   // The screens a page turns to, once this one has settled.
   useEffect(() => { const t = setTimeout(() => void Promise.all([BookPage, Listen, Requests, RequestPage].map(x => x.fetched())).catch(() => {}), 3_000); return () => clearTimeout(t); }, []);
-  if (closed) return <FrontCover onOpen={() => turnPage("forward", () => flushSync(() => setClosed(false)))} />;
-  return <div ref={page} tabIndex={-1} className="outline-none"><Crash key={path}><Suspense fallback={<Book><Page><div className="pt-16"><Ruled label="Loading the page" /></div></Page><Page>{null}</Page></Book>}><Screen path={path} /></Suspense></Crash></div>;
+  const waiting = <Book><Page><div className="pt-16"><Ruled label="Loading the page" /></div></Page><Page>{null}</Page></Book>;
+  return (
+    <div ref={page} tabIndex={-1} data-cover={cover === "open" ? undefined : cover} className={`outline-none ${started === "closed" && cover === "open" ? "was-closed" : ""}`} onClick={closed ? () => setCover("opening") : undefined}>
+      {closed && <Invitation />}
+      <div inert={closed}><Boards value={cover === "open" ? null : BOARDS}><Crash key={path}><Suspense fallback={waiting}><Screen path={path} /></Suspense></Crash></Boards></div>
+    </div>
+  );
 }
 
 const TITLES: Record<string, string> = { "/request": "Request a book", "/requests": "My requests", "/account": "Your account", "/admin": "Feedback and clicks", "/review": "Texts to approve" };

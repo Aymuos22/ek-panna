@@ -1,11 +1,15 @@
-import type { ReactNode } from "react";
+import { type ReactNode, createContext, useContext } from "react";
 import { flushSync } from "react-dom";
 import { useTheme } from "./theme.ts";
 import { lampLight } from "./turn.ts";
 import { Link } from "./ui.tsx";
 
 /** One page on a phone, two facing pages from 1024px. Give it two Pages. */
-export const Book = ({ children }: { children: ReactNode }) => <div className="desk"><div className="book">{children}</div></div>;
+export function Book({ children }: { children: ReactNode }) {
+  return <div className="desk"><div className="book">{children}{useContext(Boards)}</div></div>;
+}
+/** What makes the first book a solid thing while it is closed or being opened. Empty the rest of the time. */
+export const Boards = createContext<ReactNode>(null);
 
 /** One wide page, for tables and for texts side by side. */
 export const Sheet = ({ head, children }: { head: ReactNode; children: ReactNode }) => <div className="desk"><div className="sheet"><div className="running-head">{head}</div>{children}</div></div>;
@@ -50,7 +54,7 @@ export function RibbonBar({ value, max, marks = [], label, text, onSeek }: { val
       <span aria-hidden className="absolute inset-x-0 top-3 h-2 border border-muted bg-shade" />
       <span aria-hidden className="absolute top-2.5 left-0 h-3 bg-ribbon" style={{ width: percent(value), clipPath: "polygon(0 0, 100% 0, calc(100% - 7px) 50%, 100% 100%, 0 100%)" }} />
       {marks.map(m => <span key={m} aria-hidden className="absolute top-1 h-6 w-px bg-muted" style={{ left: percent(m) }} />)}
-      <input type="range" min={0} max={max} step={1000} value={value} onChange={e => onSeek(Number(e.target.value))} aria-label={label} aria-valuetext={text} className="absolute inset-0 m-0 size-full cursor-pointer opacity-0" />
+      <input type="range" min={0} max={max} step={1000} value={value} onChange={e => onSeek(Number(e.target.value))} aria-label={label} aria-valuetext={text} className="absolute inset-x-0 -inset-y-1.5 m-0 h-11 w-full cursor-pointer opacity-0" />
     </div>
   );
 }
@@ -110,7 +114,7 @@ export function Person({ filled }: { filled: boolean }) {
 export function Tabs({ items }: { items: { label: ReactNode; to?: string; onSelect?: () => void; current?: boolean }[] }) {
   const look = (current?: boolean) => `relative grid min-h-16 cursor-pointer place-items-center text-center text-sm ${current ? "font-semibold text-ink" : "text-muted"}`;
   return (
-    <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-10 grid auto-cols-fr grid-flow-col border-t border-muted bg-paper pb-[env(safe-area-inset-bottom)] lg:hidden">
+    <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-10 grid auto-cols-fr grid-flow-col border-t border-muted bg-dim pb-[env(safe-area-inset-bottom)] lg:hidden">
       {items.map(({ to, label, current, onSelect }, i) => to === undefined ? <button key={i} type="button" onClick={onSelect} className={look()}>{label}</button> : (
         <Link key={i} to={to} current={current} className={look(current)}>
           {current && <span aria-hidden className="absolute top-0 h-4 w-4 bg-ribbon [clip-path:polygon(0_0,100%_0,100%_100%,50%_65%,0_100%)]" />}

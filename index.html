@@ -14,7 +14,7 @@
         try { theme = localStorage.getItem("ek-panna-theme"); } catch {}
         if (theme === "night" || (theme !== "day" && matchMedia("(prefers-color-scheme: dark)").matches)) {
           document.documentElement.dataset.theme = "night";
-          document.querySelector('meta[name="theme-color"]').content = "#1b1815";
+          document.querySelector('meta[name="theme-color"]').content = "#241d16";
         }
       })();
     </script>
