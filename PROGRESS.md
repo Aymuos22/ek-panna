@@ -734,7 +734,7 @@ Deployed 26 Dec 2026, version 84c70520-cbe4-4f1a-b175-7116ee350ef1 (before it: a
 
 ## Putting the lamp out (26 Dec 2026, asked for by the owner, deployed)
 - Pressing the lit lamp: the day draws back into the flame, the same person lowers a brass snuffer over it, smoke rises, and the night page shows (2 s). The colours change at once and the scene lies over them, so a tap, a key or a second press only takes the scene away. With reduced motion there is no scene.
-- Later on 26 Dec 2026 the owner asked for a man here: white dhoti, red angavastra, orange pagdi, big moustache (`Man` in `art/lamplighter.tsx`). The woman in the red sari still lights the lamp. Seen in headless Chrome at 1280x800 and 390x844; 428 tests, types. Not deployed yet.
+- Later on 26 Dec 2026 the owner asked for a man here: white dhoti, red angavastra, orange pagdi, big moustache (`Man` in `art/lamplighter.tsx`). The woman in the red sari still lights the lamp. Seen in headless Chrome at 1280x800 and 390x844; 428 tests, types. Deployed 26 Dec 2026, version 54483f27-3419-41a4-b45a-90a7483bab16, and seen live at both sizes.
 Verified: 428 tests, types. In headless Chrome at 1440x900 and 360x740: mouse, keyboard, skipping, second press, double click, a link pressed meanwhile, reduced motion; lighting checked again, also by touch. No page errors.
 Deployed 26 Dec 2026, version 61326419-4424-470a-850e-2b3800a4363c (before it: 84c70520-cbe4-4f1a-b175-7116ee350ef1).
 
@@ -759,3 +759,9 @@ Made 75% bigger and slower (60 ms a letter instead of 34) the same day, asked fo
 - Each real call to Sarvam has its product's name and full address in a comment beside it, because the code joins addresses from parts, which a text search misses. The README's table names model, address, file and real status for each.
 - README corrected: Embeddings and the chat's Prism checks are live since "Talk to the author" was deployed.
 - Comments and documents only. Voice Agents is still built but not connected; Managed Agents has one plan live.
+
+## Database reading limit reached (26 Dec 2026, open)
+- The live site's `/api/books` and `/api/health` answer 500: D1's free daily limit of rows read is used up. It resets at 00:00 UTC (5:30 am India). Not caused by a deploy.
+- `wrangler d1 insights ek-panna --timePeriod=1d`: about 5.5 million of the rows went to the money checks before and after paid calls. Each adds up the `usage` table again (up to 4,144 rows a check), so the cost grows with every call. Setting up the five books made most of them.
+- Risk: the waiting recordings and translations resume at the same reset and use the same limit.
+- Not done: keep running totals instead of adding up the table; show a clear message on this error.
