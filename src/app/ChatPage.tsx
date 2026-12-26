@@ -8,6 +8,7 @@ import { Book, Page, Ruled, type Way } from "./book.tsx";
 import { native } from "./LanguagePicker.tsx";
 import { useReaderNav } from "./notifications.tsx";
 import { lastOpened } from "./pages.ts";
+import { Written, penTime, useFieldPen } from "./Pen.tsx";
 import { passCheck, send } from "./send.ts";
 import { Speak } from "./Speak.tsx";
 import { PORTRAYAL, chatUrl } from "./TalkToAuthor.tsx";
@@ -59,7 +60,8 @@ export function ChatPage({ id }: { id: string }) {
   );
 }
 
-type Writing = { kind: ChatKind; reader: string; text: string; leftOut: number };
+/** penMs: how long the pen writes the question. written: it has, and the answer may show. */
+type Writing = { kind: ChatKind; reader: string; text: string; leftOut: number; penMs: number; written: boolean };
 function Talk({ first, heads, back }: { first: ChatOffer; heads: readonly [ReactNode, ReactNode]; back: Way }) {
   const { book, languages, sample, questions } = first, { author } = book;
   const [language, setLanguage] = useState(() => {
@@ -72,13 +74,18 @@ function Talk({ first, heads, back }: { first: ChatOffer; heads: readonly [React
   const [text, setText] = useState(""), [kind, setKind] = useState<ChatKind>("say");
   const [problem, setProblem] = useState(""), [said, setSaid] = useState(""), [fetching, setFetching] = useState<number | null>(null), [sure, setSure] = useState<string | null>(null);
   const voice = useVoice(), log = useRef<HTMLDivElement>(null), field = useRef<HTMLTextAreaElement>(null), leave = useRef(new AbortController());
+  const pen = useFieldPen(field, text, setText);
   const busy = writing !== null || opening;
   useEffect(() => { leave.current = new AbortController(); return () => leave.current.abort(); }, []);
   // The newest words stay in sight: in a spread the talk scrolls in its page, on a phone the page itself does.
   useEffect(() => {
     const el = log.current;
     if (!el || (!writing && !messages.length)) return;
-    if (el.scrollHeight > el.clientHeight + 1) el.scrollTop = el.scrollHeight; else el.lastElementChild?.scrollIntoView({ block: "nearest" });
+    if (el.scrollHeight > el.clientHeight + 1) { el.scrollTop = el.scrollHeight; return; }
+    const last = el.lastElementChild as HTMLElement | null, bar = el.nextElementSibling as HTMLElement | null;
+    if (!last) return;
+    last.style.scrollMarginBottom = `${(bar?.offsetHeight ?? 0) + 16}px`; // on a phone the bar with the field lies over the foot of the page
+    last.scrollIntoView({ block: "nearest" });
   }, [messages, writing]);
 
   const open = async (id: string, itsLanguage: string) => {
@@ -94,8 +101,10 @@ function Talk({ first, heads, back }: { first: ChatOffer; heads: readonly [React
   const say = async (words: string, how: ChatKind) => {
     const clean = words.trim();
     if (!clean || busy) return;
-    voice.stop(); setProblem(""); setSaid(""); setText("");
-    setWriting({ kind: how, reader: clean, text: "", leftOut: 0 });
+    voice.stop(); pen.stop(); setProblem(""); setSaid(""); setText("");
+    const penMs = penTime(clean);
+    setWriting({ kind: how, reader: clean, text: "", leftOut: 0, penMs, written: !penMs });
+    const written = new Promise<void>(r => setTimeout(r, penMs)).then(() => setWriting(w => w && { ...w, written: true }));
     const failed = (why: string) => { if (leave.current.signal.aborted) return; setWriting(null); setProblem(why); setText(t => t || clean); };
     let id = chat;
     if (!id) {
@@ -112,10 +121,12 @@ function Talk({ first, heads, back }: { first: ChatOffer; heads: readonly [React
       else if ("kind" in line) got.kind = line.kind;
       else if ("text" in line) got.text += line.text;
       else got.leftOut = line.leftOut;
-      setWriting({ ...got, reader: clean });
+      setWriting(w => w && { ...w, ...got });
     }, leave.current.signal);
     if (leave.current.signal.aborted) return;
     if (!result.done) return failed(result.problem ?? why ?? FAILED);
+    await written;
+    if (leave.current.signal.aborted) return;
     const [mine, theirs] = result.done as [ChatMessage, ChatMessage];
     setWriting(null); setMessages(old => [...old, mine, theirs]);
     setSaid(`${theirs.kind === "ending" ? "Imagined ending. " : ""}${theirs.text}`);
@@ -142,8 +153,8 @@ function Talk({ first, heads, back }: { first: ChatOffer; heads: readonly [React
     setFetching(null);
     if (why) setProblem(why);
   };
-  const submit = (e: FormEvent) => { e.preventDefault(); void say(text, kind); };
-  const onKey = (e: KeyboardEvent) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing && matchMedia("(pointer: fine)").matches) { e.preventDefault(); void say(text, kind); } };
+  const submit = (e: FormEvent) => { e.preventDefault(); void say(pen.all(), kind); };
+  const onKey = (e: KeyboardEvent) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing && matchMedia("(pointer: fine)").matches) { e.preventDefault(); void say(pen.all(), kind); } };
   const lang = htmlLang(language), empty = !messages.length && !writing;
 
   return (
@@ -200,7 +211,7 @@ function Talk({ first, heads, back }: { first: ChatOffer; heads: readonly [React
               <button type="button" onClick={() => void listen(m)} disabled={fetching !== null && fetching !== m.id} className="link">{voice.playing === m.id ? "Stop" : fetching === m.id ? "Getting the voice…" : "Listen"}</button>
             </Theirs>
           ))}
-          {writing && <><Mine text={writing.reader} lang={lang} />{writing.text ? <Theirs name={author.name} message={{ ...writing, guess: false }} lang={lang} /> : <Ruled lines={3} label={`${author.name} is thinking`} />}</>}
+          {writing && <><Mine text={writing.reader} lang={lang} penMs={writing.penMs} />{!writing.written ? null : writing.text ? <Theirs name={author.name} message={{ ...writing, guess: false }} lang={lang} /> : <Ruled lines={3} label={`${author.name} is thinking`} />}</>}
         </div>
         <form onSubmit={submit} className="chat-form border-t border-gold pt-3 max-lg:sticky max-lg:bottom-0 max-lg:z-2 max-lg:-mx-5 max-lg:bg-dim max-lg:px-5 max-lg:pb-3">
           {problem && <p role="alert" className="mb-2">{problem}</p>}
@@ -210,10 +221,10 @@ function Talk({ first, heads, back }: { first: ChatOffer; heads: readonly [React
             {([["say", "Talk"], ["ending", "Imagine an ending"]] as const).map(([k, name]) => <label key={k} className="choice"><input type="radio" name="kind" checked={kind === k} onChange={() => setKind(k)} className="sr-only" />{name}</label>)}
           </fieldset>
           <label className="mt-2 block font-sans text-sm text-muted">{kind === "say" ? "Your question or theory" : messages.at(-1)?.kind === "ending" ? "What should happen next?" : "How should it go differently?"}
-            <textarea ref={field} lang={lang} value={text} maxLength={CHAT_LIMIT} rows={2} onChange={e => setText(e.target.value)} onKeyDown={onKey} className="field mt-1 text-ink" />
+            <span className="relative mt-1 block"><textarea ref={field} lang={lang} value={text} readOnly={pen.dictated} maxLength={CHAT_LIMIT} rows={2} onChange={e => pen.typing(e.target.value)} onKeyDown={onKey} className="field on-lines text-ink" />{pen.drawn(lang)}</span>
           </label>
           <div className="mt-2 flex flex-wrap items-start justify-between gap-x-6">
-            <Speak url="/api/chats/dictate" brief onText={words => { const all = `${text.trim()} ${words}`.trim(); setText(all.slice(0, CHAT_LIMIT)); return all.length <= CHAT_LIMIT; }} />
+            <Speak url="/api/chats/dictate" brief onText={words => { const all = `${text.trim()} ${words}`.trim(); pen.dictate(text.trim(), all.slice(0, CHAT_LIMIT)); return all.length <= CHAT_LIMIT; }} />
             <div className="ml-auto flex items-center gap-4">
               <span className="font-sans text-sm text-muted">{left.messages} left today</span>
               <button type="submit" disabled={busy || !text.trim() || left.messages === 0} aria-busy={busy} className="btn">Send</button>
@@ -225,7 +236,7 @@ function Talk({ first, heads, back }: { first: ChatOffer; heads: readonly [React
   );
 }
 
-const Mine = ({ text, lang }: { text: string; lang: string }) => <div className="ml-8 border-l-2 border-gold pl-4"><p className="font-sans text-sm text-muted">You</p><p lang={lang} className="whitespace-pre-wrap wrap-anywhere">{text}</p></div>;
+const Mine = ({ text, lang, penMs = 0 }: { text: string; lang: string; penMs?: number }) => <div className="ml-8 border-l-2 border-gold pl-4"><p className="font-sans text-sm text-muted">You</p><Written text={text} lang={lang} ms={penMs} className="whitespace-pre-wrap wrap-anywhere" /></div>;
 
 function Theirs({ name, message: { text, kind, guess, leftOut }, lang, children }: { name: string; message: Pick<ChatMessage, "text" | "kind" | "guess" | "leftOut">; lang: string; children?: ReactNode }) {
   return (

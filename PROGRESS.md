@@ -743,3 +743,10 @@ Deployed 26 Dec 2026, version 61326419-4424-470a-850e-2b3800a4363c (before it: 8
 Verified: 428 tests, types. With Cloudflare's test keys in headless Chrome: passing, failing, ticking the box at 1440x900 and 360x740, closing it both ways.
 Open: which of the causes the owner met isn't known.
 Deployed 26 Dec 2026, version ff88fdb4-0b52-458a-9afb-9fa790f83ad4 (before it: 61326419-4424-470a-850e-2b3800a4363c). Live chat checked at 1440x900 and 360x740: the box appears with its line, Escape closes it and the typed question is kept. The box itself wasn't ticked live, because only a person should.
+
+## A feather pen writes the questions in the chat (26 Dec 2026, asked for by the owner, not deployed yet)
+- `Pen.tsx`: a quill follows what is typed in the field, writes down what was dictated (the field can't be edited for those up to 3 s; Send takes the whole text), and writes each sent question onto the page, 0.6 to 3 s by length. The answer shows once the question is written; it is asked for at once, so little time is lost. The field has ruled lines now.
+- With reduced motion there is no pen and nothing waits.
+- Fixed on the way: on a phone the newest message was scrolled to behind the bar with the field.
+Verified: 428 tests, types. Sample version in headless Chrome with a pretended microphone: typing, sending, dictating at 1440x900 (day, night) and 360x740, a starter question in Hindi, reduced motion; no page errors, no sideways scroll.
+Open: kitabe.site is not among the addresses of the Turnstile key (error 110200), so the chat doesn't work there until the owner adds it. The site stands behind Vercel, so the limit on sign-in tries (by `cf-connecting-ip`) probably counts all its visitors together.
