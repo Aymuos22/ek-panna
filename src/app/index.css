@@ -257,6 +257,7 @@
 .plate > * { display: block; width: 100%; border: 2px solid var(--plate-ink); background: var(--plate-paper) }
 @media (width >= 64rem) { .plate { width: 50%; padding: 5px } }
 .drawing { flex: none; width: clamp(4.5rem, 34% - 3rem, 12rem); --plate-paper: var(--color-paper) }
+.drawing-alone .drawing { width: 13rem }
 
 /* Ink: strokes are drawn one after the other and wait, faint, for their words. Nothing shows in the first moment, so a quick answer doesn't flicker. */
 @keyframes stroke { from { transform: scaleX(0); opacity: 1 } 60% { transform: none; opacity: 1 } to { opacity: 0.45 } }
@@ -288,19 +289,36 @@
 @keyframes pan-b { from { transform: scale(1.14) translate(2.5%, 1%) } to { transform: scale(1.02) } }
 @keyframes blink { 0%, 95%, 100% { transform: scaleY(1) } 97.5% { transform: scaleY(0.08) } }
 .scene-in { animation: scene-in 900ms ease-out }
+/* The plate is a card that stands up out of a well in the page, leaning back a little. In full screen it ends up flat. */
+.well { background: var(--color-shade); box-shadow: inset 0 3px 8px rgb(var(--shadow) / 0.28), inset 0 0 0 1px rgb(var(--shadow) / 0.12) }
+.stage.well { perspective: 1100px; perspective-origin: 50% 100%; --lean: 7deg }
+.leaf { transform-origin: 50% 100%; transform: rotateX(var(--lean)); outline: 1px solid var(--color-edge); box-shadow: 0 6px 10px -4px rgb(var(--shadow) / 0.55) }
+.leaf::after { content: ""; position: absolute; inset: 0; background: linear-gradient(rgb(var(--shadow) / 0.85), rgb(var(--shadow) / 0.45)); opacity: 0 }
+@keyframes rise { from { transform: rotateX(90deg) } }
+@keyframes fold-away { to { transform: rotateX(90deg) } }
+@keyframes lit { from { opacity: 1 } }
+@keyframes unlit { to { opacity: 1 } }
+.rises { animation: rise var(--t-move) var(--ease-lift) var(--t-touch) backwards }
+.rises::after { animation: lit var(--t-move) var(--ease-lift) var(--t-touch) backwards }
+.rises.is-first, .rises.is-first::after { animation-delay: 200ms }
+@media (width >= 64rem) { .rises.is-first, .rises.is-first::after { animation-delay: 440ms } } /* in a spread the page before lies on it until then */
+.folds { animation: fold-away calc(var(--t-move) - var(--t-touch)) var(--ease-paper) forwards }
+.folds::after { animation: unlit calc(var(--t-move) - var(--t-touch)) var(--ease-paper) forwards }
 .pan { animation: pan-a linear both; animation-duration: var(--pan-time) }
 .pan-back { animation-name: pan-b }
 @keyframes lids { 0%, 94%, 100% { opacity: 0 } 96%, 98% { opacity: 1 } }
 .lids { animation: lids 4.6s infinite; opacity: 0 }
 .blink { animation: blink 4.6s infinite; transform-box: fill-box; transform-origin: center }
 .is-paused .pan { animation-play-state: paused }
-@media (prefers-reduced-motion: reduce) { .scene-in, .pan, .lids, .blink { animation: none } }
+@media (prefers-reduced-motion: reduce) { .scene-in, .pan, .lids, .blink, .leaf, .leaf::after { animation: none } }
 
 @layer components {
   .player-plate { @apply mt-2 }
   .player-author { @apply flex items-center gap-4 }
-  .player-portrait { @apply w-16 shrink-0 border border-gold }
-  .player-line { @apply mt-4 min-h-40 max-w-prose text-lg text-pretty }
+  .player-portrait { @apply w-16 shrink-0; padding: 4px; background: var(--color-leather); outline: 1px solid var(--color-gold); outline-offset: -1px; box-shadow: 0 2px 5px rgb(var(--shadow) / 0.35) }
+  .player-portrait > svg { outline: 1px solid var(--color-gilt) }
+  /* The words stand on a ruled page: the room that is kept for a long line is paper to write on. */
+  .player-line { @apply mt-4 max-w-prose text-lg text-pretty; min-height: 5lh; background: linear-gradient(transparent calc(1lh - 1px), color-mix(in srgb, var(--color-gold), transparent 55%) 0) 0 0 / 100% 1lh }
   .player-bar { @apply sticky bottom-0 z-1 flex items-center gap-4 border-t border-muted bg-dim px-5 py-3; padding-bottom: calc(0.75rem + env(safe-area-inset-bottom)) }
   @media (width < 64rem) {
     .player .page { @apply pb-0 }
@@ -311,8 +329,8 @@
   @media (width >= 64rem) {
     .player .book { grid-template-rows: 1fr auto }
     .player-author { @apply mt-2 items-end gap-6 }
-    .player-portrait { @apply w-40 xl:w-56 }
-    .player-line { @apply mt-8 min-h-64 text-2xl }
+    .player-portrait { @apply w-40 p-2 xl:w-56 }
+    .player-line { @apply mt-8 text-2xl; min-height: 5lh }
     .player-bar { @apply col-span-2 gap-6 px-18 py-4 }
   }
 }
@@ -323,17 +341,19 @@
   .desk { @apply h-full p-0; background: var(--color-paper) !important }
   .desk::before { content: none }
   .book { @apply flex h-full min-h-0 max-w-none flex-col shadow-none }
-  .page { background: none }
+  .page, .page + .page { background: none }
   .page::after, .running-head, .folio, figcaption { display: none }
   .page { @apply m-0 max-w-none p-0 }
   .page:first-child { @apply min-h-0 grow }
   .page + .page { @apply shrink-0 px-5 py-3 }
   .player-plate, figure, figure > div, .stage { @apply m-0 h-full border-0 p-0 }
-  .stage { @apply bg-paper; aspect-ratio: auto }
+  .stage { @apply bg-paper shadow-none; aspect-ratio: auto; --lean: 0deg }
+  .leaf { outline: none; box-shadow: none }
   .stage img { object-fit: contain }
   .player-words { @apply mx-auto w-full max-w-4xl sm:flex sm:items-start sm:gap-6 }
   .player-author { @apply m-0 sm:w-28 sm:shrink-0 sm:flex-col sm:items-start sm:gap-1 }
   .player-portrait { @apply sm:w-24 }
+  .player-line { background: none }
   .player-line { @apply mt-2 min-h-32 grow sm:mt-0 sm:text-xl lg:text-2xl }
   .player-bar { @apply w-full }
 }

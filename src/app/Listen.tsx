@@ -1,6 +1,7 @@
 import { type ReactNode, type RefObject, useEffect, useMemo, useRef, useState } from "react";
 import type { Book as BookInfo, BookDetails, Manifest, ManifestScene, Part, StoryLanguage } from "../shared/api.ts";
 import { htmlLang } from "../shared/languages.ts";
+import { LampOut } from "./art/ornaments.tsx";
 import { Author } from "./Author.tsx";
 import { Book, Entry, Page, Plate, RibbonBar, Ruled } from "./book.tsx";
 import { Arrive, EndScreen, TeaserEnd } from "./EndScreen.tsx";
@@ -9,6 +10,8 @@ import { Making } from "./Making.tsx";
 import { useReaderNav } from "./notifications.tsx";
 import { shorten } from "./subtitles.ts";
 import { Link, LoadError, bookUrl, go, replaceQuery, storyUrl, useApi, useTitle } from "./ui.tsx";
+import { isCovered } from "./turn.ts";
+import { useInView } from "./useInView.ts";
 import { usePlayer } from "./usePlayer.ts";
 
 export const clock = (ms: number) => { const s = Math.round(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
@@ -35,12 +38,12 @@ export function Listen({ book, language, part }: { book: string; language: strin
       <Book>
         <Page head={head.left(head.select)}>
           <p role="status">{news}</p>
-          <div aria-hidden className={`mt-2 ${state.kind === "loading" ? "" : "max-lg:hidden"}`}><Plate><div className="aspect-video bg-shade" /></Plate></div>
+          <div aria-hidden className={`mt-2 ${state.kind === "loading" ? "" : "max-lg:hidden"}`}><Plate><div className="well aspect-video" /></Plate></div>
         </Page>
         <Page quietHead head={<div className="ml-auto flex min-w-0 items-center gap-6">{head.select}{links}</div>}>
           {state.kind === "loading" && <><h1 className="sr-only">The story</h1><div className="mt-2"><Ruled lines={5} label="Loading the story" /></div></>}
           {state.kind === "missing" && <Making book={book} language={language} onReady={retry} />}
-          {state.kind === "error" && <><h1 className="sr-only">The story</h1><LoadError what="this story" retry={retry} /></>}
+          {state.kind === "error" && <><h1 className="sr-only">The story</h1><LoadError what="this story" drawing={<LampOut />} retry={retry} /></>}
         </Page>
       </Book>
     </main>
@@ -70,7 +73,7 @@ function StoryPlayer({ head, manifest, part, book, first, onScene }: { head: Hea
       {scenes.length > 1 && (
         <nav aria-label="Scenes">
           <h2 className="font-serif text-lg font-semibold">Plates</h2>
-          <ol>
+          <ol className="lg:grid lg:grid-flow-col lg:gap-x-8" style={{ gridTemplateRows: `repeat(${Math.ceil(scenes.length / 2)}, auto)`, gridAutoColumns: "minmax(0, 1fr)" }}>
             {scenes.map((x, i) => (
               <li key={x.audio}><button type="button" onClick={() => p.seek(p.starts[i]!)} aria-current={i === p.index || undefined} className="block w-full cursor-pointer">
                 <Entry number={i + 1} title={x.title} lang={lang} end={clock(p.starts[i]!)} quiet current={i === p.index} />
@@ -88,8 +91,8 @@ function StoryPlayer({ head, manifest, part, book, first, onScene }: { head: Hea
         <Book>
           <Page head={head.left(head.select)}>
             <p role="status" className="full:hidden">{head.news}</p>
-            <div className="player-plate">
-              <Plate caption={<><span className="font-sans text-sm">Plate {p.index + 1}.</span> <span lang={lang}>{scene.title}</span></>}><Stage scenes={scenes} index={p.index} playing={p.playing} /></Plate>
+            <div className={`player-plate ${scenes.length > 1 ? "" : "lg:my-auto"}`}>
+              <Plate caption={<><span className="font-sans text-sm">Plate {p.index + 1}.</span> <span lang={lang}>{scene.title}</span></>}><Stage rises scenes={scenes} index={p.index} playing={p.playing} /></Plate>
             </div>
             <div className="mt-6 max-lg:hidden full:hidden">{plates}</div>
           </Page>
@@ -103,9 +106,9 @@ function StoryPlayer({ head, manifest, part, book, first, onScene }: { head: Hea
                   <div className="max-lg:hidden full:hidden">{other}</div>
                 </div>
               </div>
-              {p.failed ? <div className="mt-4 grow"><LoadError what="the audio" retry={p.retry} /></div> : <p lang={lang} data-testid="subtitle" className="player-line">{line?.text}</p>}
+              {p.failed ? <div className="mt-4 grow"><LoadError what="the audio" drawing={<LampOut />} retry={p.retry} /></div> : <p lang={lang} data-testid="subtitle" className="player-line">{line?.text}</p>}
             </div>
-            {manifest.sample && <p className="mt-4 border-t border-gold pt-4 font-sans text-sm text-muted full:hidden">Sample version: placeholder pictures, and a tone in place of the voice.</p>}
+            {manifest.sample && <p className="mt-4 font-sans text-sm text-muted full:hidden">Sample version: placeholder pictures, and a tone in place of the voice.</p>}
             <div className="mt-4 flex flex-col lg:hidden full:hidden"><div className="mb-2 flex flex-wrap justify-between gap-x-6">{other}<div className="flex gap-6">{head.links}</div></div>{plates}</div>
           </Page>
           <div className="player-bar">
@@ -153,15 +156,18 @@ function useFullScreen(frame: RefObject<HTMLElement | null>): [boolean, (on: boo
   return [full, on => { setFull(on); if (on) void frame.current?.requestFullscreen?.().catch(() => {}); }];
 }
 
-/** Keeps the previous picture underneath while the new one fades in. */
-export function Stage({ scenes, index, playing }: { scenes: Pick<ManifestScene, "image" | "durationMs">[]; index: number; playing: boolean }) {
+/** Keeps the previous picture while the new one comes. rises: each picture is a plate that stands up out of the page, hinged at its lower edge, while the one before folds away. */
+export function Stage({ scenes, index, playing, rises = false }: { scenes: Pick<ManifestScene, "image" | "durationMs">[]; index: number; playing: boolean; rises?: boolean }) {
   const [shown, setShown] = useState<number[]>([index]);
   useEffect(() => { setShown(old => (old.at(-1) === index ? old : [old.at(-1)!, index])); }, [index]);
-  const next = scenes[index + 1]?.image;
+  const [covered] = useState(isCovered); // the first plate rises when the turning page has uncovered it, and else it already stands
+  const box = useRef<HTMLDivElement>(null), seen = useInView(box);
+  const next = scenes[index + 1]?.image, now = shown.at(-1);
+  const how = (i: number) => (!rises ? "scene-in" : i !== now ? "leaf folds" : shown.length > 1 ? "leaf rises" : covered ? "leaf rises is-first" : "leaf");
   return (
-    <div className={`stage relative aspect-video overflow-hidden bg-shade ${playing ? "" : "is-paused"}`}>
+    <div ref={box} className={`stage relative aspect-video ${rises ? "well" : "overflow-hidden bg-shade"} ${playing && seen ? "" : "is-paused"}`}>
       {shown.map(i => (
-        <div key={i} className="scene-in absolute inset-0">
+        <div key={i} className={`${how(i)} absolute inset-0 overflow-hidden`}>
           <img src={`/api/files/${scenes[i]!.image}`} alt="" className={`pan size-full object-cover ${i % 2 ? "pan-back" : ""}`}
             style={{ "--pan-time": `${scenes[i]!.durationMs}ms` } as React.CSSProperties} />
         </div>

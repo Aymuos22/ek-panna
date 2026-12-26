@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { Progress, Step } from "../shared/api.ts";
 import { languageName } from "../shared/languages.ts";
+import { EmptyBook, LampOut, Shelf } from "./art/ornaments.tsx";
 import { InkLine, Ruled } from "./book.tsx";
 import { requestStory } from "./LanguagePicker.tsx";
 import { NotifyMe, hasAsked } from "./notifications.tsx";
@@ -40,8 +41,8 @@ export function Making({ book, language, onReady }: { book: string; language: st
 
   const name = languageName(language);
   if (progress === null) return <><h1 className="sr-only">The story</h1><Ruled lines={3} label="Checking this story" /></>;
-  if (progress === "missing") return <div><h1 className="text-2xl font-semibold">We don't have that story</h1><p className="mt-2">The address may be wrong, or the book was taken out.</p><Link to="/" className="btn mt-4">See the contents</Link></div>;
-  if (progress === "offline") return <div><h1 className="sr-only">The story</h1><LoadError what="the progress" retry={() => setAttempt(n => n + 1)} /></div>;
+  if (progress === "missing") return <div className="drawing-alone mt-4"><Shelf /><h1 className="mt-4 text-2xl font-semibold">We don't have that story</h1><p className="mt-2">The address may be wrong, or the book was taken out.</p><Link to="/" className="btn mt-4">See the contents</Link></div>;
+  if (progress === "offline") return <div><h1 className="sr-only">The story</h1><LoadError what="the progress" drawing={<LampOut />} retry={() => setAttempt(n => n + 1)} /></div>;
 
   const begin = async () => {
     setStart({ busy: true });
@@ -56,7 +57,7 @@ export function Making({ book, language, onReady }: { book: string; language: st
     </>
   );
   const { state, step, percent, original, resumesAt, reason, canStart } = progress;
-  const heading = (text: string) => <h1 className="mt-2 font-serif text-2xl font-semibold">{text}</h1>;
+  const heading = (text: string) => <><div className="drawing-alone mt-4"><EmptyBook /></div><h1 className="mt-4 font-serif text-2xl font-semibold">{text}</h1></>;
 
   if (state === "unavailable") return <div>{heading(`${name} isn't available yet`)}<p className="mt-2">Choose another language to listen now.</p></div>;
   if (state === "can-make") return <div>{heading(`Not made in ${name} yet`)}<p className="mt-2">Start it now and listen when it's done.</p>{canStart && button(`Make it in ${name}`)}</div>;
