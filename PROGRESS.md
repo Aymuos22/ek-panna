@@ -745,10 +745,11 @@ Open: which of the causes the owner met isn't known.
 Deployed 26 Dec 2026, version ff88fdb4-0b52-458a-9afb-9fa790f83ad4 (before it: 61326419-4424-470a-850e-2b3800a4363c). Live chat checked at 1440x900 and 360x740: the box appears with its line, Escape closes it and the typed question is kept. The box itself wasn't ticked live, because only a person should.
 
 ## A feather pen writes the questions in the chat (26 Dec 2026, asked for by the owner, deployed)
-- `Pen.tsx`: a quill follows what is typed in the field, writes down what was dictated (the field can't be edited for those up to 3 s; Send takes the whole text), and writes each sent question onto the page, 0.6 to 3 s by length. The answer shows once the question is written; it is asked for at once, so little time is lost. The field has ruled lines now.
+- `Pen.tsx`: a quill follows what is typed in the field, writes down what was dictated (the field can't be edited for those up to 5.5 s; Send takes the whole text), and writes each sent question onto the page, 1.1 to 5.5 s by length. The answer shows once the question is written; it is asked for at once, so little time is lost. The field has ruled lines now.
 - With reduced motion there is no pen and nothing waits.
 - Fixed on the way: on a phone the newest message was scrolled to behind the bar with the field.
 Verified: 428 tests, types. Sample version in headless Chrome with a pretended microphone: typing, sending, dictating at 1440x900 (day, night) and 360x740, a starter question in Hindi, reduced motion; no page errors, no sideways scroll.
 kitabe.site was missing from the addresses of the Turnstile key (error 110200), so the chat failed there; since the evening of 26 Dec the key accepts it.
 Open: the site stands behind Vercel, so the limit on sign-in tries (by `cf-connecting-ip`) probably counts all its visitors together.
 Deployed 26 Dec 2026, version 748e0d6c-014c-4102-8213-66a3db5fd10d (before it: ff88fdb4-0b52-458a-9afb-9fa790f83ad4). Looked at live with made-up answers, so nothing was spent.
+Made 75% bigger and slower (60 ms a letter instead of 34) the same day, asked for by the owner; not deployed yet.

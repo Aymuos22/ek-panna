@@ -556,7 +556,7 @@
 /* The feather pen (Pen.tsx): its nib is at the corner of an empty box, and the drawing hangs on that. */
 .quill { position: fixed; inset: 0 auto auto 0; z-index: 8; width: 0; height: 0; pointer-events: none; opacity: 0; transition: opacity 180ms; will-change: transform }
 .quill-shown { opacity: 1 }
-.quill > svg { position: absolute; left: -5px; bottom: -5px; width: 58px; max-width: none; height: 82px; transform-origin: 8% 94%; filter: drop-shadow(3px 4px 3px rgb(var(--shadow) / 0.35)) }
+.quill > svg { position: absolute; left: -8.5px; bottom: -8.5px; width: 102px; max-width: none; height: 144.5px; transform-origin: 8% 94%; filter: drop-shadow(3px 4px 3px rgb(var(--shadow) / 0.35)) }
 
 /* Talk to the author: the portrait is small on a phone, where the words need the room. */
 @media (width >= 64rem) { .chat-portrait { width: clamp(6rem, 20dvh, 11rem) } }

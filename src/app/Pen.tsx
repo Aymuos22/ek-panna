@@ -4,7 +4,7 @@ import { canMove } from "./turn.ts";
 
 const letters = (text: string) => Array.from(new Intl.Segmenter(undefined, { granularity: "grapheme" }).segment(text), s => s.segment);
 /** How long the pen takes to write a text. 0: it is there at once, as for everyone who asked for less motion. */
-export const penTime = (text: string) => (canMove() ? Math.min(3_000, Math.max(600, letters(text).length * 34)) : 0);
+export const penTime = (text: string) => (canMove() ? Math.min(5_500, Math.max(1_100, letters(text).length * 60)) : 0);
 
 /** A feather pen. Its nib is where move puts it, above everything, so that no page or box cuts it off. */
 const Quill = ({ pen, className = "" }: { pen: RefObject<HTMLDivElement | null>; className?: string }) => createPortal(
@@ -17,7 +17,7 @@ const Quill = ({ pen, className = "" }: { pen: RefObject<HTMLDivElement | null>;
     </svg>
   </div>, document.body);
 /** Near the right edge the feather leans the other way. */
-const move = (pen: HTMLElement, x: number, y: number, tilt = 0) => { pen.style.transform = `translate(${x}px, ${y}px) scaleX(${x > innerWidth - 60 ? -1 : 1}) rotate(${tilt}deg)`; };
+const move = (pen: HTMLElement, x: number, y: number, tilt = 0) => { pen.style.transform = `translate(${x}px, ${y}px) scaleX(${x > innerWidth - 100 ? -1 : 1}) rotate(${tilt}deg)`; };
 
 /** Words that the pen writes onto the page, line after line, in ms. The text is all there from the start for a screen reader. */
 export function Written({ text, lang, ms, className }: { text: string; lang: string; ms: number; className: string }) {
@@ -40,7 +40,7 @@ export function Written({ text, lang, ms, className }: { text: string; lang: str
       if (line) {
         const x = line.left + left, next = lines[i + 1], top = i ? (lines[i - 1]!.bottom + line.top) / 2 - box.top : -20, foot = next ? (line.bottom + next.top) / 2 - box.top : box.height + 20;
         el.style.clipPath = `polygon(-20px -20px, ${box.width + 20}px -20px, ${box.width + 20}px ${top}px, ${x - box.left}px ${top}px, ${x - box.left}px ${foot}px, -20px ${foot}px)`;
-        move(pen.current!, x, line.bottom - (line.bottom - line.top) * 0.24 + Math.sin(x / 3.2) * 3, Math.sin(x / 7) * 5);
+        move(pen.current!, x, line.bottom - (line.bottom - line.top) * 0.24 + Math.sin(x / 3.2) * 3.5, Math.sin(x / 9) * 6);
       }
       if (part < 1) frame = requestAnimationFrame(draw); else setWriting(false);
     };
@@ -70,9 +70,9 @@ export function useFieldPen(field: RefObject<HTMLTextAreaElement | null>, text: 
     const box = el.getBoundingClientRect(), from = to.getBoundingClientRect(), spot = mark.getBoundingClientRect();
     move(q, box.left + spot.left - from.left, Math.min(box.bottom, Math.max(box.top + 16, box.top + spot.bottom - from.top - el.scrollTop)) - 5);
     q.classList.add("quill-shown");
-    if (!rest.current) q.firstElementChild!.animate([{ transform: "none" }, { transform: "translate(1px, 3px) rotate(-7deg)" }, { transform: "translate(2px, -1px) rotate(4deg)" }, { transform: "none" }], 170);
+    if (!rest.current) q.firstElementChild!.animate([{ transform: "none" }, { transform: "translate(1px, 3px) rotate(-7deg)" }, { transform: "translate(2px, -1px) rotate(4deg)" }, { transform: "none" }], 260);
     clearTimeout(away.current);
-    away.current = window.setTimeout(() => q.classList.remove("quill-shown"), 1_100);
+    away.current = window.setTimeout(() => q.classList.remove("quill-shown"), 1_600);
   }, [text]);
   return {
     dictated, stop,
