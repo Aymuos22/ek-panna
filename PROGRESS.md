@@ -734,6 +734,7 @@ Deployed 26 Dec 2026, version 84c70520-cbe4-4f1a-b175-7116ee350ef1 (before it: a
 
 ## Putting the lamp out (26 Dec 2026, asked for by the owner, deployed)
 - Pressing the lit lamp: the day draws back into the flame, the same person lowers a brass snuffer over it, smoke rises, and the night page shows (2 s). The colours change at once and the scene lies over them, so a tap, a key or a second press only takes the scene away. With reduced motion there is no scene.
+- Later on 26 Dec 2026 the owner asked for a man here: white dhoti, red angavastra, orange pagdi, big moustache (`Man` in `art/lamplighter.tsx`). The woman in the red sari still lights the lamp. Seen in headless Chrome at 1280x800 and 390x844; 428 tests, types. Not deployed yet.
 Verified: 428 tests, types. In headless Chrome at 1440x900 and 360x740: mouse, keyboard, skipping, second press, double click, a link pressed meanwhile, reduced motion; lighting checked again, also by touch. No page errors.
 Deployed 26 Dec 2026, version 61326419-4424-470a-850e-2b3800a4363c (before it: 84c70520-cbe4-4f1a-b175-7116ee350ef1).
 
