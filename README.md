@@ -94,7 +94,7 @@ flowchart LR
 
 - **Nothing is done twice.** Each unit of work and each provider answer is saved, so a story that stops carries on where
   it was. A run hands over to a new one before it reaches Cloudflare's limit on outside calls.
-- **Nothing is overspent.** Every paid call is booked first against limits of ₹60 a story, ₹100 a day and ₹500 in all.
+- **Nothing is overspent.** Every paid call is booked first against limits of ₹60 a story, ₹135 a day and ₹500 in all.
   When the free pictures for the day run out, the story waits for the next day.
 - **Nothing is made up.** The language model sees only the book's own text. Events must carry quotes that are found in
   the book word for word, and each scene is written from the passage around one of them.
