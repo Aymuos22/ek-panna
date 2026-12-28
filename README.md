@@ -130,7 +130,7 @@ the app writes no new stories until someone enters the new prices and moves `LLM
 | `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET` | The bot check. Without them visitors can only play finished stories |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | Phone notifications. `npm run db:setup` makes a pair in `.dev.vars` for this computer; the live site has its own |
 | `VAPID_SUBJECT` | The site's address, which push services ask for |
-| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Signing in with Google. Without both, the live site offers no sign-in |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Signing in with Google. Without both, Google sign-in is unavailable; email/password sign-in is available when the Turnstile keys are set |
 | `ADMIN_EMAILS` | Google addresses, separated by commas, that may open `/admin` and `/review` without the token |
 | `SARVAM_PLANNER_ID` | The agent that writes reading plans, made once with `scripts/planner-agent.ts`. It also needs the highest cost of a run in `PRICES.agentRun` (`src/worker/config.ts`). Without both, the live site shows only plans already made |
 | `SARVAM_TALK_AGENT` | The voice agent people can talk to about a book: `organisation/workspace/agent/version` from Sarvam's dashboard. `node scripts/talk-agent.ts` prints the settings to make it with |
