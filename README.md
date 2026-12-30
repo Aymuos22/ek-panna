@@ -50,7 +50,7 @@ come from FLUX.2 klein on Cloudflare Workers AI. The author's moving face is dra
 ## How it looks
 
 The app is designed as a printed book: facing pages on a laptop, one page on a phone, Noto type for every script, and
-paper, ink and bookcloth brown for colours. Pages turn between the main screens, and a reading lamp at the top switches between day and night.
+paper, ink and bookcloth brown for colours. Pages turn between the main screens, and the reading lamp switches between day and night.
 All colours and sizes are set at the top of `src/app/index.css`. With reduced motion switched on, nothing turns or slides.
 
 ## How a story is made
